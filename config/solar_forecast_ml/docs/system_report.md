@@ -1,26 +1,21 @@
 # Solar Forecast ML - System Report
-> Generated: 2026-11-28 23:30 | System: 17.7 kWp
+> Generated: 2026-11-29 23:31 | System: 0.0 kWp
 
 ---
 
 ## Panel Geometry (configured)
 
-| Group | Capacity | Tilt | Azimuth | Orientation |
-|-------|----------|------|---------|-------------|
-| Gruppe 1 | 10.200 kWp | 32.0 deg | 35.0 deg | North-East |
-| Gruppe 2 | 7.500 kWp | 32.0 deg | 220.0 deg | South-West |
-
-**Topology valid from:** 2026-10-30T16:40:26.269268+01:00
+No active panel-group geometry is available.
 
 ---
 
 ## Performance
 
-**Record Peak:** 16.40 kW (2026-08-24)
+**Record Peak:** 0.00 kW (N/A)
 
-**Total Production:** 6779.9 kWh
+**Total Production:** 0.0 kWh
 
-**Average Accuracy:** 76.5%
+**Average Accuracy:** 0.0%
 
 ### Seasonal Production
 
@@ -28,8 +23,8 @@
 |--------|----------|-----------|-------|
 | Winter | - | - | - |
 | Spring | - | - | - |
-| Summer | 103.12 kWh | 76.71 kWh | 3758.7 kWh |
-| Autumn | 75.48 kWh | 34.33 kWh | 3021.2 kWh |
+| Summer | - | - | - |
+| Autumn | - | - | - |
 
 ---
 
@@ -38,7 +33,7 @@
 Diagnosis only. Living correction factors are unchanged.
 This section is the support evidence channel for fleet step-3 gates.
 
-**Learning contract:** physics_calibration_raw_forecast_v5 (2 groups)
+**Learning contract:** not yet written
 
 ### GHI sensor geometry (diagnosis a)
 
@@ -47,52 +42,22 @@ v1 contrast is east azimuth 45-135 vs west 225-315 at the same elevation bin. So
 Diagnosis bin floor: 5 samples. A later behavior/mask path (b) is not implemented and must use 12 samples (`CEILING_MIN_BIN_SAMPLES`), never the diagnosis floor.
 Headline east/west k_p90 pools raw samples per (elevation, sector); it uses elevation bins 20 and above. Lower overlapping pairs stay in the raw bins and the overlapping count. If those pairs are the only overlap, diagnosis is `contrast_below_headline_elevation` and the headline stays n/a.
 
-| Computed on | Hours | Bins | Overlapping elev | Max east/west k_p90 | Diagnosis |
-|-------------|-------|------|------------------|---------------------|-----------|
-| 2026-11-28 | 867 | 36 | 4 | 1.35 | geometry_contrast_recorded |
-
-Headline exclusions:
-- elev 0 excluded from headline (elev < 20; east k_p90=0.922 west k_p90=1.083; k_p90 > 1)
-- elev 10 excluded from headline (elev < 20; east k_p90=0.852 west k_p90=0.949)
-
-| Elev | Sector | Hours | k_avg | k_p90 | k_max | Headline |
-|------|--------|-------|-------|-------|-------|----------|
-| 0 | east | 51 | 0.538 | 0.922 | 1.299 | no |
-| 0 | west | 52 | 0.806 | 1.083 | 2.805 | no |
-| 10 | east | 67 | 0.526 | 0.852 | 1.480 | no |
-| 10 | west | 77 | 0.653 | 0.949 | 1.506 | no |
-| 20 | east | 46 | 0.623 | 0.936 | 0.962 | yes |
-| 20 | west | 42 | 0.730 | 1.224 | 1.454 | yes |
-| 30 | east | 20 | 0.637 | 0.911 | 0.960 | yes |
-| 30 | west | 12 | 0.892 | 1.231 | 1.235 | yes |
+Not yet available. Needs local GHI actuals and one end-of-day run.
 
 ### Hourly physics-factor shape
 
-| Group | Date | Hours | Min factor | Max factor | Spread |
-|-------|------|-------|------------|------------|--------|
-| Gruppe 1 | 2026-11-10 | 8-18 (11) | 0.667 | 1.277 | 0.610 |
-| Gruppe 2 | 2026-11-10 | 8-18 (11) | 0.589 | 1.540 | 0.951 |
-| Gruppe 3 | 2026-10-29 | 8-18 (11) | 0.606 | 1.302 | 0.697 |
+Not yet available. Needs one physics-calibration end-of-day run.
 
 ### Sample ledger
 
-| Physics ref kind | Samples | Ratio clamp hits |
-|------------------|---------|------------------|
-| forecast_physics | 684 | 36 |
-| ghi_scaled_clearsky | 864 | 126 |
-
-| Clamp kind | Hits |
-|------------|------|
-| bucket_global | 178 |
-| bucket_hourly | 316 |
-| ratio | 172 |
+No sample-ledger rows yet.
 
 
 ---
 
 ## Message from the Captain's Log
 
-> *"Logic dictates that harvesting solar energy is the most efficient course of action. - Spock"*
+> *"The needs of the many outweigh the needs of the few... use solar power. - Spock"*
 
 Live long and prosper!
 
