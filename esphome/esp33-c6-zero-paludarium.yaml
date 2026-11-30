@@ -68,11 +68,11 @@ output:
   - platform: ledc
     id: pumpe_a
     pin: GPIO0
-    frequency: 20kHz
+    frequency: 40kHz
   - platform: ledc
     id: pumpe_b
     pin: GPIO1
-    frequency: 20kHz
+    frequency: 40kHz
   - platform: ledc
     id: luefter_a
     pin: GPIO3
@@ -87,18 +87,18 @@ output:
 fan:
   - platform: hbridge
     id: pumpe
-    name: "Pumpe"
+    name: Pumpe
     pin_a: pumpe_a
     pin_b: pumpe_b
-    decay_mode: FAST
-    speed_count: 1
+    decay_mode: SLOW
+    speed_count: 20
     on_turn_off:
       then:
         - script.execute: fan_control
 
   - platform: hbridge
     id: luefter
-    name: "Lüfter"
+    name: Lüfter
     pin_a: luefter_a
     pin_b: luefter_b
     decay_mode: slow
@@ -229,22 +229,6 @@ switch:
     optimistic: true
     restore_mode: RESTORE_DEFAULT_ON
 
-  - platform: template
-    id: luefter_auto
-    name: "Lüfter Automatik"
-    optimistic: true
-    restore_mode: RESTORE_DEFAULT_ON
-    turn_off_action:
-      - fan.turn_off: luefter
-
-  - platform: template
-    id: pumpe_auto
-    name: "Pumpe Automatik"
-    optimistic: true
-    restore_mode: RESTORE_DEFAULT_ON
-    turn_off_action:
-      - fan.turn_off: pumpe
-
 script:
   - id: fan_control
     mode: restart
@@ -258,7 +242,7 @@ script:
       - fan.turn_on: 
           speed: !lambda return id(luefter_stufe).state;
           id: luefter
-      - delay: 300s
+      - delay: !lambda return id(luefter_laufzeit).state * 1000;
       - fan.turn_off: luefter
 
   - id: pump_control
@@ -279,7 +263,6 @@ interval:
      then:
        - if:
            condition:
-              - switch.is_on: pumpe_auto
               - sun.is_above_horizon:
            then:
               - script.execute: pump_control
