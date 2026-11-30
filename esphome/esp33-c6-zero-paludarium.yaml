@@ -65,21 +65,21 @@ output:
   - platform: ledc
     id: pumpe_a
     pin: GPIO0
-    frequency: 1kHz
+    frequency: 40kHz
   - platform: ledc
     id: pumpe_b
     pin: GPIO1
-    frequency: 1kHz
+    frequency: 40kHz
   - platform: ledc
     id: luefter_a
     pin: GPIO3
-    frequency: 20kHz
+    frequency: 30kHz
   - platform: ledc
     id: luefter_b
     pin:
       number: GPIO4
       ignore_strapping_warning: true
-    frequency: 20kHz
+    frequency: 30kHz
 
 fan:
   - platform: hbridge
@@ -87,8 +87,8 @@ fan:
     name: Pumpe
     pin_a: pumpe_a
     pin_b: pumpe_b
-    decay_mode: SLOW
-    speed_count: 1
+    decay_mode: FAST
+    speed_count: 100
     on_turn_off:
       then:
         - script.execute: fan_control
@@ -98,8 +98,8 @@ fan:
     name: Lüfter
     pin_a: luefter_a
     pin_b: luefter_b
-    decay_mode: slow
-    speed_count: 20
+    decay_mode: FAST
+    speed_count: 100
     
 light:
   - platform: esp32_rmt_led_strip
@@ -206,9 +206,20 @@ number:
     optimistic: true
     disabled_by_default: true
     restore_value: true
-    initial_value: 11
-    min_value: 1
-    max_value: 20
+    initial_value: 50
+    min_value: 0
+    max_value: 100
+    step: 1
+
+  - platform: template
+    id: pumpe_stufe
+    name: Pumpe Stufe
+    optimistic: true
+    disabled_by_default: true
+    restore_value: true
+    initial_value: 33
+    min_value: 20
+    max_value: 100
     step: 1
 
   - platform: template
@@ -253,7 +264,7 @@ script:
       - fan.turn_off: luefter
       - delay: 100ms
       - fan.turn_on: 
-          speed: 20
+          speed: 100
           id: luefter
       - delay: 500ms
       - fan.turn_on: 
@@ -268,8 +279,12 @@ script:
       - fan.turn_off: pumpe
       - delay: 100ms
       - fan.turn_on: 
-          speed: 1
+          speed: 100
           id: pumpe
+      - delay: 500ms
+      - fan.turn_on: 
+          speed: !lambda return id(pumpe_stufe).state;
+          id: pumpe 
       - delay: !lambda return id(pumpe_laufzeit).state * 1000;
       - fan.turn_off: pumpe     
         
