@@ -1,6 +1,3 @@
-substitutions:
-  max_brightness: "80%"
-
 esphome:
   name: esp32-c6-zero--paludarium
   friendly_name: esp32 c6 zero - paludarium
@@ -17,7 +14,7 @@ esphome:
                 red: 100%
                 green: 76%
                 blue: 55%
-                brightness: ${max_brightness}
+                brightness: 100%
                 transition_length: 10s
 
 esp32:
@@ -68,11 +65,11 @@ output:
   - platform: ledc
     id: pumpe_a
     pin: GPIO0
-    frequency: 40kHz
+    frequency: 1kHz
   - platform: ledc
     id: pumpe_b
     pin: GPIO1
-    frequency: 40kHz
+    frequency: 1kHz
   - platform: ledc
     id: luefter_a
     pin: GPIO3
@@ -91,7 +88,7 @@ fan:
     pin_a: pumpe_a
     pin_b: pumpe_b
     decay_mode: SLOW
-    speed_count: 20
+    speed_count: 1
     on_turn_off:
       then:
         - script.execute: fan_control
@@ -136,7 +133,7 @@ light:
                   red: 100%
                   green: 75%
                   blue: 55%
-                  brightness: ${max_brightness}
+                  brightness: 100%
                   transition_length: 10s
 
 button:
@@ -182,11 +179,25 @@ button:
             state: false
 
   - platform: template
-    id: test_cylce
-    name: Test Cycle
+    id: cylce_water_and_air
+    name: Cycle Water & Air
     on_press:
       then:
         - script.execute: pump_control
+
+  - platform: template
+    id: night_cycle
+    name: Night Cycle
+    on_press:
+      then:
+        - if: 
+            condition:
+              - switch.is_on: night_toggle
+            then:
+              - switch.turn_off: night_toggle
+            else:
+              - switch.turn_on: night_toggle
+              - button.press: cylce_water_and_air
 # --- Einstellungen (bleiben im ESP gespeichert) ---
 number:
   - platform: template
@@ -224,6 +235,12 @@ number:
     
 switch:
   - platform: template
+    optimistic: true
+    id: night_toggle
+    restore_mode: RESTORE_DEFAULT_OFF
+    internal: true
+    
+  - platform: template
     id: enable_day_cycle
     name: Enable LED Daycycle
     optimistic: true
@@ -256,13 +273,13 @@ script:
       - delay: !lambda return id(pumpe_laufzeit).state * 1000;
       - fan.turn_off: pumpe     
         
-# # --- Steuerlogik ---
 interval:
-   # Lüfter: an, wenn der Taupunkt innen nahe an der Glastemperatur liegt (mit Hysterese)
    - interval: 1800s
      then:
        - if:
            condition:
               - sun.is_above_horizon:
            then:
-              - script.execute: pump_control
+              - button.press: cylce_water_and_air
+           else:
+              - button.press: night_cycle
