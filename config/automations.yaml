@@ -1818,85 +1818,6 @@
           message: 'Battery Level: {{ trigger.event.data.previous_battery_level}}%
             -> {{ trigger.event.data.battery_level}}%, last replaced {{ time_since(trigger.event.data.battery_last_replaced)}}'
         action: notify.duncan
-- id: '1721219665412'
-  alias: Auto Pool PulseTime Adjust
-  description: "  ## \U0001F30A Auto Pool PulseTime Adjust\n\n  ### \U0001F4CB **Purpose**\n
-    \ Automatically adjusts the pool pump's pulse time based on changes in the\n  actual
-    value (`input_number.pulsetimeactualvalue`).  \n  If the updated pulse time increases
-    significantly or changes from zero, the\n  automation temporarily turns off the
-    pump, publishes the adjusted pulse\n  time via MQTT, and turns the pump back on
-    to safely apply the new setting.\n\n  ---\n\n  ### ⏰ **Triggers**\n  | Trigger
-    Type | Entity | From | To |\n  |-------------|--------|------|----|\n  | PulseTime
-    Change | `input_number.pulsetimeactualvalue` | Any | Any |\n\n  > **Note:** Triggers
-    on any change to the pulse time value.\n\n  ---\n\n  ### ✅ **Conditions**\n  -
-    The pool pump (`switch.pool_pumpe`) must be ON for adjustments to occur.\n\n  ---\n\n
-    \ ### \U0001F3AF **Actions / Workflow**\n  **1. Adjust PulseTime**\n  - If the
-    new pulse time > old pulse time AND (old != 0 OR new > 1000):\n      - Turn off
-    pump  \n      - Wait 5 seconds  \n      - Publish new pulse time via MQTT  \n
-    \     - Wait 5 seconds  \n      - Turn pump back on  \n\n  **2. Handle zero pulse
-    time**\n  - If both old and new pulse times are zero:\n      - Turn off pump\n\n
-    \ ---\n\n  ### \U0001F527 **Technical Specs**\n  - **Mode:** `single` (prevents
-    overlapping adjustments)  \n  - **MQTT Topic:** `cmnd/tasmota_837238/pulsetime1`
-    \ \n\n  ---\n\n  ### ⚡ **Best Practices / Notes**\n  - Keep the pump ON before
-    testing the automation.  \n  - 5-second delays prevent abrupt changes and ensure
-    safe updates.  \n  - Significant changes (>1000) trigger adjustments even from
-    zero.  \n  - Action aliases help with clear logs and debugging."
-  triggers:
-  - entity_id:
-    - input_number.pulsetimeactualvalue
-    from:
-    to:
-    trigger: state
-  conditions:
-  - condition: state
-    entity_id: switch.pool_pumpe
-    state: 'on'
-  actions:
-  - if:
-    - condition: template
-      value_template: "{{ \n  (trigger.to_state.state | int(0)) > (trigger.from_state.state
-        | int(0)) \n    and \n  ((trigger.from_state.state|int() != 0)\n    or\n  (trigger.to_state.state|int()
-        > 1000 ))\n}}"
-    then:
-    - action: switch.turn_off
-      metadata: {}
-      data: {}
-      target:
-        entity_id: switch.pool_pumpe
-    - delay:
-        hours: 0
-        minutes: 0
-        seconds: 5
-        milliseconds: 0
-    - metadata: {}
-      data:
-        topic: cmnd/tasmota_837238/pulsetime1
-        payload: '{{ trigger.from_state.state | int(0) }}'
-      action: mqtt.publish
-    - delay:
-        hours: 0
-        minutes: 0
-        seconds: 5
-        milliseconds: 0
-    - action: switch.turn_on
-      metadata: {}
-      data: {}
-      target:
-        entity_id: switch.pool_pumpe
-  - if:
-    - condition: and
-      conditions:
-      - condition: template
-        value_template: '{{ (trigger.to_state.state | int(0)) == 0 }}'
-      - condition: template
-        value_template: '{{ (trigger.from_state.state | int(0)) == 0 }}'
-    then:
-    - action: switch.turn_off
-      metadata: {}
-      data: {}
-      target:
-        entity_id: switch.pool_pumpe
-  mode: single
 - id: '1723670137701'
   alias: Reload Dreame Robots After Internet Recovery
   description: This automation reloads the Dreame Robots configuration after the internet
@@ -1921,7 +1842,6 @@
       entity_id:
       - vacuum.d9_max_gen_2
       - vacuum.l10s_ultra_gen_3
-      - vacuum.dreamebot_d10_plus
       - todo.planta_today_s_tasks
   - action: homeassistant.reload_config_entry
     metadata: {}
@@ -1931,7 +1851,16 @@
       entity_id:
       - vacuum.d9_max_gen_2
       - vacuum.dreamebot_d10_plus
-    enabled: false
+    enabled: true
+  - action: homeassistant.reload_config_entry
+    metadata: {}
+    data:
+      entry_id: 01M871SVDN81DWGS8DCGECSA5J
+    target:
+      entity_id:
+      - vacuum.d9_max_gen_2
+      - vacuum.dreamebot_d10_plus
+    enabled: true
   - action: homeassistant.reload_config_entry
     metadata: {}
     data:

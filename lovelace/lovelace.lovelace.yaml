@@ -90,18 +90,21 @@ config:
           type: horizontal-stack
         card_param: cards
         filter:
-          template: "{% set cards = namespace(list=[]) %}\n{% for p in states.person\
-            \ %}\n  {% set user_id = state_attr(p.entity_id, 'user_id') %}\n  {% set\
-            \ vis_conditions = [{'condition': 'state', 'entity': p.entity_id, 'state_not':\
-            \ 'home'}] %}\n  {% if user_id %}\n    {% set vis_conditions = vis_conditions\
-            \ + [{'condition': 'user', 'users': [user_id]}] %}\n  {% endif %}\n  \n\
-            \  {% set card = {\n    'type': 'custom:mushroom-entity-card',\n    'entity':\
-            \ p.entity_id,\n    'fill_container': true,\n    'layout': 'vertical',\n\
-            \    'tap_action': {\n      'action': 'navigate',\n      'navigation_path':\
-            \ '/lovelace/maps'\n    },\n    'visibility': [\n      {\n        'condition':\
-            \ 'or',\n        'conditions': vis_conditions\n      }\n    ]\n  } %}\
-            \    \n  {% set cards.list = cards.list + [card] %}\n{% endfor %}\n{{\
-            \ cards.list }}\n"
+          template: "{% set order = 'DESK' %}\n{% set ns = namespace(items=[]) %}\n\
+            {% for p in states.person %}\n  {% set first_letter = p.name[0] | upper\
+            \ %}\n  {% set rank = order.find(first_letter) if first_letter in order\
+            \ else 99 %}\n  {% set user_id = state_attr(p.entity_id, 'user_id') %}\n\
+            \  {% set vis_conditions = [{'condition': 'state', 'entity': p.entity_id,\
+            \ 'state_not': 'home'}] %}\n  {% if user_id %}\n    {% set vis_conditions\
+            \ = vis_conditions + [{'condition': 'user', 'users': [user_id]}] %}\n\
+            \  {% endif %}\n  \n  {% set card = {\n    'type': 'custom:mushroom-entity-card',\n\
+            \    'entity': p.entity_id,\n    'fill_container': true,\n    'layout':\
+            \ 'vertical',\n    'tap_action': {\n      'action': 'navigate',\n    \
+            \  'navigation_path': '/lovelace/maps'\n    },\n    'visibility': [\n\
+            \      {\n        'condition': 'or',\n        'conditions': vis_conditions\n\
+            \      }\n    ]\n  } %}    \n  {% set ns.items = ns.items + [(rank, card)]\
+            \ %}\n{% endfor %}\n{{ ns.items | sort(attribute='0') | map(attribute='1')\
+            \ | list }}\n"
         type: custom:auto-entities
       - alignment_style: center
         card_style: chip
@@ -5168,15 +5171,11 @@ config:
         type: conditional
       - entities:
         - entity: automation.pool_control
-          secondary_info: last-triggered
+          secondary_info: last_triggered
         - entity: automation.pool_heizung_off_if_too_cold
-          secondary_info: last-triggered
-        - entity: automation.pool_pulsetime_auto_adjust
-          secondary_info: last-triggered
-        - entity: automation.pool_pump_pulse_sync_monitor
-          secondary_info: last-triggered
+          secondary_info: last_triggered
         - entity: automation.pool_adaptive_pipe_break_anomaly_protection
-          secondary_info: last-triggered
+          secondary_info: last_triggered
         type: entities
         visibility:
         - condition: user
