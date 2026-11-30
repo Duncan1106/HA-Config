@@ -15,7 +15,7 @@ esphome:
             - light.turn_on:
                 id: ws2812led
                 red: 100%
-                green: 75%
+                green: 76%
                 blue: 55%
                 brightness: ${max_brightness}
                 transition_length: 10s
@@ -90,8 +90,12 @@ fan:
     name: "Pumpe"
     pin_a: pumpe_a
     pin_b: pumpe_b
-    decay_mode: slow
-    speed_count: 10
+    decay_mode: FAST
+    speed_count: 1
+    on_turn_off:
+      then:
+        - script.execute: fan_control
+
   - platform: hbridge
     id: luefter
     name: "Lüfter"
@@ -99,7 +103,7 @@ fan:
     pin_b: luefter_b
     decay_mode: slow
     speed_count: 20
-
+    
 light:
   - platform: esp32_rmt_led_strip
     id: ws2812led
@@ -136,9 +140,6 @@ light:
                   transition_length: 10s
 
 button:
-  - platform: restart
-    name: "Sensor Restart"
-
   - platform: template
     id: sunrise
     name: Sunrise
@@ -150,15 +151,7 @@ button:
             then:
               - light.turn_on:
                   id: ws2812led
-                  brightness: 15%
-                  red: 100%
-                  green: 75%
-                  blue: 55%
-                  transition_length: 10s
-              - delay: 5s
-              - light.turn_on:
-                  id: ws2812led
-                  brightness: ${max_brightness}
+                  brightness: 100%
                   red: 100%
                   green: 75%
                   blue: 55%
@@ -166,7 +159,7 @@ button:
             else:
               - light.turn_on:
                   id: ws2812led
-                  brightness: ${max_brightness}
+                  brightness: 100%
                   red: 100%
                   green: 75%
                   blue: 55%
@@ -178,7 +171,7 @@ button:
       then:
         - light.turn_on:
             id: ws2812led
-            brightness: ${max_brightness}
+            brightness: 100%
             red: 100%
             green: 75%
             blue: 55%
@@ -188,39 +181,47 @@ button:
             transition_length: 300s
             state: false
 
+  - platform: template
+    id: test_cylce
+    name: Test Cycle
+    on_press:
+      then:
+        - script.execute: pump_control
 # --- Einstellungen (bleiben im ESP gespeichert) ---
 number:
   - platform: template
     id: luefter_stufe
     name: "Lüfter Stufe"
     optimistic: true
+    disabled_by_default: true
     restore_value: true
-    initial_value: 55
+    initial_value: 11
     min_value: 1
-    max_value: 100
-    step: 5
+    max_value: 20
+    step: 1
 
   - platform: template
-    id: pumpe_stufe
-    name: "Pumpe Stufe"
-    optimistic: true
-    restore_value: true
-    initial_value: 55
-    min_value: 1
-    max_value: 100
-    step: 5
-
-  - platform: template
-    id: pumpe_an_s
-    name: "Pumpe an (s von 10)"
+    id: pumpe_laufzeit
+    name: "Pumpe Laufzeit"
     unit_of_measurement: "s"
     optimistic: true
+    disabled_by_default: true
     restore_value: true
-    initial_value: 60
+    min_value: 1
+    max_value: 60
+    step: 1
+  - platform: template
+    id: luefter_laufzeit
+    name: "Lüfter Laufzeit"
+    unit_of_measurement: "s"
+    optimistic: true
+    disabled_by_default: true
+    restore_value: true
+    initial_value: 300
     min_value: 1
     max_value: 300
     step: 1
-
+    
 switch:
   - platform: template
     id: enable_day_cycle
@@ -244,45 +245,41 @@ switch:
     turn_off_action:
       - fan.turn_off: pumpe
 
+script:
+  - id: fan_control
+    mode: restart
+    then:
+      - fan.turn_off: luefter
+      - delay: 100ms
+      - fan.turn_on: 
+          speed: 20
+          id: luefter
+      - delay: 500ms
+      - fan.turn_on: 
+          speed: !lambda return id(luefter_stufe).state;
+          id: luefter
+      - delay: 300s
+      - fan.turn_off: luefter
+
+  - id: pump_control
+    mode: restart
+    then:
+      - fan.turn_off: pumpe
+      - delay: 100ms
+      - fan.turn_on: 
+          speed: 1
+          id: pumpe
+      - delay: !lambda return id(pumpe_laufzeit).state * 1000;
+      - fan.turn_off: pumpe     
+        
 # # --- Steuerlogik ---
 interval:
    # Lüfter: an, wenn der Taupunkt innen nahe an der Glastemperatur liegt (mit Hysterese)
-   - interval: 900s
+   - interval: 1800s
      then:
        - if:
            condition:
-              - switch.is_on: luefter_auto
+              - switch.is_on: pumpe_auto
               - sun.is_above_horizon:
            then:
-              - fan.toggle: luefter
-#             - lambda: |-
-#                 if (isnan(id(palu_dew).state)) return;
-#                 float diff = id(glas_temp_annahme).state - id(palu_dew).state;
-#                 if (diff < id(abstand_ein).state) id(fan_wanted) = true;
-#                 else if (diff > id(abstand_ein).state + 1.5) id(fan_wanted) = false;
-#             - if:
-#                 condition:
-#                   lambda: 'return id(fan_wanted);'
-#                 then:
-#                   - fan.turn_on:
-#                       id: luefter
-#                       speed: !lambda 'return (int) id(luefter_stufe).state;'
-#                 else:
-#                   - fan.turn_off: luefter
-
-  # # Pumpe: tagsüber im 10-s-Takt tröpfeln
-  # - interval: 10s
-  #   then:
-  #     - if:
-  #         condition:
-  #           and:
-  #             - switch.is_on: pumpe_auto
-  #             - sun.is_above_horizon:
-  #         then:
-  #           - fan.turn_on:
-  #               id: pumpe
-  #               speed: !lambda 'return (int) id(pumpe_stufe).state;'
-  #           - delay: !lambda 'return (uint32_t) (id(pumpe_an_s).state * 1000);'
-  #           - fan.turn_off: pumpe
-
-  
+              - script.execute: pump_control
