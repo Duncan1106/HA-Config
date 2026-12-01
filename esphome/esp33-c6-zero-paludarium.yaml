@@ -1,21 +1,6 @@
 esphome:
   name: esp32-c6-zero--paludarium
   friendly_name: esp32 c6 zero - paludarium
-  on_boot:
-    then:
-      - delay: 15s
-      - if:
-          condition:
-            - switch.is_on: enable_day_cycle
-            - sun.is_above_horizon:
-          then:
-            - light.turn_on:
-                id: ws2812led
-                red: 100%
-                green: 76%
-                blue: 55%
-                brightness: 100%
-                transition_length: 10s
 
 esp32:
   board: esp32-c6-devkitc-1
@@ -47,6 +32,20 @@ captive_portal:
 
 time:
   - platform: sntp
+    on_time_sync:
+      then:
+       - if:
+          condition:
+            - switch.is_on: enable_day_cycle
+            - sun.is_above_horizon:
+          then:
+            - light.turn_on:
+                id: ws2812led
+                red: 100%
+                green: 76%
+                blue: 55%
+                brightness: 100%
+                transition_length: 10s
 
 sun:
   latitude: !secret latitude
@@ -232,6 +231,7 @@ number:
     min_value: 1
     max_value: 60
     step: 1
+    
   - platform: template
     id: luefter_laufzeit
     name: "Lüfter Laufzeit"
@@ -243,6 +243,17 @@ number:
     min_value: 1
     max_value: 300
     step: 1
+    
+  - platform: template
+    id: light_increase_fan_and_pump
+    name: Light On Difference
+    unit_of_measurement: '%'
+    optimistic: true
+    restore_value: true
+    initial_value: 3
+    step: 1
+    min_value: 0
+    max_value: 100
     
 switch:
   - platform: template
@@ -267,9 +278,17 @@ script:
           speed: 100
           id: luefter
       - delay: 500ms
-      - fan.turn_on: 
-          speed: !lambda return id(luefter_stufe).state;
-          id: luefter
+      - if:
+          condition: 
+            light.is_on: ws2812led
+          then:
+            - fan.turn_on: 
+                speed: !lambda return (id(luefter_stufe).state + id(light_increase_fan_and_pump).state);
+                id: luefter
+          else:
+            - fan.turn_on: 
+                speed: !lambda return id(luefter_stufe).state;
+                id: luefter
       - delay: !lambda return id(luefter_laufzeit).state * 1000;
       - fan.turn_off: luefter
 
