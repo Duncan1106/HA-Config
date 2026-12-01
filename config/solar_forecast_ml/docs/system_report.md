@@ -1,5 +1,5 @@
 # Solar Forecast ML - System Report
-> Generated: 2026-11-30 23:37 | System: 18.54 kWp
+> Generated: 2026-12-01 07:30 | System: 18.54 kWp
 
 ---
 
@@ -93,7 +93,7 @@ Headline exclusions:
 
 ## Message from the Captain's Log
 
-> *"Beam me up some photons, Scotty! - Captain Kirk (probably)"*
+> *"The needs of the many outweigh the needs of the few... use solar power. - Spock"*
 
 Live long and prosper!
 
