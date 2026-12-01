@@ -32,32 +32,12 @@ captive_portal:
 
 time:
   - platform: sntp
-    on_time_sync:
-      then:
-       - if:
-          condition:
-            - switch.is_on: enable_day_cycle
-            - sun.is_above_horizon:
-          then:
-            - light.turn_on:
-                id: ws2812led
-                red: 100%
-                green: 76%
-                blue: 55%
-                brightness: 100%
-                transition_length: 10s
+    id: sntp_time
 
 sun:
+  id: sun_comp
   latitude: !secret latitude
   longitude: !secret longitude
-  on_sunrise:
-    elevation: 2°
-    then:
-      - button.press: sunrise
-  on_sunset:
-    elevation: 2°
-    then:
-      - button.press: sunset
 
 # --- Pumpe (IN1/IN2) und Lüfter (IN3/IN4) am DRV8833 ---
 output:
@@ -113,8 +93,7 @@ light:
         - if:
             condition:
               - switch.is_on: enable_day_cycle
-              - sun.is_below_horizon:
-                  elevation: 2°
+              - binary_sensor.is_off: is_day
             then:
               - delay: 1s
               - light.turn_off: ws2812led
@@ -123,8 +102,7 @@ light:
         - if:
             condition:
               - switch.is_on: enable_day_cycle
-              - sun.is_above_horizon:
-                  elevation: 2°
+              - binary_sensor.is_on: is_day
             then:
               - delay: 1s
               - light.turn_on:
@@ -197,6 +175,39 @@ button:
             else:
               - switch.turn_on: night_toggle
               - button.press: cylce_water_and_air
+
+globals:
+  - id: day_primed
+    type: bool
+    initial_value: 'false'
+
+select:
+  - platform: template
+    id: day_mode
+    name: Day Cycle Mode
+    options:
+      - Sun
+      - Fixed Time
+    initial_option: Sun
+    optimistic: true
+    restore_value: true
+
+datetime:
+  - platform: template
+    id: fixed_sunrise
+    name: Fixed Sunrise
+    type: time
+    optimistic: true
+    restore_value: true
+    initial_value: "07:00:00"
+  - platform: template
+    id: fixed_sunset
+    name: Fixed Sunset
+    type: time
+    optimistic: true
+    restore_value: true
+    initial_value: "20:00:00"
+
 # --- Einstellungen (bleiben im ESP gespeichert) ---
 number:
   - platform: template
@@ -268,6 +279,37 @@ switch:
     optimistic: true
     restore_mode: RESTORE_DEFAULT_ON
 
+binary_sensor:
+  - platform: template
+    id: is_day
+    internal: true
+    lambda: |-
+      auto now = id(sntp_time).now();
+      if (!now.is_valid()) return {};
+      if (id(day_mode).active_index().value_or(0) == 0) {  // 0 = "Sun"
+        return id(sun_comp).elevation() > 2.0;
+      }
+      int n = now.hour * 60 + now.minute;
+      int r = id(fixed_sunrise).hour * 60 + id(fixed_sunrise).minute;
+      int s = id(fixed_sunset).hour * 60 + id(fixed_sunset).minute;
+      if (r < s) return n >= r && n < s;
+      return n >= r || n < s;   // sunset after midnight
+    on_state:
+      - lambda: |-
+          if (!id(day_primed)) {
+            id(day_primed) = true;          // first value after boot
+            if (x && id(enable_day_cycle).state) {
+              auto call = id(ws2812led).turn_on();
+              call.set_rgb(1.0, 0.76, 0.55);
+              call.set_brightness(1.0);
+              call.set_transition_length(10000);
+              call.perform();
+            }
+            return;
+          }
+          if (x) id(sunrise).press();
+          else id(sunset).press();
+    
 script:
   - id: fan_control
     mode: restart
@@ -312,7 +354,7 @@ interval:
      then:
        - if:
            condition:
-              - sun.is_above_horizon:
+              - binary_sensor.is_on: is_day
            then:
               - button.press: cylce_water_and_air
            else:
