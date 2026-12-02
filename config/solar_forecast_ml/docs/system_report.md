@@ -1,5 +1,5 @@
 # Solar Forecast ML - System Report
-> Generated: 2026-12-01 23:30 | System: 18.54 kWp
+> Generated: 2026-12-02 23:30 | System: 18.54 kWp
 
 ---
 
@@ -19,15 +19,15 @@
 
 **Record Peak:** 16.40 kW (2026-08-24)
 
-**Total Production:** 6804.5 kWh
+**Total Production:** 6813.2 kWh
 
-**Average Accuracy:** 76.3%
+**Average Accuracy:** 76.1%
 
 ### Seasonal Production
 
 | Season | Best Day | Avg Daily | Total |
 |--------|----------|-----------|-------|
-| Winter | 5.39 kWh | 5.39 kWh | 5.4 kWh |
+| Winter | 8.67 kWh | 7.03 kWh | 14.1 kWh |
 | Spring | - | - | - |
 | Summer | 103.12 kWh | 76.71 kWh | 3758.7 kWh |
 | Autumn | 75.48 kWh | 33.78 kWh | 3040.5 kWh |
@@ -50,7 +50,7 @@ Headline east/west k_p90 pools raw samples per (elevation, sector); it uses elev
 
 | Computed on | Hours | Bins | Overlapping elev | Max east/west k_p90 | Diagnosis |
 |-------------|-------|------|------------------|---------------------|-----------|
-| 2026-12-01 | 850 | 35 | 4 | 1.31 | geometry_contrast_recorded |
+| 2026-12-02 | 845 | 36 | 4 | 1.31 | geometry_contrast_recorded |
 
 Headline exclusions:
 - elev 0 excluded from headline (elev < 20; east k_p90=0.956 west k_p90=1.069; k_p90 > 1)
@@ -58,14 +58,14 @@ Headline exclusions:
 
 | Elev | Sector | Hours | k_avg | k_p90 | k_max | Headline |
 |------|--------|-------|-------|-------|-------|----------|
-| 0 | east | 48 | 0.556 | 0.956 | 1.299 | no |
+| 0 | east | 47 | 0.562 | 0.956 | 1.299 | no |
 | 0 | west | 51 | 0.740 | 1.069 | 1.472 | no |
-| 10 | east | 64 | 0.538 | 0.852 | 1.480 | no |
-| 10 | west | 74 | 0.638 | 0.904 | 1.506 | no |
-| 20 | east | 43 | 0.630 | 0.936 | 0.962 | yes |
-| 20 | west | 39 | 0.745 | 1.224 | 1.454 | yes |
-| 30 | east | 17 | 0.649 | 0.944 | 0.960 | yes |
-| 30 | west | 9 | 0.929 | 1.235 | 1.235 | yes |
+| 10 | east | 63 | 0.542 | 0.852 | 1.480 | no |
+| 10 | west | 73 | 0.637 | 0.904 | 1.506 | no |
+| 20 | east | 42 | 0.633 | 0.936 | 0.962 | yes |
+| 20 | west | 38 | 0.756 | 1.224 | 1.454 | yes |
+| 30 | east | 16 | 0.660 | 0.944 | 0.960 | yes |
+| 30 | west | 8 | 0.915 | 1.235 | 1.235 | yes |
 
 ### Hourly physics-factor shape
 
@@ -79,21 +79,21 @@ Headline exclusions:
 
 | Physics ref kind | Samples | Ratio clamp hits |
 |------------------|---------|------------------|
-| forecast_physics | 727 | 45 |
+| forecast_physics | 750 | 49 |
 | ghi_scaled_clearsky | 864 | 126 |
 
 | Clamp kind | Hits |
 |------------|------|
 | bucket_global | 178 |
 | bucket_hourly | 316 |
-| ratio | 181 |
+| ratio | 185 |
 
 
 ---
 
 ## Message from the Captain's Log
 
-> *"Resistance to renewable energy is futile. - The Borg"*
+> *"Fascinating. Your panel efficiency has improved by 2.6 degrees. - Spock"*
 
 Live long and prosper!
 
