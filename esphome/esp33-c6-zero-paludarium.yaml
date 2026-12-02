@@ -199,14 +199,14 @@ select:
 datetime:
   - platform: template
     id: fixed_sunrise
-    name: Fixed Sunrise
+    name: Fixed Start
     type: time
     optimistic: true
     restore_value: true
     initial_value: "07:00:00"
   - platform: template
     id: fixed_sunset
-    name: Fixed Sunset
+    name: Fixed End
     type: time
     optimistic: true
     restore_value: true
@@ -216,6 +216,7 @@ number:
   - platform: template
     id: luefter_stufe
     name: "Lüfter Stufe"
+    unit_of_measurement: '%'
     optimistic: true
     disabled_by_default: true
     restore_value: true
@@ -228,6 +229,7 @@ number:
   - platform: template
     id: pumpe_stufe
     name: Pumpe Stufe
+    unit_of_measurement: '%'
     optimistic: true
     disabled_by_default: true
     restore_value: true
@@ -287,22 +289,34 @@ switch:
     optimistic: true
     restore_mode: RESTORE_DEFAULT_ON
 
+
+    
 binary_sensor:
   - platform: template
     id: is_day
-    internal: true
-    lambda: |-
-      auto now = id(sntp_time).now();
-      if (!now.is_valid()) return {};
-      if (id(day_mode).active_index().value_or(0) == 0) {  // 0 = "Sun"
-        return id(sun_comp).elevation() > 2.0;
-      }
-      int n = now.hour * 60 + now.minute;
-      int r = id(fixed_sunrise).hour * 60 + id(fixed_sunrise).minute;
-      int s = id(fixed_sunset).hour * 60 + id(fixed_sunset).minute;
-      if (r < s) return n >= r && n < s;
-      return n >= r || n < s;   // sunset after midnight
-    on_state_change:
+    name: Is Day
+    condition:
+      or:
+        - and:
+            - select.is:
+                id: day_mode
+                options:
+                  - Sun
+            - sun.is_above_horizon:
+                id: sun_comp
+        - and:
+            - select.is:
+                id: day_mode
+                options:
+                  - Fixed Time
+            - lambda: |-
+                auto now = id(sntp_time).now();
+                if (!now.is_valid()) return false;
+                int n = now.hour * 60 + now.minute;
+                int r = id(fixed_sunrise).hour * 60 + id(fixed_sunrise).minute;
+                int s = id(fixed_sunset).hour * 60 + id(fixed_sunset).minute;
+                return (r < s) ? (n >= r && n < s) : (n >= r || n < s);
+    on_state:
       then:
       - lambda: |-
           if (!id(day_primed)) {
