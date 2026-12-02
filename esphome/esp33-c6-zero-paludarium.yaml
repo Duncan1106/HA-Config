@@ -1,3 +1,6 @@
+substitutions:
+  auto_restart: "false"
+
 esphome:
   name: esp32-c6-zero--paludarium
   friendly_name: esp32 c6 zero - paludarium
@@ -9,7 +12,6 @@ esp32:
     type: esp-idf
 
 packages:
-  - !include common/logger.yaml
   - !include common/common_things.yaml
 
 api:
@@ -35,15 +37,16 @@ time:
     timezone: Europe/Berlin
     id: sntp_time
     on_time:
-      minutes: /30
-      then:
-        - if:
-           condition:
-              - binary_sensor.is_on: is_day
-           then:
-              - button.press: cylce_water_and_air
-           else:
-              - button.press: night_cycle
+      - seconds: 0
+        minutes: /30
+        then:
+          - if:
+              condition:
+                or:
+                  - binary_sensor.is_on: is_day
+                  - lambda: 'return id(sntp_time).now().minute == 0;'
+              then:
+                - button.press: cylce_water_and_air
 
 sun:
   id: sun_comp
@@ -177,20 +180,6 @@ button:
       then:
         - script.execute: pump_control
 
-  - platform: template
-    id: night_cycle
-    name: Night Cycle
-    on_press:
-      then:
-        - if: 
-            condition:
-              - switch.is_on: night_toggle
-            then:
-              - switch.turn_off: night_toggle
-            else:
-              - switch.turn_on: night_toggle
-              - button.press: cylce_water_and_air
-
 globals:
   - id: day_primed
     type: bool
@@ -266,7 +255,7 @@ number:
     restore_value: true
     initial_value: 300
     min_value: 1
-    max_value: 300
+    max_value: 900
     step: 1
     
   - platform: template

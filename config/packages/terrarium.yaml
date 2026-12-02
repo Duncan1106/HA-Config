@@ -36,6 +36,9 @@ template:
 #   Daily counters reset by a 00:00:01 trigger; every other trigger also checks
 #             the daily_reset_at timestamp and resets if it is not from today.
 #
+# MASTER SWITCH: off = hands off. The sensor still reports alerts and infos but
+#   never switches anything (a running humidifier is NOT stopped either).
+#
 # TRIGGERS (event driven, nothing runs every minute):
 #   group sensors change | sun elevation crosses 3 deg | device state changes |
 #   00:00:01 | 12:00:00 | HA start | timers after humidifier/heater start/stop
@@ -63,7 +66,7 @@ template:
 #   luftbefeuchter, sensor.daily_luftbefeuchter, input_boolean.luftbefeuchter_aktiv.
 #   KEEP: script.retry_action_with_backoff, the humidity threshold/offset and
 #   max_humidifier_activations_per_day helpers, input_boolean.terrarium_on
-#   (now a MANUAL master switch: off = everything off).
+#   (now a MANUAL master switch: off = controller paused, nothing is switched).
 # =============================================================================
   - triggers:
       - trigger: homeassistant
@@ -177,8 +180,8 @@ template:
             min_run_power: 3          # W: humidifier below this while on = no water
             min_heater_power: 10      # W: heater on but below this = defective
             min_light_power: 5        # W: light on but below this = defective
-            refill_warn_ratio: 0.85   # "refill soon" at 85% of tank capacity
-            tank_capacity_default: 100 # runs per fill until learned from the first empty tank
+            refill_warn_ratio: 0.85   # INFO "refill soon" at 85% of tank capacity (not a warning)
+            tank_capacity_default: 200 # runs per fill until learned from the first empty tank
 
           # ------------------------------------------------------------------
           # 2) SENSORS from the group sensors (attribute entity_id)
@@ -292,7 +295,7 @@ template:
           # ------------------------------------------------------------------
           heat_eval: |-
             {% if heat_state not in ['on', 'off'] %}hold|Heater switch unavailable
-            {% elif not master %}off|Master switch off
+            {% elif not master %}hold|Master off: heater left as is
             {% elif not day %}off|Night: nothing runs
             {% elif warm_avg is none %}off|Fail-safe: no fresh LO/RO reading
             {% elif t_max >= cfg.hard_max %}off|Overheat protection ({{ t_max }} °C >= {{ cfg.hard_max }} °C)
@@ -308,7 +311,7 @@ template:
           hum_eval: |-
             {% if hum_state not in ['on', 'off'] %}hold|Humidifier switch unavailable
             {% elif hum_state == 'on' %}
-              {% if not master %}off|Master switch off
+              {% if not master %}hold|Master off: running humidifier left as is
               {% elif empty_flag %}off|Tank empty
               {% elif l1_minutes >= cfg.max_runtime_min %}off|Max runtime of {{ cfg.max_runtime_min }} min exceeded
               {% elif not day %}off|Day window ended
@@ -318,7 +321,8 @@ template:
               {% else %}hold|Running for {{ l1_minutes }} min
               {% endif %}
             {% else %}
-              {% if not master or not day %}hold|Idle (night or master off)
+              {% if not master %}hold|Master off: controller paused
+              {% elif not day %}hold|Idle (night)
               {% elif empty_flag %}hold|Blocked: tank empty
               {% elif l1_minutes < cfg.min_pause_min %}hold|Waiting for pause ({{ (cfg.min_pause_min - l1_minutes) | round(0) }} min left)
               {% elif forced_due %}on|Daily minimum run: none yet today
@@ -333,9 +337,9 @@ template:
           hum_action: "{{ 'none' if (hum_wanted == 'hold' or hum_wanted == hum_state or hum_state not in ['on', 'off']) else 'turn_' ~ hum_wanted }}"
           hum_mode: "{{ ('forced' if forced_due else 'auto') if hum_wanted == 'on' else (hum_mode_prev if hum_state == 'on' else '') }}"
 
-          light_wanted: "{{ 'on' if (master and day) else 'off' }}"
-          light_why: "{{ 'Day window active' if (master and day) else ('Master switch off' if not master else 'Night') }}"
-          light_action: "{{ 'none' if (light_wanted == light_state or light_state not in ['on', 'off']) else 'turn_' ~ light_wanted }}"
+          light_wanted: "{{ 'hold' if not master else ('on' if day else 'off') }}"
+          light_why: "{{ 'Master off: light left as is' if not master else ('Day window active' if day else 'Night') }}"
+          light_action: "{{ 'none' if (light_wanted == 'hold' or light_wanted == light_state or light_state not in ['on', 'off']) else 'turn_' ~ light_wanted }}"
 
           # ------------------------------------------------------------------
           # 7) REPORT
@@ -349,10 +353,10 @@ template:
           # Alert texts are static on purpose (no numbers) so notifications do not spam
           alerts: |-
             {% set ns = namespace(a=[]) %}
-            {% if warm_avg is none %}{% set ns.a = ns.a + ['LO/RO sensors stale or missing, heater forced off'] %}{% endif %}
+            {% if warm_avg is none %}{% set ns.a = ns.a + ['LO/RO sensors stale or missing' ~ (', heater forced off' if master else ', master off: heater not switched')] %}{% endif %}
             {% if cool_avg is none %}{% set ns.a = ns.a + ['Floor sensors stale or missing'] %}{% endif %}
             {% if hum_avg is none %}{% set ns.a = ns.a + ['Humidity sensors stale or missing'] %}{% endif %}
-            {% if t_max is not none and t_max >= cfg.hard_max %}{% set ns.a = ns.a + ['Overheat: heater forced off'] %}{% endif %}
+            {% if t_max is not none and t_max >= cfg.hard_max %}{% set ns.a = ns.a + ['Overheat' ~ (': heater forced off' if master else ', master off: heater NOT switched')] %}{% endif %}
             {% if cool_avg is not none and cool_avg < (cfg.cool_min_day if day else cfg.night_min) %}{% set ns.a = ns.a + ['Floor level too cold'] %}{% endif %}
             {% if heat_state == 'on' and l3_minutes > cfg.lamp_check_min and warm_max is not none and warm_max < cfg.warm_min_when_on %}{% set ns.a = ns.a + ['Heater is on but LO/RO are not heating up'] %}{% endif %}
             {% if heat_state == 'on' and l3_minutes > 5 and heat_power is not none and heat_power < cfg.min_heater_power %}{% set ns.a = ns.a + ['Heater is on but draws no power: check emitter'] %}{% endif %}
@@ -363,8 +367,16 @@ template:
             {% if hum_state not in ['on', 'off'] %}{% set ns.a = ns.a + ['Humidifier switch unavailable'] %}{% endif %}
             {% if light_state not in ['on', 'off'] %}{% set ns.a = ns.a + ['Light switch unavailable'] %}{% endif %}
             {% if refill == 'now' %}{% set ns.a = ns.a + ['Humidifier tank empty: refill now'] %}{% endif %}
-            {% if refill == 'soon' %}{% set ns.a = ns.a + ['Humidifier tank: refill soon'] %}{% endif %}
             {{ ns.a }}
+          # Infos never switch the sensor on; they only explain what is going on
+          infos: |-
+            {% set ns = namespace(i=[]) %}
+            {% if not master %}{% set ns.i = ns.i + ['Master switch off: controller paused, nothing is switched'] %}{% endif %}
+            {% set ns.i = ns.i + ['Heater ' ~ heat_state ~ ': ' ~ heat_why] %}
+            {% set ns.i = ns.i + ['Humidifier ' ~ hum_state ~ ': ' ~ hum_why] %}
+            {% set ns.i = ns.i + ['Light ' ~ light_state ~ ': ' ~ light_why] %}
+            {% if refill == 'soon' %}{% set ns.i = ns.i + ['Humidifier tank: refill soon (' ~ runs_left ~ ' runs left, ETA ' ~ (refill_eta | trim) ~ ')'] %}{% endif %}
+            {{ ns.i }}
 
         state: "{{ (changes | length > 0) or (alerts | length > 0) }}"
         attributes:
@@ -373,6 +385,7 @@ template:
             {{ items | join(' | ') if items | length > 0 else 'All good, nothing to adjust' }}
           changes: "{{ changes }}"
           alerts: "{{ alerts }}"
+          infos: "{{ infos }}"
           heat_action: "{{ heat_action }}"
           heat_why: "{{ heat_why }}"
           humidifier_action: "{{ hum_action }}"
