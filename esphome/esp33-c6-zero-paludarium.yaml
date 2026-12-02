@@ -222,6 +222,7 @@ number:
     initial_value: 50
     min_value: 0
     max_value: 100
+    mode: BOX
     step: 1
 
   - platform: template
@@ -233,6 +234,7 @@ number:
     initial_value: 33
     min_value: 20
     max_value: 100
+    mode: BOX
     step: 1
 
   - platform: template
@@ -244,6 +246,7 @@ number:
     restore_value: true
     min_value: 1
     max_value: 60
+    mode: BOX
     step: 1
     
   - platform: template
@@ -256,17 +259,19 @@ number:
     initial_value: 300
     min_value: 1
     max_value: 900
+    mode: BOX
     step: 1
     
   - platform: template
-    id: light_increase_fan_and_pump
-    name: Light On Difference
+    id: light_on_increase_fan_and_pump_speed
+    name: Light On Speed Difference Pump & Fan
     unit_of_measurement: '%'
     optimistic: true
     restore_value: true
     initial_value: 3
     step: 1
     min_value: 0
+    mode: BOX
     max_value: 100
     
 switch:
@@ -324,17 +329,14 @@ script:
           speed: 100
           id: luefter
       - delay: 500ms
-      - if:
-          condition: 
-            light.is_on: ws2812led
-          then:
-            - fan.turn_on: 
-                speed: !lambda return (id(luefter_stufe).state + id(light_increase_fan_and_pump).state);
-                id: luefter
-          else:
-            - fan.turn_on: 
-                speed: !lambda return id(luefter_stufe).state;
-                id: luefter
+      - fan.turn_on:
+          id: luefter
+          speed: !lambda |-
+            int speed = id(luefter_stufe).state;
+            if (id(ws2812led).current_values.is_on()) {
+              speed += id(light_on_increase_fan_and_pump_speed).state;
+            }
+            return speed;
       - delay: !lambda return id(luefter_laufzeit).state * 1000;
       - fan.turn_off: luefter
 
@@ -347,9 +349,14 @@ script:
           speed: 100
           id: pumpe
       - delay: 500ms
-      - fan.turn_on: 
-          speed: !lambda return id(pumpe_stufe).state;
-          id: pumpe 
+      - fan.turn_on:
+          id: pumpe
+          speed: !lambda |-
+            int speed = id(pumpe_stufe).state;
+            if (id(ws2812led).current_values.is_on()) {
+              speed += id(light_on_increase_fan_and_pump_speed).state;
+            }
+            return speed;
       - delay: !lambda return id(pumpe_laufzeit).state * 1000;
       - fan.turn_off: pumpe     
        

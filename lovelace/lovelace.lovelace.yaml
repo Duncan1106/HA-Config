@@ -6370,8 +6370,9 @@ config:
         icon: mdi:snake
         icon_color: '{% set c = ''binary_sensor.terrarium_control'' %} {% if states(c)
           in [''unavailable'', ''unknown''] %}grey {% elif (state_attr(c, ''alerts'')
-          or []) | length > 0 %}red {% elif is_state(c, ''on'') %}orange {% else %}green{%
-          endif %}'
+          or []) | length > 0 %}red {% elif is_state(''input_boolean.terrarium_on'',
+          ''off'') %}grey {% elif is_state(c, ''on'') %}orange {% else %}green{% endif
+          %}'
         layout: horizontal
         multiline_secondary: true
         primary: "{% set c = 'binary_sensor.terrarium_control' %} {% if states(c)\
@@ -6379,7 +6380,8 @@ config:
           \ (state_attr(c, 'alerts') or []) | length > 0 %}Warnung {% elif is_state(c,\
           \ 'on') %}Handlungsbedarf {% else %}Alles in Ordnung{% endif %} {{ '' if\
           \ states(c) in ['unavailable', 'unknown'] else (' \xB7 Tag' if state_attr(c,\
-          \ 'day') else ' \xB7 Nacht') }}"
+          \ 'day') else ' \xB7 Nacht') }}{{ ' \xB7 pausiert' if is_state('input_boolean.terrarium_on',\
+          \ 'off') else '' }}"
         secondary: '{{ state_attr(''binary_sensor.terrarium_control'', ''reason'')
           }}'
         tap_action:
@@ -6500,7 +6502,10 @@ config:
           \ }} | {{ state_attr(c, 'humidifier_why') }} |\n\n{% set al = state_attr(c,\
           \ 'alerts') or [] %}\n{% if al | length > 0 %}**\u26A0\uFE0F Warnungen**\n\
           {% for x in al %}- {{ x }}\n{% endfor %}{% else %}\u2705 Keine Warnungen{%\
-          \ endif %}"
+          \ endif %}\n\n{% set inf = (state_attr(c, 'infos') or []) | reject('match',\
+          \ '(Heater|Humidifier|Light) (on|off|unavailable|unknown)') | list %}\n\
+          {% if inf | length > 0 %}**\u2139\uFE0F Infos**\n{% for x in inf %}- {{\
+          \ x }}\n{% endfor %}{% endif %}"
         type: markdown
       - entity: binary_sensor.terrarium_control
         fill_container: true
@@ -6749,8 +6754,6 @@ config:
           type: tile
           vertical: false
         type: horizontal-stack
-      type: grid
-    - cards: []
       type: grid
     subview: true
     title: Terrarium
