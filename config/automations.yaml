@@ -4936,55 +4936,47 @@
   max_exceeded: silent
 - id: '1750196437853'
   alias: Octopus night usage, turn battery off
-  description: "\n  ## ⚡ Octopus Night Usage Automation\n\n  ### \U0001F4CB **EV &
-    Battery Management for Octopus Tariffs**\n\n  This automation intelligently manages
-    **battery charging and discharging**, as well as **EV charging behavior**, during
-    **Octopus night tariff periods**. It supports both **Dumb** (time-based) and **Intelligent**
-    (Octopus-controlled) modes to ensure the most efficient and conflict-free use
-    of power.  \n  It also prevents battery discharge if EVs are drawing more than
-    the grid can supply and handles multiple EVs dynamically.\n\n  ---\n\n  ### ⏱
-    **Trigger Overview**\n\n  | Trigger | Description | ID |\n  |----------|--------------|----|\n
-    \ | `00:01` | Begin night cycle (turn battery off, start EV charging) | On_time
-    |\n  | `04:59` | End night cycle (stop EV charging, restore battery) | Off_time
-    |\n  | `binary_sensor.octopus_a_10a76963_cupra_tavascan_intelligent_dispatching`
-    → `on` | Intelligent dispatch begins | On_dispatch |\n  | `binary_sensor.octopus_a_10a76963_cupra_tavascan_intelligent_dispatching`
-    → `off` | Intelligent dispatch ends | Off_dispatch |\n  | `sensor.renault_zoe_batterie
-    > 98.1% for 15 min` | Zoe battery full | car_full_zoe |\n  | `sensor.cupra_tavascan_battery_level
-    > 99% for 1 min` | Tavascan battery full | car_full_tavascan |\n  | `sensor.lsjwh4097rn105299_soc
-    > 99.9% for 3 min` | MG4 battery full | car_full_mg4 |\n  | Template trigger |
-    Prevents battery discharge if EVs draw > grid power | prevent_battery_discharge
-    |\n\n  ---\n\n  ### ✅ **Mode Logic**\n\n  - **Dumb Mode:** Follows a fixed time-based
-    routine for battery and EV control between 00:00 – 05:00.  \n  - **Intelligent
-    Mode:** Reacts dynamically to Octopus dispatch signals for charging and discharging
-    windows.  \n  - **Safety Logic:** Prevents battery from turning on if EVs are
-    drawing significant power, with retry intervals at 1, 3, and 5 minutes.\n\n  ---\n\n
-    \ ### ⚙️ **Action Workflow**\n\n  #### Dumb Mode (Scheduled Control)\n\n  - **Start
-    of Night (00:01):**\n    - Turns off the home battery using retry logic for reliability.\n
-    \   - Starts EV charging if cars are connected to either Go-eCharger (11 kW or
-    22 kW).\n    - Waits for power draw to confirm successful start.\n    - If EV
-    fails to charge, restores the battery and stops charging to prevent energy waste.\n\n
-    \ - **End of Night or EV Fully Charged (04:59 / EV Full):**\n    - Restores mode
-    to *Intelligent*.\n    - Stops EV charging, waiting until power draw drops below
-    5 W.\n    - Turns the battery back on once safe to do so.\n    - If still unsafe,
-    sends a notification and retries at 1, 3, and 5 minute intervals before giving
-    up.\n\n  #### Intelligent Mode (Octopus Dispatch Control)\n\n  - **Dispatch On:**
-    Turns off the battery and starts EV charging as directed by Octopus.\n  - **Dispatch
-    Off:** Stops EV charging, waits for safe discharge levels, then turns battery
-    back on.\n  - Notifications sent if EV load prevents battery activation.\n  -
-    Preventive template ensures battery never discharges while EVs draw more power
-    than the grid can provide.\n\n  ---\n\n  ### \U0001F527 **Technical Details**\n\n
-    \ - **Mode:** `single`\n  - **Battery Switch:** `switch.esp32_s3_zero_deye8k_time_of_use`\n
-    \ - **EV Chargers:**  \n    - `select.go_echarger_270862_frc` (11 kW)  \n    -
-    `select.go_echarger_252682_frc` (22 kW)\n  - **Monitored Sensors:**  \n    - Octopus
-    dispatch  \n    - Charger power sensors  \n    - EV battery SOC sensors  \n  -
-    **Retry System:** Up to 10 attempts for state confirmations (battery or charger)\n
-    \ - **Notifications:** Sent via `notify.duncan` when automation cannot safely
-    restore battery\n\n  ---\n\n  ### ⚡ **Design Notes**\n\n  - Dumb mode ensures
-    maximum use of cheap tariff power overnight.\n  - Intelligent mode yields control
-    to Octopus dispatch for adaptive savings.\n  - Safety logic prevents battery from
-    re-engaging while EVs draw significant power.\n  - Multiple retry layers ensure
-    reliability and reduce manual intervention.\n  - Notifications provide transparency
-    when automation requires attention."
+  description: "## ⚡ Octopus Night Usage Automation\n\n### \U0001F4CB **Battery &
+    EV Management for Octopus Tariffs**\n\nKeeps the home battery from discharging
+    into the cars during cheap Octopus time and manages EV charging in two modes:\n**Dumb**
+    (fixed 00:01 to 04:59) and **Intelligent** (follows Octopus dispatch of the Cupra
+    Tavascan).\nFinished charging is detected from **charger power**, not from car
+    SoC. A **05:05 failsafe** makes sure the battery is never left off.\n\n---\n\n###
+    ⏱ **Triggers**\n\n| ID | Trigger | Purpose |\n|----|---------|---------|\n| `On_time`
+    | 00:01 | Start night cycle (Dumb) |\n| `On_time_change` | `input_select.octopus_night_time`
+    Intelligent → Dumb | Start cycle when switched to Dumb during the night |\n| `Off_time`
+    | 04:59 | End night cycle, reset to Intelligent |\n| `On_dispatch` / `Off_dispatch`
+    | Octopus dispatching sensor on / off | Intelligent mode start / stop |\n| `charger_idle_11kw`
+    / `charger_idle_22kw` | Charger power below 5 W for 10 min | Charging finished,
+    stop that charger |\n| `prevent_battery_discharge` | EV draw > grid import while
+    battery discharges (30 s, 22:00 to 05:00) | Battery guard |\n| `failsafe_0505`
+    | 05:05 | Backstop: restore battery |\n\n---\n\n### ✅ **Logic**\n\n**Dumb mode,
+    start (00:01 or switch to Dumb):**\n- Turns the battery off (retry script), sets
+    chargers with a car to `charge`, wakes MG4 and Zoe.\n- If neither charger rises
+    above 50 W within 5 min, stops charging and turns the battery back on (retries
+    at 1, 3 and 5 min if an EV still draws).\n\n**Dumb mode, stop (04:59 or charger
+    idle):**\n- At 04:59: switches back to Intelligent. A charger that has been below
+    5 W for 10 min is stopped on its own.\n- The battery turns on only when **both**
+    chargers are below 5 W. If one car is still charging, nothing happens until the
+    other charger goes idle.\n- At 04:59 a failed restore sends a notification and
+    leaves the rest to the failsafe.\n\n**Intelligent mode:** on dispatch the battery
+    goes off and the Tavascan's charger starts. When dispatch ends it stops, waits
+    for the draw to fall, and restores the battery (retries at 1, 3 and 5 min).\n\n**Battery
+    guard:** if an EV draws more than the grid supplies while the battery discharges,
+    the battery is switched off and notifications are sent for up to 3 checks.\n\n**Failsafe
+    05:05:** if no dispatch is active and the battery is still off, resets Dumb mode,
+    stops chargers still drawing more than 5 W, waits up to 1 min, then turns the
+    battery on and notifies. If a car still draws, the battery stays off and an alert
+    is sent.\n\n---\n\n### \U0001F527 **Technical details**\n\n- **Mode:** `parallel`,
+    max 6\n- **Battery switch:** `switch.esp32_s3_zero_deye8k_time_of_use`\n- **Chargers:**
+    `select.go_echarger_270862_frc` (11 kW), `select.go_echarger_252682_frc` (22 kW)\n-
+    **Power sensors:** `sensor.go_echarger_270862_nrg_12`, `sensor.go_echarger_252682_nrg_12`
+    (unavailable counts as \"not idle\")\n- **Retries:** `script.retry_action_with_backoff`,
+    up to 10 attempts\n- **Notifications:** `notify.duncan`\n- **Disabled:** Tavascan
+    start-charging wake step\n\n---\n\n### ⚡ **Design notes**\n\n- Charger power decides
+    when a car is done, independent of cloud-polled SoC sensors.\n- The battery is
+    only restored when both chargers are idle, which avoids false alarms with two
+    cars.\n- The 05:05 failsafe covers any interrupted or failed run."
   triggers:
   - trigger: time
     at: 00:01:00
@@ -5014,32 +5006,22 @@
     id: Off_dispatch
   - trigger: numeric_state
     entity_id:
-    - sensor.renault_zoe_batterie
-    id: car_full_zoe
+    - sensor.go_echarger_270862_nrg_12
+    below: 5
     for:
       hours: 0
-      minutes: 15
+      minutes: 10
       seconds: 0
-    above: 98.1
+    id: charger_idle_11kw
   - trigger: numeric_state
     entity_id:
-    - sensor.cupra_tavascan_battery_level
-    id: car_full_tavascan
+    - sensor.go_echarger_252682_nrg_12
+    below: 5
     for:
       hours: 0
-      minutes: 1
+      minutes: 10
       seconds: 0
-    above: 99
-    enabled: false
-  - trigger: numeric_state
-    entity_id:
-    - sensor.lsjwh4097rn105299_soc
-    for:
-      hours: 0
-      minutes: 3
-      seconds: 0
-    above: 99.9
-    id: car_full_mg4
+    id: charger_idle_22kw
   - trigger: template
     value_template: "    {% set car_22kw = is_state('binary_sensor.go_echarger_252682_car','on')
       %}\n    {% set car_11kw = is_state('binary_sensor.go_echarger_270862_car','on')
@@ -5057,6 +5039,9 @@
       minutes: 0
       seconds: 30
     id: prevent_battery_discharge
+  - trigger: time
+    at: 05:05:00
+    id: failsafe_0505
   conditions: []
   actions:
   - choose:
@@ -5418,57 +5403,13 @@
                     value_template: '{{ repeat.index >= 3 }}'
                   alias: Either battery is on or we retried 3 or more times
       alias: Start EV Charging, Octopus Dumb Mode
-    - conditions:
-      - alias: Triggered by off time or EV full
-        condition: or
-        conditions:
-        - condition: trigger
-          id:
-          - Off_time
-        - condition: or
-          conditions:
-          - condition: and
-            conditions:
-            - condition: trigger
-              id:
-              - car_full_zoe
-            - condition: or
-              conditions:
-              - condition: state
-                entity_id: sensor.go_e_11kw_car
-                state: Zoe
-              - condition: state
-                entity_id: sensor.go_e_22kw_car
-                state: Zoe
-            alias: Zoe full and was charging
-          - condition: and
-            conditions:
-            - condition: trigger
-              id:
-              - car_full_tavascan
-            - condition: or
-              conditions:
-              - condition: state
-                entity_id: sensor.go_e_11kw_car
-                state: Tavascan
-              - condition: state
-                entity_id: sensor.go_e_22kw_car
-                state: Tavascan
-            alias: 'Tavascan full and was charging '
-          - condition: and
-            conditions:
-            - condition: trigger
-              id:
-              - car_full_mg4
-            - condition: or
-              conditions:
-              - condition: state
-                entity_id: sensor.go_e_11kw_car
-                state: MG4
-              - condition: state
-                entity_id: sensor.go_e_22kw_car
-                state: MG4
-            alias: 'MG4 full and was charging '
+    - alias: Stop EV Charging, Octopus Dumb Mode
+      conditions:
+      - condition: trigger
+        id:
+        - Off_time
+        - charger_idle_11kw
+        - charger_idle_22kw
       - condition: state
         entity_id: input_select.octopus_night_time
         state: Dumb
@@ -5476,82 +5417,28 @@
         after: 00:00:00
         before: 05:00:00
       sequence:
-      - if:
+      - alias: Back to Intelligent Mode at 04:59
+        if:
         - condition: trigger
           id:
           - Off_time
         then:
         - action: input_select.select_option
-          metadata: {}
           data:
             option: Intelligent
           target:
             entity_id: input_select.octopus_night_time
-        alias: Turn back to Intelligent Mode on Time Off Trigger
-      - alias: If Car is connected to 11kW Charger then stop charging
+      - alias: Stop 11 kW charger (idle or 04:59)
         if:
         - condition: state
           entity_id: binary_sensor.go_echarger_270862_car
           state: 'on'
-        - condition: or
-          conditions:
-          - condition: trigger
-            id:
-            - Off_time
-          - condition: or
-            conditions:
-            - alias: Zoe full and was charging
-              condition: and
-              conditions:
-              - condition: trigger
-                id:
-                - car_full_zoe
-              - condition: state
-                entity_id: sensor.go_e_11kw_car
-                state: Zoe
-            - alias: 'Tavascan full and was charging '
-              condition: and
-              conditions:
-              - condition: trigger
-                id:
-                - car_full_tavascan
-              - condition: state
-                entity_id: sensor.go_e_11kw_car
-                state: Tavascan
-            - alias: 'MG4 full and was charging '
-              condition: and
-              conditions:
-              - condition: trigger
-                id:
-                - car_full_mg4
-              - condition: state
-                entity_id: sensor.go_e_11kw_car
-                state: MG4
+        - condition: trigger
+          id:
+          - Off_time
+          - charger_idle_11kw
         then:
-        - alias: wait for power to go down after car_full trigger
-          if:
-          - condition: trigger
-            id:
-            - car_full_zoe
-            - car_full_tavascan
-            - car_full_mg4
-          - condition: numeric_state
-            entity_id: sensor.go_echarger_270862_nrg_12
-            above: 5
-          then:
-          - wait_for_trigger:
-            - trigger: numeric_state
-              entity_id:
-              - sensor.go_echarger_270862_nrg_12
-              below: 5
-            timeout:
-              hours: 0
-              minutes: 30
-              seconds: 0
-              milliseconds: 0
-            continue_on_timeout: true
         - action: script.retry_action_with_backoff
-          metadata: {}
           data:
             max_retries: 10
             base_delay: 5
@@ -5563,78 +5450,23 @@
             target_state: custom
             custom_action:
             - action: select.select_option
-              metadata: {}
               data:
                 option: dont_charge
               target:
-                entity_id:
-                - select.go_echarger_270862_frc
+                entity_id: select.go_echarger_270862_frc
             custom_target_state: dont_charge
         continue_on_error: true
-      - alias: If Car is connected to 22kW Charger then stop charging
+      - alias: Stop 22 kW charger (idle or 04:59)
         if:
         - condition: state
           entity_id: binary_sensor.go_echarger_252682_car
           state: 'on'
-        - condition: or
-          conditions:
-          - condition: trigger
-            id:
-            - Off_time
-          - condition: or
-            conditions:
-            - alias: Zoe full and was charging
-              condition: and
-              conditions:
-              - condition: trigger
-                id:
-                - car_full_zoe
-              - condition: state
-                entity_id: sensor.go_e_22kw_car
-                state: Zoe
-            - alias: 'Tavascan full and was charging '
-              condition: and
-              conditions:
-              - condition: trigger
-                id:
-                - car_full_tavascan
-              - condition: state
-                entity_id: sensor.go_e_22kw_car
-                state: Tavascan
-            - alias: 'MG4 full and was charging '
-              condition: and
-              conditions:
-              - condition: trigger
-                id:
-                - car_full_mg4
-              - condition: state
-                entity_id: sensor.go_e_22kw_car
-                state: MG4
+        - condition: trigger
+          id:
+          - Off_time
+          - charger_idle_22kw
         then:
-        - alias: wait for power to go down after car_full trigger
-          if:
-          - condition: trigger
-            id:
-            - car_full_zoe
-            - car_full_tavascan
-            - car_full_mg4
-          - condition: numeric_state
-            entity_id: sensor.go_echarger_252682_nrg_12
-            above: 5
-          then:
-          - wait_for_trigger:
-            - trigger: numeric_state
-              entity_id:
-              - sensor.go_echarger_252682_nrg_12
-              below: 5
-            timeout:
-              hours: 0
-              minutes: 30
-              seconds: 0
-              milliseconds: 0
-            continue_on_timeout: true
         - action: script.retry_action_with_backoff
-          metadata: {}
           data:
             max_retries: 10
             base_delay: 5
@@ -5646,138 +5478,55 @@
             target_state: custom
             custom_action:
             - action: select.select_option
-              metadata: {}
               data:
                 option: dont_charge
               target:
-                entity_id:
-                - select.go_echarger_252682_frc
+                entity_id: select.go_echarger_252682_frc
             custom_target_state: dont_charge
         continue_on_error: true
-      - alias: Only wait for power if above threshold
+      - alias: At 04:59 give the chargers up to 1 min to ramp down
         if:
-        - condition: or
-          conditions:
-          - condition: numeric_state
-            entity_id: sensor.go_echarger_270862_nrg_12
-            above: 5
-          - condition: numeric_state
-            entity_id: sensor.go_echarger_252682_nrg_12
-            above: 5
+        - condition: trigger
+          id:
+          - Off_time
         then:
-        - wait_for_trigger:
-          - trigger: numeric_state
-            entity_id:
-            - sensor.go_echarger_270862_nrg_12
-            below: 5
-          - trigger: numeric_state
-            entity_id:
-            - sensor.go_echarger_252682_nrg_12
-            below: 5
-          timeout:
-            hours: 0
-            minutes: 1
-            seconds: 0
-            milliseconds: 0
+        - wait_template: "{{ states('sensor.go_echarger_270862_nrg_12')|float(999)
+            < 5\n   and states('sensor.go_echarger_252682_nrg_12')|float(999) < 5
+            }}"
+          timeout: 00:01:00
           continue_on_timeout: true
-        continue_on_error: true
-      - if:
-        - condition: and
-          conditions:
-          - condition: numeric_state
-            entity_id: sensor.go_echarger_270862_nrg_12
-            below: 5
-          - condition: numeric_state
-            entity_id: sensor.go_echarger_252682_nrg_12
-            below: 5
-        then:
-        - action: script.retry_action_with_backoff
-          metadata: {}
-          data:
-            action_domain: switch
-            action_type: turn_on
-            max_retries: 10
-            base_delay: 5
-            max_delay: 60
-            backoff_type: simple
-            notify_on_failure: true
-            notify_service: notify.duncan
-            entity_id: switch.esp32_s3_zero_deye8k_time_of_use
-            target_state: 'on'
-          alias: Turn Battery On via retry Script
-        else:
-        - action: notify.duncan
-          data:
-            title: Octopus night recovery
-            message: 'Skipping battery ON: EV still >5 W (wait timed out). Will retry
-              in 1, 3, and 5 minutes.'
+      - alias: Battery ON only if BOTH chargers are idle
+        choose:
+        - conditions:
+          - condition: template
+            value_template: "{{ states('sensor.go_echarger_270862_nrg_12')|float(999)
+              < 5\n   and states('sensor.go_echarger_252682_nrg_12')|float(999) <
+              5 }}"
+          sequence:
+          - action: script.retry_action_with_backoff
             data:
-              tag: octopus_night_recovery
-        - alias: Retry Battery ON after timeout (1, 3, 5 min)
-          repeat:
-            sequence:
-            - choose:
-              - conditions:
-                - condition: template
-                  value_template: '{{ repeat.index == 1 }}'
-                sequence:
-                - delay: 00:01:00
-              - conditions:
-                - condition: template
-                  value_template: '{{ repeat.index == 2 }}'
-                sequence:
-                - delay: 00:03:00
-              - conditions:
-                - condition: template
-                  value_template: '{{ repeat.index == 3 }}'
-                sequence:
-                - delay: 00:05:00
-              alias: 1, 3 or 5 Minute Delay between retries
-            - alias: Turn Battery on if no EV Power Draw, if not notify about it
-              if:
-              - condition: and
-                conditions:
-                - condition: numeric_state
-                  entity_id: sensor.go_echarger_270862_nrg_12
-                  below: 5
-                - condition: numeric_state
-                  entity_id: sensor.go_echarger_252682_nrg_12
-                  below: 5
-              then:
-              - alias: 'Turn Battery On via retry Script '
-                action: script.retry_action_with_backoff
-                metadata: {}
-                data:
-                  action_domain: switch
-                  action_type: turn_on
-                  max_retries: 10
-                  base_delay: 5
-                  max_delay: 60
-                  backoff_type: simple
-                  notify_on_failure: true
-                  notify_service: notify.duncan
-                  entity_id: switch.esp32_s3_zero_deye8k_time_of_use
-                  target_state: 'on'
-              else:
-              - action: notify.duncan
-                data:
-                  title: Octopus night recovery
-                  message: 'Retry {{ repeat.index }}: EV still >5 W; trying next slot
-                    (1/3/5 min).'
-                  data:
-                    tag: octopus_night_recovery
-            until:
-            - condition: or
-              conditions:
-              - condition: state
-                entity_id: switch.esp32_s3_zero_deye8k_time_of_use
-                state: 'on'
-              - condition: template
-                value_template: '{{ repeat.index >= 3 }}'
-              alias: Either battery is on or we retried 3 or more times
-        alias: Turn on Battery with Retry only if both Chargers are below 5 W
-        continue_on_error: true
-      alias: Stop EV Charging, Octopus Dumb Mode
+              action_domain: switch
+              action_type: turn_on
+              max_retries: 10
+              base_delay: 5
+              max_delay: 60
+              backoff_type: simple
+              notify_on_failure: true
+              notify_service: notify.duncan
+              entity_id: switch.esp32_s3_zero_deye8k_time_of_use
+              target_state: 'on'
+        - conditions:
+          - condition: trigger
+            id:
+            - Off_time
+          sequence:
+          - action: notify.duncan
+            data:
+              title: Octopus night recovery
+              message: EV still drawing at 04:59, battery stays off. Failsafe runs
+                at 05:05.
+              data:
+                tag: octopus_night_recovery
     - conditions:
       - condition: trigger
         id:
@@ -6150,6 +5899,117 @@
               {{ (not battery_discharging) or (repeat.index >= 3) }}'
         enabled: true
       alias: Fallback Battery Protection from Discharge to EV
+    - alias: Failsafe 05:05, make sure the battery is back on
+      conditions:
+      - condition: trigger
+        id:
+        - failsafe_0505
+      - condition: not
+        conditions:
+        - condition: state
+          entity_id: binary_sensor.octopus_a_10a76963_cupra_tavascan_intelligent_dispatching
+          state: 'on'
+      - condition: state
+        entity_id: switch.esp32_s3_zero_deye8k_time_of_use
+        state: 'off'
+      sequence:
+      - alias: Make sure Dumb mode is reset
+        if:
+        - condition: state
+          entity_id: input_select.octopus_night_time
+          state: Dumb
+        then:
+        - action: input_select.select_option
+          data:
+            option: Intelligent
+          target:
+            entity_id: input_select.octopus_night_time
+      - alias: Stop 11 kW charger if still drawing
+        if:
+        - condition: numeric_state
+          entity_id: sensor.go_echarger_270862_nrg_12
+          above: 5
+        then:
+        - action: script.retry_action_with_backoff
+          data:
+            max_retries: 10
+            base_delay: 5
+            max_delay: 60
+            backoff_type: simple
+            notify_on_failure: true
+            notify_service: notify.duncan
+            entity_id: select.go_echarger_270862_frc
+            target_state: custom
+            custom_action:
+            - action: select.select_option
+              data:
+                option: dont_charge
+              target:
+                entity_id: select.go_echarger_270862_frc
+            custom_target_state: dont_charge
+        continue_on_error: true
+      - alias: Stop 22 kW charger if still drawing
+        if:
+        - condition: numeric_state
+          entity_id: sensor.go_echarger_252682_nrg_12
+          above: 5
+        then:
+        - action: script.retry_action_with_backoff
+          data:
+            max_retries: 10
+            base_delay: 5
+            max_delay: 60
+            backoff_type: simple
+            notify_on_failure: true
+            notify_service: notify.duncan
+            entity_id: select.go_echarger_252682_frc
+            target_state: custom
+            custom_action:
+            - action: select.select_option
+              data:
+                option: dont_charge
+              target:
+                entity_id: select.go_echarger_252682_frc
+            custom_target_state: dont_charge
+        continue_on_error: true
+      - alias: Wait up to 1 min for both chargers to idle
+        wait_template: "{{ states('sensor.go_echarger_270862_nrg_12')|float(999) <
+          5\n   and states('sensor.go_echarger_252682_nrg_12')|float(999) < 5 }}"
+        timeout: 00:01:00
+        continue_on_timeout: true
+      - alias: Restore battery or alert
+        choose:
+        - conditions:
+          - condition: template
+            value_template: "{{ states('sensor.go_echarger_270862_nrg_12')|float(999)
+              < 5\n   and states('sensor.go_echarger_252682_nrg_12')|float(999) <
+              5 }}"
+          sequence:
+          - action: script.retry_action_with_backoff
+            data:
+              action_domain: switch
+              action_type: turn_on
+              max_retries: 10
+              base_delay: 5
+              max_delay: 60
+              backoff_type: simple
+              notify_on_failure: true
+              notify_service: notify.duncan
+              entity_id: switch.esp32_s3_zero_deye8k_time_of_use
+              target_state: 'on'
+          - action: notify.duncan
+            data:
+              title: Octopus night failsafe
+              message: Battery was still off at 05:05 and has been switched back on.
+              data:
+                tag: octopus_failsafe
+        default:
+        - action: notify.duncan
+          data:
+            title: Octopus night failsafe
+            message: EV still drawing power at 05:05, battery stays off. Check chargers.
+            data:
+              tag: octopus_failsafe
   mode: parallel
   max: 6
 - id: '1750928722036'
@@ -12460,3 +12320,674 @@
       entity_id: button.l10s_ultra_gen_3_manual_drying
     data: {}
   mode: single
+- id: '1796377841125'
+  alias: Octopus night usage, turn battery off
+  description: "### \U0001F4CB **Battery & EV Management for Octopus Tariffs**\n\nKeeps
+    the home battery from discharging into the cars during cheap Octopus time and
+    manages EV charging in two modes:\n**Dumb** (fixed 00:01 to 04:59) and **Intelligent**
+    (follows Octopus dispatch of the Cupra Tavascan).\nFinished charging is detected
+    from **charger power**, not from car SoC. A **05:05 failsafe** makes sure the
+    battery is never left off.\n\n---\n\n### ⏱ **Triggers**\n\n| ID | Trigger | Purpose
+    |\n|----|---------|---------|\n| `On_time` | 00:01 | Start night cycle (Dumb)
+    |\n| `On_time_change` | `input_select.octopus_night_time` Intelligent → Dumb |
+    Start cycle when switched to Dumb during the night |\n| `Off_time` | 04:59 | End
+    night cycle, reset to Intelligent |\n| `On_dispatch` / `Off_dispatch` | Octopus
+    dispatching sensor on / off | Intelligent mode start / stop |\n| `charger_idle_11kw`
+    / `charger_idle_22kw` | Charger power below 5 W for 5 min | Charging finished,
+    stop that charger |\n| `prevent_battery_discharge` | EV draw > grid import while
+    battery discharges (30 s, 22:00 to 05:00) | Battery guard |\n| `failsafe_0505`
+    | 05:05 | Backstop: restore battery |\n\n---\n\n### ✅ **Logic**\n\n**Dumb mode,
+    start (00:01 or switch to Dumb):**\n- Turns the battery off (retry script), sets
+    chargers with a car to `charge`, wakes MG4 and Zoe.\n- If neither charger rises
+    above 50 W within 5 min, stops charging, waits up to 10 min for both chargers
+    to idle, then turns the battery back on (or notifies if an EV still draws).\n\n**Dumb
+    mode, stop (04:59 or charger idle):**\n- At 04:59: switches back to Intelligent.
+    A charger that has been below 5 W for 10 min is stopped on its own.\n- The battery
+    turns on only when **both** chargers are below 5 W. If one car is still charging,
+    nothing happens until the other charger goes idle.\n- At 04:59 a failed restore
+    sends a notification and leaves the rest to the failsafe.\n\n**Intelligent mode:**
+    on dispatch the battery goes off and the Tavascan's charger starts. When dispatch
+    ends it stops, waits up to 10 min for the draw to fall, and restores the battery
+    (or notifies).\n\n**Battery guard:** if an EV draws more than the grid supplies
+    while the battery discharges, the battery is switched off and notifications are
+    sent for up to 3 checks.\n\n**Failsafe 05:05:** if no dispatch is active and the
+    battery is still off, resets Dumb mode, stops chargers still drawing more than
+    5 W, waits up to 1 min, then turns the battery on and notifies. If a car still
+    draws, the battery stays off and an alert is sent.\n\n---\n\n### \U0001F527 **Technical
+    details**\n\n- **Mode:** `parallel`, max 6\n- **Variables:** `battery` and a `chargers`
+    list (frc select, power, plugged, car sensor, idle trigger id) at the top; to
+    add a charger, extend that list and add its idle trigger\n- **Battery switch:**
+    `switch.esp32_s3_zero_deye8k_time_of_use`\n- **Chargers:** `select.go_echarger_270862_frc`
+    (11 kW), `select.go_echarger_252682_frc` (22 kW)\n- **Power sensors:** `sensor.go_echarger_270862_nrg_12`,
+    `sensor.go_echarger_252682_nrg_12` (unavailable counts as \"not idle\")\n- **Retries:**
+    `script.retry_action_with_backoff`, up to 10 attempts\n- **Notifications:** `notify.duncan`\n-
+    **Disabled:** Tavascan start-charging wake step\n\n---\n\n### ⚡ **Design notes**\n\n-
+    Charger power decides when a car is done, independent of cloud-polled SoC sensors.\n-
+    The battery is only restored when both chargers are idle, which avoids false alarms
+    with two cars.\n- The 05:05 failsafe covers any interrupted or failed run."
+  triggers:
+  - trigger: time
+    at: 00:01:00
+    enabled: true
+    id: On_time
+  - trigger: state
+    entity_id:
+    - input_select.octopus_night_time
+    from:
+    - Intelligent
+    to:
+    - Dumb
+    id: On_time_change
+  - trigger: time
+    at: 04:59:00
+    id: Off_time
+    enabled: true
+  - trigger: state
+    entity_id:
+    - binary_sensor.octopus_a_10a76963_cupra_tavascan_intelligent_dispatching
+    to: 'on'
+    id: On_dispatch
+  - trigger: state
+    entity_id:
+    - binary_sensor.octopus_a_10a76963_cupra_tavascan_intelligent_dispatching
+    to: 'off'
+    id: Off_dispatch
+  - trigger: numeric_state
+    entity_id:
+    - sensor.go_echarger_270862_nrg_12
+    below: 5
+    for:
+      hours: 0
+      minutes: 5
+      seconds: 0
+    id: charger_idle_11kw
+  - trigger: numeric_state
+    entity_id:
+    - sensor.go_echarger_252682_nrg_12
+    below: 5
+    for:
+      hours: 0
+      minutes: 5
+      seconds: 0
+    id: charger_idle_22kw
+  - trigger: template
+    value_template: '{% set car_22kw = is_state(''binary_sensor.go_echarger_252682_car'',''on'')
+      %}
+
+      {% set car_11kw = is_state(''binary_sensor.go_echarger_270862_car'',''on'')
+      %}
+
+      {% set power_goes = (((states(''sensor.go_echarger_252682_nrg_12'')|float(0))
+      if car_22kw else 0) + ((states(''sensor.go_echarger_270862_nrg_12'')|float(0))
+      if car_11kw else 0)) %}
+
+      {% set grid = states(''sensor.grid_import'') | float(0) %}
+
+      {% set octopus = is_state(''binary_sensor.octopus_a_10a76963_cupra_tavascan_intelligent_dispatching'',''on'')
+      or is_state(''input_select.octopus_night_time'',''Dumb'') %}
+
+      {% set battery_discharging = states(''sensor.battery_discharge'')| float(0)
+      > 50 %}
+
+      {% set night_time = now().hour < 5 or now().hour >= 22 %}
+
+      {{ (car_22kw or car_11kw) and octopus and power_goes > 50 and grid < power_goes
+      and battery_discharging and night_time }}'
+    for:
+      hours: 0
+      minutes: 0
+      seconds: 30
+    id: prevent_battery_discharge
+  - trigger: time
+    at: 05:05:00
+    id: failsafe_0505
+  conditions: []
+  actions:
+  - choose:
+    - alias: Start EV Charging, Octopus Dumb Mode
+      conditions:
+      - condition: or
+        conditions:
+        - condition: trigger
+          id:
+          - On_time
+        - condition: and
+          conditions:
+          - condition: time
+            after: 00:00:00
+            before: 04:30:00
+          - condition: trigger
+            id:
+            - On_time_change
+      - condition: state
+        entity_id: input_select.octopus_night_time
+        state: Dumb
+      - condition: time
+        after: 00:00:00
+        before: 05:00:00
+      sequence:
+      - alias: Turn Battery Off
+        action: script.retry_action_with_backoff
+        data:
+          action_domain: switch
+          action_type: turn_off
+          max_retries: 10
+          base_delay: 5
+          max_delay: 60
+          backoff_type: simple
+          notify_on_failure: true
+          notify_service: notify.duncan
+          entity_id: '{{ battery }}'
+          target_state: 'off'
+      - alias: Allow charging on every charger that has a car
+        repeat:
+          for_each: '{{ chargers }}'
+          sequence:
+          - if:
+            - condition: template
+              value_template: '{{ states(repeat.item.car) not in [''No card selected'',
+                ''unavailable'', ''unknown''] }}'
+            then:
+            - action: script.retry_action_with_backoff
+              data:
+                max_retries: 10
+                base_delay: 5
+                max_delay: 60
+                backoff_type: simple
+                notify_on_failure: true
+                notify_service: notify.duncan
+                entity_id: '{{ repeat.item.frc }}'
+                target_state: custom
+                custom_action:
+                - action: select.select_option
+                  data:
+                    option: charge
+                  target:
+                    entity_id: '{{ repeat.item.frc }}'
+                custom_target_state: charge
+      - alias: Wake MG4 and force the update
+        if:
+        - condition: template
+          value_template: '{{ is_state(chargers[0].car, ''MG4'') or is_state(chargers[1].car,
+            ''MG4'') }}'
+        then:
+        - action: switch.turn_on
+          target:
+            entity_id: switch.lsjwh4097rn105299_charging
+          continue_on_error: true
+          data: {}
+      - alias: Wake Zoe and force the update
+        if:
+        - condition: template
+          value_template: '{{ is_state(chargers[0].car, ''Zoe'') or is_state(chargers[1].car,
+            ''Zoe'') }}'
+        then:
+        - action: button.press
+          target:
+            entity_id: button.renault_zoe_ladevorgang_starten
+          continue_on_error: true
+      - alias: Wake Tavascan and force the update
+        enabled: false
+        if:
+        - condition: template
+          value_template: '{{ is_state(chargers[0].car, ''Tavascan'') or is_state(chargers[1].car,
+            ''Tavascan'') }}'
+        then:
+        - action: switch.turn_on
+          target:
+            entity_id: switch.cupra_tavascan_charging
+          continue_on_error: true
+      - alias: Only wait for power to rise if not already risen
+        if:
+        - condition: and
+          conditions:
+          - condition: numeric_state
+            entity_id: sensor.go_echarger_270862_nrg_12
+            below: 50
+          - condition: numeric_state
+            entity_id: sensor.go_echarger_252682_nrg_12
+            below: 50
+        then:
+        - alias: Wait up to 5 min for power above 50 W (successful start)
+          wait_for_trigger:
+          - trigger: numeric_state
+            entity_id:
+            - sensor.go_echarger_270862_nrg_12
+            - sensor.go_echarger_252682_nrg_12
+            above: 50
+          timeout: 00:05:00
+          continue_on_timeout: true
+        - alias: Fallback, charging did not start
+          if:
+          - condition: template
+            value_template: '{{ not wait.completed }}'
+          then:
+          - alias: Stop chargers that have a car plugged in
+            repeat:
+              for_each: '{{ chargers }}'
+              sequence:
+              - if:
+                - condition: template
+                  value_template: '{{ is_state(repeat.item.plugged, ''on'') }}'
+                then:
+                - action: script.retry_action_with_backoff
+                  data:
+                    max_retries: 10
+                    base_delay: 5
+                    max_delay: 60
+                    backoff_type: simple
+                    notify_on_failure: true
+                    notify_service: notify.duncan
+                    entity_id: '{{ repeat.item.frc }}'
+                    target_state: custom
+                    custom_action:
+                    - action: select.select_option
+                      data:
+                        option: dont_charge
+                      target:
+                        entity_id: '{{ repeat.item.frc }}'
+                    custom_target_state: dont_charge
+          - alias: Wait up to 10 min until both chargers are idle
+            wait_template: '{{ states(chargers[0].power)|float(999) < 5 and states(chargers[1].power)|float(999)
+              < 5 }}'
+            timeout: 00:10:00
+            continue_on_timeout: true
+          - alias: Battery ON if both idle, otherwise notify
+            if:
+            - condition: template
+              value_template: '{{ states(chargers[0].power)|float(999) < 5 and states(chargers[1].power)|float(999)
+                < 5 }}'
+            then:
+            - action: script.retry_action_with_backoff
+              data:
+                action_domain: switch
+                action_type: turn_on
+                max_retries: 10
+                base_delay: 5
+                max_delay: 60
+                backoff_type: simple
+                notify_on_failure: true
+                notify_service: notify.duncan
+                entity_id: '{{ battery }}'
+                target_state: 'on'
+            else:
+            - action: notify.duncan
+              data:
+                title: Octopus night recovery
+                message: Charging did not start and an EV still draws more than 5
+                  W, battery stays off. Failsafe runs at 05:05.
+                data:
+                  tag: octopus_night_recovery
+    - alias: Stop EV Charging, Octopus Dumb Mode
+      conditions:
+      - condition: trigger
+        id:
+        - Off_time
+        - charger_idle_11kw
+        - charger_idle_22kw
+      - condition: state
+        entity_id: input_select.octopus_night_time
+        state: Dumb
+      - condition: time
+        after: 00:00:00
+        before: 05:00:00
+      sequence:
+      - alias: Back to Intelligent Mode at 04:59
+        if:
+        - condition: trigger
+          id:
+          - Off_time
+        then:
+        - action: input_select.select_option
+          data:
+            option: Intelligent
+          target:
+            entity_id: input_select.octopus_night_time
+      - alias: Stop the idle charger (both at 04:59)
+        repeat:
+          for_each: '{{ chargers }}'
+          sequence:
+          - if:
+            - condition: template
+              value_template: '{{ is_state(repeat.item.plugged, ''on'') and trigger.id
+                in [''Off_time'', repeat.item.idle] }}'
+            then:
+            - action: script.retry_action_with_backoff
+              continue_on_error: true
+              data:
+                max_retries: 10
+                base_delay: 5
+                max_delay: 60
+                backoff_type: simple
+                notify_on_failure: true
+                notify_service: notify.duncan
+                entity_id: '{{ repeat.item.frc }}'
+                target_state: custom
+                custom_action:
+                - action: select.select_option
+                  data:
+                    option: dont_charge
+                  target:
+                    entity_id: '{{ repeat.item.frc }}'
+                custom_target_state: dont_charge
+      - alias: At 04:59 wait up to 4 min for both chargers to idle
+        if:
+        - condition: trigger
+          id:
+          - Off_time
+        then:
+        - wait_template: '{{ states(chargers[0].power)|float(999) < 5 and states(chargers[1].power)|float(999)
+            < 5 }}'
+          timeout: 00:04:00
+          continue_on_timeout: true
+      - alias: Battery ON only if BOTH chargers are idle
+        choose:
+        - conditions:
+          - condition: template
+            value_template: '{{ states(chargers[0].power)|float(999) < 5 and states(chargers[1].power)|float(999)
+              < 5 }}'
+          sequence:
+          - action: script.retry_action_with_backoff
+            data:
+              action_domain: switch
+              action_type: turn_on
+              max_retries: 10
+              base_delay: 5
+              max_delay: 60
+              backoff_type: simple
+              notify_on_failure: true
+              notify_service: notify.duncan
+              entity_id: '{{ battery }}'
+              target_state: 'on'
+        - conditions:
+          - condition: trigger
+            id:
+            - Off_time
+          sequence:
+          - action: notify.duncan
+            data:
+              title: Octopus night recovery
+              message: EV still drawing at 04:59, battery stays off. Failsafe runs
+                at 05:05.
+              data:
+                tag: octopus_night_recovery
+    - alias: Octopus Intelligent Mode, dispatch start or stop
+      conditions:
+      - condition: trigger
+        id:
+        - On_dispatch
+        - Off_dispatch
+      - condition: state
+        entity_id: input_select.octopus_night_time
+        state: Intelligent
+      - condition: template
+        value_template: '{{ is_state(chargers[0].car, ''Tavascan'') or is_state(chargers[1].car,
+          ''Tavascan'') }}'
+      sequence:
+      - variables:
+          opt: '{{ ''charge'' if trigger.id == ''On_dispatch'' else ''dont_charge''
+            }}'
+      - alias: Dispatch start, battery off
+        if:
+        - condition: trigger
+          id:
+          - On_dispatch
+        then:
+        - action: script.retry_action_with_backoff
+          data:
+            action_domain: switch
+            action_type: turn_off
+            max_retries: 10
+            base_delay: 5
+            max_delay: 60
+            backoff_type: simple
+            notify_on_failure: true
+            notify_service: notify.duncan
+            entity_id: '{{ battery }}'
+            target_state: 'off'
+      - alias: Charge or stop the charger that has the Tavascan
+        repeat:
+          for_each: '{{ chargers }}'
+          sequence:
+          - if:
+            - condition: template
+              value_template: '{{ is_state(repeat.item.car, ''Tavascan'') }}'
+            then:
+            - action: script.retry_action_with_backoff
+              data:
+                max_retries: 10
+                base_delay: 5
+                max_delay: 60
+                backoff_type: simple
+                notify_on_failure: true
+                notify_service: notify.duncan
+                entity_id: '{{ repeat.item.frc }}'
+                target_state: custom
+                custom_action:
+                - action: select.select_option
+                  data:
+                    option: '{{ opt }}'
+                  target:
+                    entity_id: '{{ repeat.item.frc }}'
+                custom_target_state: '{{ opt }}'
+      - alias: Dispatch end, wait for idle, battery on
+        if:
+        - condition: trigger
+          id:
+          - Off_dispatch
+        then:
+        - wait_template: '{{ states(chargers[0].power)|float(999) < 5 and states(chargers[1].power)|float(999)
+            < 5 }}'
+          timeout: 00:10:00
+          continue_on_timeout: true
+        - if:
+          - condition: template
+            value_template: '{{ states(chargers[0].power)|float(999) < 5 and states(chargers[1].power)|float(999)
+              < 5 }}'
+          then:
+          - action: script.retry_action_with_backoff
+            data:
+              action_domain: switch
+              action_type: turn_on
+              max_retries: 10
+              base_delay: 5
+              max_delay: 60
+              backoff_type: simple
+              notify_on_failure: true
+              notify_service: notify.duncan
+              entity_id: '{{ battery }}'
+              target_state: 'on'
+          else:
+          - action: notify.duncan
+            data:
+              title: Octopus night recovery
+              message: Dispatch ended but an EV still draws more than 5 W after 10
+                min, battery stays off.
+              data:
+                tag: octopus_night_recovery
+    - alias: Fallback Battery Protection from Discharge to EV
+      conditions:
+      - condition: trigger
+        id:
+        - prevent_battery_discharge
+      - condition: or
+        conditions:
+        - condition: state
+          entity_id: binary_sensor.octopus_a_10a76963_cupra_tavascan_intelligent_dispatching
+          state: 'on'
+        - condition: state
+          entity_id: input_select.octopus_night_time
+          state: Dumb
+      - condition: time
+        after: '22:00:00'
+        before: 05:00:00
+      sequence:
+      - alias: Turn Battery Off
+        action: script.retry_action_with_backoff
+        data:
+          action_domain: switch
+          action_type: turn_off
+          max_retries: 10
+          base_delay: 5
+          max_delay: 60
+          backoff_type: simple
+          notify_on_failure: true
+          notify_service: notify.duncan
+          entity_id: '{{ battery }}'
+          target_state: 'off'
+      - delay:
+          seconds: 10
+      - wait_template: '{% set car_22kw = is_state(''binary_sensor.go_echarger_252682_car'',''on'')
+          %}
+
+          {% set car_11kw = is_state(''binary_sensor.go_echarger_270862_car'',''on'')
+          %}
+
+          {% set power_goes = (((states(''sensor.go_echarger_252682_nrg_12'')|float(0))
+          if car_22kw else 0) + ((states(''sensor.go_echarger_270862_nrg_12'')|float(0))
+          if car_11kw else 0)) %}
+
+          {% set grid = states(''sensor.grid_import'') | float(0) %}
+
+          {% set battery_discharging = states(''sensor.battery_discharge'') | float(0)
+          > 50 %}
+
+          {{ grid >= power_goes or not battery_discharging }}'
+        timeout: 00:01:00
+        continue_on_timeout: true
+      - alias: Re-check at 1 s, 1 min and 3 min, notify while still discharging
+        repeat:
+          sequence:
+          - delay: '{{ [1, 60, 180][repeat.index - 1] }}'
+          - if:
+            - condition: template
+              value_template: '{% set car_22kw = is_state(''binary_sensor.go_echarger_252682_car'',''on'')
+                %}
+
+                {% set car_11kw = is_state(''binary_sensor.go_echarger_270862_car'',''on'')
+                %}
+
+                {% set power_goes = (((states(''sensor.go_echarger_252682_nrg_12'')|float(0))
+                if car_22kw else 0) + ((states(''sensor.go_echarger_270862_nrg_12'')|float(0))
+                if car_11kw else 0)) %}
+
+                {% set grid = states(''sensor.grid_import'') | float(0) %}
+
+                {% set battery_discharging = states(''sensor.battery_discharge'')
+                | float(0) > 50 %}
+
+                {{ grid >= power_goes and battery_discharging }}'
+            then:
+            - action: notify.duncan
+              data:
+                title: Octopus Battery Guard
+                message: 'Retry {{ repeat.index }}/3: battery {{ states(''sensor.battery_discharge'')|float(0)|round(0)
+                  }} W, grid {{ states(''sensor.grid_import'')|float(0)|round(0) }}
+                  W'
+                data:
+                  tag: octopus_battery_guard
+          until:
+          - condition: template
+            value_template: '{{ states(''sensor.battery_discharge'') | float(0) <=
+              50 or repeat.index >= 3 }}'
+    - alias: Failsafe 05:05, make sure the battery is back on
+      conditions:
+      - condition: trigger
+        id:
+        - failsafe_0505
+      - condition: not
+        conditions:
+        - condition: state
+          entity_id: binary_sensor.octopus_a_10a76963_cupra_tavascan_intelligent_dispatching
+          state: 'on'
+      - condition: template
+        value_template: '{{ is_state(battery, ''off'') }}'
+      sequence:
+      - alias: Make sure Dumb mode is reset
+        if:
+        - condition: state
+          entity_id: input_select.octopus_night_time
+          state: Dumb
+        then:
+        - action: input_select.select_option
+          data:
+            option: Intelligent
+          target:
+            entity_id: input_select.octopus_night_time
+      - alias: Stop chargers that are still drawing
+        repeat:
+          for_each: '{{ chargers }}'
+          sequence:
+          - if:
+            - condition: template
+              value_template: '{{ states(repeat.item.power)|float(0) > 5 }}'
+            then:
+            - action: script.retry_action_with_backoff
+              continue_on_error: true
+              data:
+                max_retries: 10
+                base_delay: 5
+                max_delay: 60
+                backoff_type: simple
+                notify_on_failure: true
+                notify_service: notify.duncan
+                entity_id: '{{ repeat.item.frc }}'
+                target_state: custom
+                custom_action:
+                - action: select.select_option
+                  data:
+                    option: dont_charge
+                  target:
+                    entity_id: '{{ repeat.item.frc }}'
+                custom_target_state: dont_charge
+      - alias: Wait up to 1 min for both chargers to idle
+        wait_template: '{{ states(chargers[0].power)|float(999) < 5 and states(chargers[1].power)|float(999)
+          < 5 }}'
+        timeout: 00:01:00
+        continue_on_timeout: true
+      - alias: Restore battery or alert
+        if:
+        - condition: template
+          value_template: '{{ states(chargers[0].power)|float(999) < 5 and states(chargers[1].power)|float(999)
+            < 5 }}'
+        then:
+        - action: script.retry_action_with_backoff
+          data:
+            action_domain: switch
+            action_type: turn_on
+            max_retries: 10
+            base_delay: 5
+            max_delay: 60
+            backoff_type: simple
+            notify_on_failure: true
+            notify_service: notify.duncan
+            entity_id: '{{ battery }}'
+            target_state: 'on'
+        - action: notify.duncan
+          data:
+            title: Octopus night failsafe
+            message: Battery was still off at 05:05 and has been switched back on.
+            data:
+              tag: octopus_failsafe
+        else:
+        - action: notify.duncan
+          data:
+            title: Octopus night failsafe
+            message: EV still drawing power at 05:05, battery stays off. Check chargers.
+            data:
+              tag: octopus_failsafe
+  variables:
+    battery: switch.esp32_s3_zero_deye8k_time_of_use
+    chargers:
+    - frc: select.go_echarger_270862_frc
+      power: sensor.go_echarger_270862_nrg_12
+      plugged: binary_sensor.go_echarger_270862_car
+      car: sensor.go_e_11kw_car
+      idle: charger_idle_11kw
+    - frc: select.go_echarger_252682_frc
+      power: sensor.go_echarger_252682_nrg_12
+      plugged: binary_sensor.go_echarger_252682_car
+      car: sensor.go_e_22kw_car
+      idle: charger_idle_22kw
+  mode: parallel
+  max: 6

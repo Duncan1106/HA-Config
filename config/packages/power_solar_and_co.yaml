@@ -227,37 +227,37 @@ template:
       - name: "Grid Power"
         unique_id: grid_power
         variables:
-          t_id: "sensor.tibber_bridge_0100100700ff"
-          s_id: "sensor.smart_meter_mqtt_grid_power"
-          t_age: >-
-            {% set t = states[t_id] if states[t_id] is defined and states[t_id] is not none else none %}
-            {{ (now() - t.last_updated).total_seconds() if t is not none else none }}
-          t_fresh: >-
-            {{ has_value(t_id) and t_age is not none and (t_age | float(999)) <= 8 }}
-          s_valid: "{{ has_value(s_id) }}"
-          active_src: "{{ 'tibber' if t_fresh else ('smart_meter' if s_valid else 'none') }}"
+            t_id: "sensor.tibber_bridge_0100100700ff"
+            s_id: "sensor.smart_meter_mqtt_grid_power"
+            tol: 10        # seconds Tibber may lag the EM420 and still be preferred
+            max_age: 30    # older than this counts as dead
+            t_age: "{{ (now() - states[t_id].last_reported).total_seconds() if has_value(t_id) else none }}"
+            s_age: "{{ (now() - states[s_id].last_reported).total_seconds() if has_value(s_id) else none }}"
+            t_ok: "{{ t_age is number and t_age <= max_age }}"
+            s_ok: "{{ s_age is number and s_age <= max_age }}"
+            active_src: >-
+              {% if t_ok and (not s_ok or t_age <= s_age + tol) %}tibber
+              {%- elif s_ok %}smart_meter
+              {%- else %}none{% endif %}
         state: >
-          {% if active_src == 'tibber' %}
-            {{ states(t_id) | float(0) }}
-          {% elif active_src == 'smart_meter' %}
-            {{ states(s_id) | float(0) }}
-          {% else %}
-            0
-          {% endif %}
+            {% if active_src == 'tibber' %}
+              {{ states(t_id) | float(0) }}
+            {% elif active_src == 'smart_meter' %}
+              {{ states(s_id) | float(0) }}
+            {% else %}
+              0
+            {% endif %}
         availability: "{{ active_src != 'none' }}"
         attributes:
-          # Group A: Active / Current state
-          active_source: ""
-          active_source_selected: "{{ active_src }}"
-          # Group B: Diagnostics / Analytics
-          analytics_diagnostics: ""
-          analytics_tibber_age_seconds: "{{ (t_age | float) | round(1) if t_age is not none and t_age != '' else none }}"
-          analytics_tibber_fresh: "{{ t_fresh }}"
-          # Group C: Raw Channels / Inputs
-          channel_raw_data: ""
-          channel_smart_meter_power: "{{ states(s_id) | float(none) }}"
-          channel_tibber_power: "{{ states(t_id) | float(none) }}"
+            active_source: "{{ active_src }}"
         unit_of_measurement: "W"
         device_class: power
         state_class: measurement
         icon: mdi:transmission-tower
+        
+        
+        
+        
+        
+        
+        
