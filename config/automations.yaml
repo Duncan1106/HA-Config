@@ -8281,43 +8281,52 @@
     lighting, it ensures the home environment is properly illuminated only when necessary.\n\n**Operational
     Strategy:**\nThe system follows a **Presence-Aware & Conditional** strategy. Lights
     are only activated if the lighting schedule is active **and** the home is occupied.
-    If either condition becomes false, the lights are deactivated to conserve energy.\n\n**Reliability
-    Mechanisms:**\nTo combat potential Zigbee mesh interference or hardware unavailability,
-    this automation utilizes a **recursive retry script** with **exponential backoff**.
-    Each command is attempted up to 5 times, ensuring state consistency even in unreliable
-    network conditions.\n\n---\n\n### Trigger Overview Table\n\n| Type | Entity /
-    Condition | ID | Purpose |\n| :--- | :--- | :--- | :--- |\n| **State** | `binary_sensor.ambient_lights`
-    | `Schedule` | Detects changes in the programmed lighting window. |\n| **State**
-    | `binary_sensor.anyone_home` | `Presence` | Responds to arrival or departure
-    of residents. |\n| **Event** | `Home Assistant Start` | `HA_Start` | Synchronizes
-    light states immediately after a system reboot. |\n\n---\n\n#### Active Lighting
-    Mode\n* **Purpose**: Illuminates the home during scheduled hours when residents
-    are present.\n* **Logic Overview**: Requires both `binary_sensor.ambient_lights`
-    to be **on** AND `binary_sensor.anyone_home` to be **on**.\n* **Effect**: Switches
-    `switch.fenster_licht_vorne_zigbee` and `switch.fenster_licht_hinten_zigbee` to
+    If either condition becomes false, the lights are deactivated to conserve energy.
+    The \"always\" seasonal entities are the exception: they follow the schedule only
+    and ignore presence.\n\n**Reliability Mechanisms:**\nTo combat potential Zigbee
+    mesh interference or hardware unavailability, this automation utilizes a **recursive
+    retry script** with **exponential backoff**. Each command is attempted up to 5
+    times, ensuring state consistency even in unreliable network conditions.\n\n---\n\n###
+    Trigger Overview Table\n\n| Type | Entity / Condition | ID | Purpose |\n| :---
+    | :--- | :--- | :--- |\n| **State** | `binary_sensor.ambient_lights` | `Schedule`
+    | Detects changes in the programmed lighting window. |\n| **State** | `binary_sensor.anyone_home`
+    | `Presence` | Responds to arrival or departure of residents. |\n| **Event** |
+    `Home Assistant Start` | `HA_Start` | Synchronizes light states immediately after
+    a system reboot. |\n\n---\n\n#### Active Lighting Mode\n* **Purpose**: Illuminates
+    the home during scheduled hours when residents are present.\n* **Logic Overview**:
+    Requires both `binary_sensor.ambient_lights` to be **on** AND `binary_sensor.anyone_home`
+    to be **on**.\n* **Effect**: Switches `switch.fenster_licht_hinten_zigbee` to
     **on**. If `input_boolean.enable_seasonal_ambient_lights` is active, it also enables
-    seasonal entities.\n\n#### Inactive / Economy Mode\n* **Purpose**: Turns off lighting
-    when out of schedule or when the house is empty.\n* **Logic Overview**: Triggered
-    if `binary_sensor.ambient_lights` is **off** OR `binary_sensor.anyone_home` is
-    **off**.\n* **Effect**: Switches all primary and seasonal (if enabled) entities
-    to **off**.\n\n---\n\n### Technical Overview\n\n* **Automation Mode**: `restart`
-    (Ensures the latest trigger state takes immediate precedence).\n* **Execution
-    Method**: Utilizes `script.retry_action_with_backoff` for robust device communication.\n*
-    **Key Inputs**: \n    * `binary_sensor.ambient_lights` (Schedule)\n    * `binary_sensor.anyone_home`
-    (Occupancy)\n    * `input_boolean.enable_seasonal_ambient_lights` (Feature Flag)\n*
-    **Controlled Entities**: \n    * **Primary**: `switch.fenster_licht_vorne_zigbee`,
-    `switch.fenster_licht_hinten_zigbee`\n    * **Seasonal**: `switch.weihnachtsbaum_zigbee`,
-    `switch.treppe_led_lichterkette_zigbee`\n* **Safety Mechanisms**: \n    * **Exponential
-    Backoff**: Prevents network congestion during retries.\n    * **Failure Notification**:
-    Alerts the user via `notify.duncan` if a device fails to reach the target state
-    after all retries.\n\n---\n\n### \U0001F4A1 Notes\n\n* **Network Stability**:
-    The use of `continue_on_error: true` ensures that if one Zigbee device is physically
-    disconnected, the rest of the loop continues to process other lights.\n* **Presence
-    Priority**: The logic acts as a \"Gatekeeper\"—even if the schedule says the lights
-    should be on, they will remain off if the house is empty, effectively reducing
-    energy waste.\n* **Seasonal Flexibility**: The seasonal toggle allows for permanent
+    `switch.treppe_led_lichterkette_zigbee`.\n\n#### Inactive / Economy Mode\n* **Purpose**:
+    Turns off lighting when out of schedule or when the house is empty.\n* **Logic
+    Overview**: Triggered if `binary_sensor.ambient_lights` is **off** OR `binary_sensor.anyone_home`
+    is **off**.\n* **Effect**: Switches all primary and seasonal (if enabled) entities
+    to **off**.\n\n#### Seasonal \"Always\" Mode (schedule only)\n* **Purpose**: Keeps
+    `switch.mullsteckdose` on for the whole lighting schedule, regardless of whether
+    anyone is home.\n* **Logic Overview**: Runs only when `input_boolean.enable_seasonal_ambient_lights`
+    is **on**. Follows `binary_sensor.ambient_lights` only: **on** when the schedule
+    is on, **off** when the schedule is off. `binary_sensor.anyone_home` is ignored.\n*
+    **Effect**: Presence changes never switch these entities off.\n\n---\n\n### Technical
+    Overview\n\n* **Automation Mode**: `restart` (Ensures the latest trigger state
+    takes immediate precedence).\n* **Execution Method**: Utilizes `script.retry_action_with_backoff`
+    for robust device communication.\n* **Key Inputs**: \n    * `binary_sensor.ambient_lights`
+    (Schedule)\n    * `binary_sensor.anyone_home` (Occupancy)\n    * `input_boolean.enable_seasonal_ambient_lights`
+    (Feature Flag)\n* **Controlled Entities**: \n    * **Primary**: `switch.fenster_licht_hinten_zigbee`\n
+    \   * **Seasonal**: `switch.treppe_led_lichterkette_zigbee`\n    * **Seasonal
+    always (schedule only)**: `switch.mullsteckdose`\n* **Safety Mechanisms**: \n
+    \   * **Exponential Backoff**: Prevents network congestion during retries.\n    *
+    **Failure Notification**: Alerts the user via `notify.duncan` if a device fails
+    to reach the target state after all retries.\n\n---\n\n### \U0001F4A1 Notes\n\n*
+    **Network Stability**: The use of `continue_on_error: true` ensures that if one
+    Zigbee device is physically disconnected, the rest of the loop continues to process
+    other lights.\n* **Presence Priority**: The logic acts as a \"Gatekeeper\"—even
+    if the schedule says the lights should be on, they will remain off if the house
+    is empty, effectively reducing energy waste. Only the seasonal \"always\" entities
+    are exempt.\n* **Seasonal Flexibility**: The seasonal toggle allows for permanent
     YAML configuration of holiday lights that only participate in the logic when the
-    specific toggle is enabled.\n"
+    specific toggle is enabled. This applies to both the seasonal and the seasonal
+    \"always\" entities.\n* **Toggle Off**: Switching the toggle off does not turn
+    seasonal entities off by itself, because the toggle is not a trigger.\n"
   triggers:
   - trigger: state
     entity_id:
@@ -8347,126 +8356,59 @@
         seconds: 30
       target_trigger_id: HA_Start
       actual_trigger_id: '{{ trigger.id }}'
+  - condition: template
+    alias: Stop if a sensor is unavailable
+    value_template: "{{ states('binary_sensor.ambient_lights') in ['on', 'off']\n
+      \  and states('binary_sensor.anyone_home') in ['on', 'off'] }}\n"
   - variables:
-      entities:
-      - switch.fenster_licht_hinten_zigbee
-      entities_seasonal:
-      - switch.treppe_led_lichterkette_zigbee
-  - choose:
-    - conditions:
-      - condition: and
-        conditions:
-        - condition: state
-          entity_id: binary_sensor.ambient_lights
-          state: 'on'
-        - condition: state
-          entity_id: binary_sensor.anyone_home
-          state: 'on'
+      schedule_on: '{{ is_state(''binary_sensor.ambient_lights'', ''on'') }}'
+      home_on: '{{ is_state(''binary_sensor.anyone_home'', ''on'') }}'
+      toggle_on: '{{ is_state(''input_boolean.enable_seasonal_ambient_lights'', ''on'')
+        }}'
+      lights:
+      - entity: switch.fenster_licht_hinten_zigbee
+        enabled: true
+        needs_presence: true
+        needs_toggle: false
+      - entity: switch.treppe_led_lichterkette_zigbee
+        enabled: true
+        needs_presence: true
+        needs_toggle: true
+      - entity: switch.mullsteckdose
+        enabled: true
+        needs_presence: false
+        needs_toggle: true
+      - entity: switch.weihnachtsbaum_zigbee
+        enabled: false
+        needs_presence: true
+        needs_toggle: true
+  - repeat:
+      for_each: '{{ lights }}'
       sequence:
-      - repeat:
-          for_each: '{{ entities }}'
-          sequence:
-          - action: script.retry_action_with_backoff
-            continue_on_error: true
-            data:
-              entity_id: '{{ repeat.item }}'
-              target_state: 'on'
-              action_domain: switch
-              action_type: turn_on
-              max_retries: 5
-              base_delay: 5
-              backoff_type: exponential
-              notify_on_failure: true
-              notify_service: notify.duncan
-          - delay:
-              hours: 0
-              minutes: 0
-              seconds: 1
-              milliseconds: 0
-      - alias: Seasonal Ambient Lights ON
-        if:
-        - condition: state
-          entity_id: input_boolean.enable_seasonal_ambient_lights
-          state:
-          - 'on'
+      - if:
+        - condition: template
+          value_template: "{{ repeat.item.enabled | default(true)\n   and (not repeat.item.needs_toggle
+            or toggle_on) }}\n"
         then:
-        - repeat:
-            for_each: '{{ entities_seasonal }}'
-            sequence:
-            - action: script.retry_action_with_backoff
-              continue_on_error: true
-              data:
-                entity_id: '{{ repeat.item }}'
-                target_state: 'on'
-                action_domain: switch
-                action_type: turn_on
-                max_retries: 5
-                base_delay: 5
-                backoff_type: exponential
-                notify_on_failure: true
-                notify_service: notify.duncan
-            - delay:
-                hours: 0
-                minutes: 0
-                seconds: 1
-                milliseconds: 0
-    - conditions:
-      - condition: or
-        conditions:
-        - condition: state
-          entity_id: binary_sensor.ambient_lights
-          state: 'off'
-        - condition: state
-          entity_id: binary_sensor.anyone_home
-          state: 'off'
-      sequence:
-      - repeat:
-          for_each: '{{ entities }}'
-          sequence:
-          - action: script.retry_action_with_backoff
-            continue_on_error: true
-            data:
-              entity_id: '{{ repeat.item }}'
-              target_state: 'off'
-              action_domain: switch
-              action_type: turn_off
-              max_retries: 5
-              base_delay: 5
-              backoff_type: exponential
-              notify_on_failure: true
-              notify_service: notify.duncan
-          - delay:
-              hours: 0
-              minutes: 0
-              seconds: 1
-              milliseconds: 0
-      - alias: Seasonal Ambient Lights OFF
-        if:
-        - condition: state
-          entity_id: input_boolean.enable_seasonal_ambient_lights
-          state:
-          - 'on'
-        then:
-        - repeat:
-            for_each: '{{ entities_seasonal }}'
-            sequence:
-            - action: script.retry_action_with_backoff
-              continue_on_error: true
-              data:
-                entity_id: '{{ repeat.item }}'
-                target_state: 'off'
-                action_domain: switch
-                action_type: turn_off
-                max_retries: 5
-                base_delay: 5
-                backoff_type: exponential
-                notify_on_failure: true
-                notify_service: notify.duncan
-            - delay:
-                hours: 0
-                minutes: 0
-                seconds: 1
-                milliseconds: 0
+        - variables:
+            target_on: '{{ schedule_on and (home_on or not repeat.item.needs_presence)
+              }}
+
+              '
+        - action: script.retry_action_with_backoff
+          continue_on_error: true
+          data:
+            entity_id: '{{ repeat.item.entity }}'
+            target_state: '{{ ''on'' if target_on else ''off'' }}'
+            action_domain: switch
+            action_type: '{{ ''turn_on'' if target_on else ''turn_off'' }}'
+            max_retries: 5
+            base_delay: 5
+            backoff_type: exponential
+            notify_on_failure: true
+            notify_service: notify.duncan
+        - delay:
+            seconds: 1
   mode: restart
 - id: '1766701693252'
   alias: Rollo Winter Control (All-in-One)
@@ -11068,7 +11010,8 @@
     data:
       variables:
         fan_entity: switch.plant_tent_fan
-        duration: 00:10:00
+        duration: '{{ ''00:05:00'' if is_state(''switch.plant_tent'', ''on'') else
+          ''00:10:00'' }}'
   mode: single
 - id: '1786950699374'
   alias: 'System: Forward Persistent Notifications'

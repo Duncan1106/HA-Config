@@ -6875,9 +6875,81 @@ config:
           - unknown
         type: conditional
       - card:
-          content: "Offline seit **{{ states.sensor.solar_gesamtleistung.last_changed\
-            \ | as_timestamp | timestamp_custom('%H:%M') }} Uhr**. Tagesbilanz: \u2600\
-            \uFE0F Erzeugt: **{{ states('sensor.bkw_outlet_1_energy_today') }} kWh**\n"
+          content: "{% set p = states('sensor.solar_gesamtleistung') | float(0) %}\n\
+            {% set p1 = states('sensor.solar_leistung_von_p1') | float(0) %}\n{% set\
+            \ p2 = states('sensor.solar_leistung_von_p2') | float(0) %}\n{% set ac\
+            \ = states('sensor.bkw_outlet_1_energy_power') | float(0) %}\n{% set v1\
+            \ = states('sensor.ez1_m_dc_spannung_p1') | float(0) %}\n{% set v2 = states('sensor.ez1_m_dc_spannung_p2')\
+            \ | float(0) %}\n{% set i1 = states('sensor.ez1_m_dc_strom_p1') | float(0)\
+            \ %}\n{% set i2 = states('sensor.ez1_m_dc_strom_p2') | float(0) %}\n{%\
+            \ set dc = v1*i1 + v2*i2 %}\n{% set temp = states('sensor.ez1_m_wechselrichter_temperatur')\
+            \ | float(none) %}\n{% set maxp = states('number.solar_maximale_leistung')\
+            \ | float(800) %}\n{% set fc_now = states('sensor.bkw_forecast_solar_forecast_power_now')\
+            \ | float(none) %}\n{% set fc_today = states('sensor.bkw_forecast_solar_forecast_today')\
+            \ | float(none) %}\n{% set yield = states('sensor.solar_heutige_erzeugung')\
+            \ | float(0) %}\n{% set ns = namespace(warn=[]) %}\n{% if is_state('binary_sensor.solar_dc_1_kurzschlussfehlerstatus','on')\
+            \ %}{% set ns.warn = ns.warn + ['\U0001F534 Kurzschluss Eingang 1'] %}{%\
+            \ endif %}\n{% if is_state('binary_sensor.solar_dc_2_kurzschlussfehlerstatus','on')\
+            \ %}{% set ns.warn = ns.warn + ['\U0001F534 Kurzschluss Eingang 2'] %}{%\
+            \ endif %}\n{% if is_state('binary_sensor.solar_netzunabhangigkeit_status','on')\
+            \ %}{% set ns.warn = ns.warn + ['\U0001F534 Netzausfall'] %}{% endif %}\n\
+            {% if is_state('binary_sensor.solar_fehlerstatus_des_ausgangs','on') %}{%\
+            \ set ns.warn = ns.warn + ['\U0001F534 Ausgangsfehler'] %}{% endif %}\n\
+            {% if temp is not none and temp > 60 %}{% set ns.warn = ns.warn + ['\U0001F7E0\
+            \ Wechselrichter hei\xDF (' ~ (temp | round(0)) ~ ' \xB0C)'] %}{% endif\
+            \ %}\n{% if p1 > 30 and p2 > 30 and (p1 / p2 < 0.6 or p2 / p1 < 0.6) %}{%\
+            \ set ns.warn = ns.warn + ['\U0001F7E0 Strings weichen stark ab (Verschattung/Schmutz?)']\
+            \ %}{% endif %}\n{% if p > 0 and ac < 1 %}{% set ns.warn = ns.warn + ['\U0001F7E0\
+            \ Wechselrichter liefert, Steckdose zeigt 0 W (Tasmota-Plug pr\xFCfen)']\
+            \ %}{% endif %}\n\n{% if ns.warn | length == 0 %}\u2705 **Alles in Ordnung**{%\
+            \ else %}{% for w in ns.warn %}{{ w }}\n\n{% endfor %}{% endif %}\n\n\
+            {% set t1 = [\n  '| | P1 | P2 | Gesamt |',\n  '|---|---:|---:|---:|',\n\
+            \  '| AC | ' ~ (p1|round(0)) ~ ' W | ' ~ (p2|round(0)) ~ ' W | **' ~ (p|round(0))\
+            \ ~ ' W** |',\n  '| DC | ' ~ ((v1*i1)|round(0)) ~ ' W | ' ~ ((v2*i2)|round(0))\
+            \ ~ ' W | ' ~ (dc|round(0)) ~ ' W |',\n  '| Spannung | ' ~ (v1|round(1))\
+            \ ~ ' V | ' ~ (v2|round(1)) ~ ' V | |',\n  '| Strom | ' ~ (i1|round(2))\
+            \ ~ ' A | ' ~ (i2|round(2)) ~ ' A | ' ~ ((i1+i2)|round(2)) ~ ' A |'\n\
+            ] %}\n{{ '\\n' ~ (t1 | join('\\n')) ~ '\\n\\n<br>\\n\\n' }}\n\n  \n{%\
+            \ set t2 = [\n  '| Kennzahl | Wert |',\n  '|---|---:|',\n  '| \U0001F50C\
+            \ Auslastung | ' ~ ((p / maxp * 100)|round(0)) ~ ' % von ' ~ (maxp|round(0))\
+            \ ~ ' W |',\n  ('| \u2699\uFE0F Wirkungsgrad | ' ~ ((p / dc * 100)|round(1))\
+            \ ~ ' % |') if dc > 20 else '',\n  ('| \U0001F321\uFE0F Temperatur | '\
+            \ ~ (temp|round(0)) ~ ' \xB0C |') if temp is not none else '',\n  ('|\
+            \ \u26A1 Netz | ' ~ states('sensor.ez1_m_netzspannung') ~ ' V / ' ~ states('sensor.ez1_m_netzfrequenz')\
+            \ ~ ' Hz |') if has_value('sensor.ez1_m_netzspannung') else '',\n  ('|\
+            \ \U0001F52E Soll/Ist | ' ~ ((p / fc_now * 100)|round(0)) ~ ' % von '\
+            \ ~ (fc_now|round(0)) ~ ' W |') if fc_now is not none and fc_now > 50\
+            \ else '',\n  ('| \U0001F4C8 Tagesziel | ' ~ (yield|round(2)) ~ ' / '\
+            \ ~ (fc_today|round(2)) ~ ' kWh (' ~ ((yield / fc_today * 100)|round(0))\
+            \ ~ ' %) |') if fc_today is not none and fc_today > 0 else '',\n  ('|\
+            \ \U0001F3C6 Gesamt | ' ~ (states('sensor.solar_gesamterzeugung_uber_lebensdauer')|float(0)|round(1))\
+            \ ~ ' kWh |') if has_value('sensor.solar_gesamterzeugung_uber_lebensdauer')\
+            \ else ''\n] %}\n{{ '\\n' ~ (t2 | select | join('\\n')) ~ '\\n' }}\n"
+          title: "\u2600\uFE0F BKW Live-Analyse"
+          type: markdown
+        conditions:
+        - condition: state
+          entity: sensor.solar_gesamtleistung
+          state_not:
+          - unavailable
+          - unknown
+        type: conditional
+      - card:
+          content: "{% set today = states('sensor.bkw_outlet_1_energy_today') | float(0)\
+            \ %} {% set fc_today = states('sensor.bkw_forecast_solar_forecast_today')\
+            \ | float(none) %} {% set fc_tom = states('sensor.bkw_forecast_solar_forecast_tomorrow')\
+            \ | float(none) %} {% set rise = state_attr('sun.sun','next_rising') %}\
+            \ Offline seit **{{ states.sensor.solar_gesamtleistung.last_changed |\
+            \ as_timestamp | timestamp_custom('%H:%M') }} Uhr** ({{ relative_time(states.sensor.solar_gesamtleistung.last_changed)\
+            \ }})\n\u2600\uFE0F **Erzeugt heute:** {{ today | round(2) }} kWh {% if\
+            \ fc_today is not none and fc_today > 0 %}    \U0001F3AF **Prognose war:**\
+            \ {{ fc_today | round(2) }} kWh \u2192 **{{ ((today / fc_today) * 100)\
+            \ | round(0) }} %** {% endif %} {% if fc_tom is not none %}    \U0001F52E\
+            \ **Morgen erwartet:** {{ fc_tom | round(2) }} kWh {% endif %} {% if rise\
+            \ %}    \U0001F305 **Sonnenaufgang:** {{ as_timestamp(rise) | timestamp_custom('%H:%M')\
+            \ }} Uhr {% endif %} {% if now().hour >= 8 and now().hour < 17 and is_state('sun.sun','above_horizon')\
+            \ %}\n\u26A0\uFE0F **Tags\xFCber offline!** Pr\xFCfe WLAN, DC-Eingang\
+            \ oder die EZ1-M-Integration. {% endif %}\n"
           title: "\U0001F319 Wechselrichter offline"
           type: markdown
         conditions:
