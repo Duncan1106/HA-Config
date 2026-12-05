@@ -6938,11 +6938,9 @@ config:
           title: "\u2600\uFE0F BKW Live-Analyse"
           type: markdown
         conditions:
-        - condition: state
-          entity: sensor.solar_gesamtleistung
-          state_not:
-          - unavailable
-          - unknown
+        - after: sunrise
+          before: sunset
+          condition: sun
         type: conditional
       - card:
           content: "{% set today = states('sensor.bkw_outlet_1_energy_today') | float(0)\
@@ -6952,22 +6950,21 @@ config:
             \ Offline seit **{{ states.sensor.solar_gesamtleistung.last_changed |\
             \ as_timestamp | timestamp_custom('%H:%M') }} Uhr** ({{ relative_time(states.sensor.solar_gesamtleistung.last_changed)\
             \ }})\n\u2600\uFE0F **Erzeugt heute:** {{ today | round(2) }} kWh {% if\
-            \ fc_today is not none and fc_today > 0 %}    \U0001F3AF **Prognose war:**\
-            \ {{ fc_today | round(2) }} kWh \u2192 **{{ ((today / fc_today) * 100)\
-            \ | round(0) }} %** {% endif %} {% if fc_tom is not none %}    \U0001F52E\
-            \ **Morgen erwartet:** {{ fc_tom | round(2) }} kWh {% endif %} {% if rise\
-            \ %}    \U0001F305 **Sonnenaufgang:** {{ as_timestamp(rise) | timestamp_custom('%H:%M')\
-            \ }} Uhr {% endif %} {% if now().hour >= 8 and now().hour < 17 and is_state('sun.sun','above_horizon')\
-            \ %}\n\u26A0\uFE0F **Tags\xFCber offline!** Pr\xFCfe WLAN, DC-Eingang\
-            \ oder die EZ1-M-Integration. {% endif %}\n"
+            \ fc_today is not none and fc_today > 0 %}    \n\U0001F3AF **Prognose\
+            \ war:** {{ fc_today | round(2) }} kWh \u2192 **{{ ((today / fc_today)\
+            \ * 100) | round(0) }} %** {% endif %} {% if fc_tom is not none %}   \
+            \ \n\U0001F52E **Morgen erwartet:** {{ fc_tom | round(2) }} kWh {% endif\
+            \ %} {% if rise %}    \n\U0001F305 **Sonnenaufgang:** {{ as_timestamp(rise)\
+            \ | timestamp_custom('%H:%M') }} Uhr {% endif %} {% if now().hour >= 8\
+            \ and now().hour < 17 and is_state('sun.sun','above_horizon') %}\n\u26A0\
+            \uFE0F **Tags\xFCber offline!** Pr\xFCfe WLAN, DC-Eingang oder die EZ1-M-Integration.\
+            \ {% endif %}\n"
           title: "\U0001F319 Wechselrichter offline"
           type: markdown
         conditions:
-        - condition: state
-          entity: sensor.solar_gesamtleistung
-          state:
-          - unavailable
-          - unknown
+        - after: sunset
+          before: sunrise
+          condition: sun
         type: conditional
       - card:
           align_header: center
