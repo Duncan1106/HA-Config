@@ -4335,87 +4335,216 @@ config:
         auto_hide_pagination: 5000
         cards:
         - content: "{% set e = 'binary_sensor.garden_house_heating_demand' %}\n{%\
-            \ set on = is_state(e, 'on') %}\n{% set used = state_attr(e, 'energy_today_kwh')\
-            \ | float(0) %}\n{% set budget = state_attr(e, 'budget_kwh') | float(1)\
-            \ %}\n{% set pct = ((used / budget * 100) if budget > 0 else 0) | round(0)\
-            \ | int %}\n{% set filled = [[(pct / 10) | round(0) | int, 0] | max, 10]\
-            \ | min %}\n{% set changed = as_datetime(states[e].last_changed) %}\n\
-            ## {{ '\U0001F525 HEATING' if on else '\u2744\uFE0F IDLE' }}\n**Branch:**\
-            \ `{{ state_attr(e, 'branch') }}` \xB7 since {{ relative_time(changed)\
-            \ }} ago\n\n---\n\n### \u26A1 Energy budget\n{{ '\u2588' * filled }}{{\
-            \ '\u2591' * (10 - filled) }} **{{ pct }} %**\n{{ used | round(2) }} /\
-            \ {{ budget | round(2) }} kWh today\n\n### \U0001F321\uFE0F Inputs\n{%\
-            \ for l in state_attr(e, 'inputs').split('\\n') -%}\n- {{ l | replace('\u2717\
-            ', '\u274C') | replace('\u2713', '\u2705') }}\n{% endfor %}\n\n### \U0001F4CB\
-            \ Rules\n{% for l in state_attr(e, 'rules').split('\\n') -%}\n- {{ l |\
-            \ replace('\u2717', '\u274C') | replace('\u2713', '\u2705') }}\n{% endfor\
-            \ %}\n\n---\n<sub>\U0001F552 {{ state_attr(e, 'trace') }}</sub>\n"
+            \ set tm = 'timer.gartenhaus_heizlufter_timer' %}\n{% set on = is_state(e,\
+            \ 'on') %}\n{% set used = state_attr(e, 'energy_today_kwh') | float(0)\
+            \ %}\n{% set budget = state_attr(e, 'budget_kwh') | float(1) %}\n{% set\
+            \ pct = ((used / budget * 100) if budget > 0 else 0) | round(0) | int\
+            \ %}\n{% set filled = [[(pct / 10) | round(0) | int, 0] | max, 10] | min\
+            \ %}\n{% set changed = as_datetime(states[e].last_changed) %}\n{% set\
+            \ updated = as_datetime(states[e].last_updated) %}\n{% set branch = state_attr(e,\
+            \ 'branch') %}\n{% set fin_raw = state_attr(tm, 'finishes_at') %}\n{%\
+            \ set fin = as_datetime(fin_raw) if fin_raw else none %}\n{% set timer_on\
+            \ = is_state(tm, 'active') and fin is not none %}\n{% set left = ((fin\
+            \ - now()).total_seconds() / 60) | round(0) | int if timer_on else 0 %}\n\
+            {% set why = {\n  'hard_cutoff': 'Reached 10 \xB0C, heater cut off',\n\
+            \  'latch_keep_on': 'Heating, stays on until the 10 \xB0C cutoff',\n \
+            \ 'freeze_current': 'Freeze risk, temperature at or below 2 \xB0C',\n\
+            \  'freeze_24h_min': 'Freeze risk, 24 h minimum at or below 0.5 \xB0C',\n\
+            \  'opportunistic_solar': 'Free heat from solar surplus',\n  'cheap_preheat':\
+            \ 'Pre-heating on cheap tariff (00-05 h)',\n  'above_ceiling': 'Above\
+            \ 10 \xB0C, no heat needed',\n  'idle': 'Nothing to do'\n} %}\n{% set\
+            \ active = {\n  'hard_cutoff': 'hard_off',\n  'above_ceiling': 'hard_off',\n\
+            \  'freeze_current': 'freeze_now',\n  'freeze_24h_min': 'freeze_min',\n\
+            \  'opportunistic_solar': 'opp',\n  'cheap_preheat': 'cheap'\n}.get(branch,\
+            \ '') %}\n{% set labels = {\n  'temp': '\U0001F321\uFE0F Temperature',\n\
+            \  'tmin': '\U0001F976 24 h min',\n  'solar': '\u2600\uFE0F Solar',\n\
+            \  'batt': '\U0001F50B Battery',\n  'energy': '\u26A1 Energy',\n  'switch':\
+            \ '\U0001F50C Switch'\n} %}\n{% set meaning = {\n  'hard_off': 'Temp \u2265\
+            \ 10 \xB0C, hard cutoff',\n  'freeze_now': 'Temp \u2264 2 \xB0C, emergency',\n\
+            \  'freeze_min': '24 h min \u2264 0.5 \xB0C while temp < 8 \xB0C',\n \
+            \ 'opp': 'Solar surplus heating',\n  'cheap': 'Cheap tariff pre-heat,\
+            \ 00-05 h'\n} %}\n# {{ '\U0001F525 HEATING' if on else '\u2744\uFE0F IDLE'\
+            \ }}\n**{{ why.get(branch, branch) }}**\n`{{ branch }}` \xB7 state changed\
+            \ {{ relative_time(changed) }} ago\n{% if timer_on -%}\n\n\u23F1\uFE0F\
+            \ **Safety timer running** \xB7 ends at **{{ fin.astimezone().strftime('%H:%M')\
+            \ }}** \xB7 about {{ left }} min left\n{%- endif %}\n\n---\n\n### \u26A1\
+            \ Energy budget (today)\n{{ '\u2588' * filled }}{{ '\u2591' * (10 - filled)\
+            \ }} **{{ pct }} %**\n{{ used | round(2) }} / {{ budget | round(2) }}\
+            \ kWh \xB7 day started at {{ state_attr(e, 'energy_start_of_day') | float(0)\
+            \ | round(2) }} kWh\n\n### \U0001F321\uFE0F Inputs\n| Input | Now / limits\
+            \ |\n|:--|:--|\n{% for l in state_attr(e, 'inputs').split('\\n') -%}\n\
+            {% set p = l.split(' (') -%}\n{% set h = p[0].split(' ', 1) -%}\n| {{\
+            \ labels.get(h[0], h[0]) }} | **{{ h[1] }}**{{ ' \xB7 ' ~ p[1].rstrip(')')\
+            \ if p | length > 1 else '' }} |\n{% endfor %}\n\n### \U0001F4CB Rules\n\
+            | Rule | | Meaning | Checks |\n|:--|:-:|:--|:--|\n{% for l in state_attr(e,\
+            \ 'rules').split('\\n') -%}\n{% set p = l.split('(') -%}\n{% set h = p[0].split()\
+            \ -%}\n| {{ '\U0001F449 ' if h[0] == active else '' }}`{{ h[0] }}` | {{\
+            \ '\u2705' if h[1] == '\u2713' else '\u274C' }} | {{ meaning.get(h[0],\
+            \ '') }} | {{ (p[1].rstrip(')') | replace('\u2713', '\u2705') | replace('\u2717\
+            ', '\u274C')) if p | length > 1 else '' }} |\n{% endfor %}\n\n<details>\n\
+            <summary>\u2139\uFE0F How it works</summary>\n\n- 490 W heater, normal\
+            \ draw 350-650 W\n- Safety timer per run: up to 60 min, trimmed to end\
+            \ at 05:00, otherwise 15 min\n- Latch: once on, stays on until 10 \xB0\
+            C or the timer ends\n- Snapshot refreshes every 5 min and on temperature\
+            \ or switch changes\n\n</details>\n\n\n---\n<sub>\U0001F552 {{ state_attr(e,\
+            \ 'trace') }} \xB7 updated {{ relative_time(updated) }} ago</sub>\n"
           title: "\U0001F3E1 Garden House Heating"
           type: markdown
         - cards:
-          - content: "{% set e = 'binary_sensor.pool_regenwasserpumpe_erforderlich'\
-              \ %}\n{% macro ts(v) %}{% if v | int(0) > 0 %}{{ v | int | timestamp_custom('%d.%m.%Y\
-              \ %H:%M') }}{% else %}\u2013{% endif %}{% endmacro %}\n{% set reasons\
-              \ = {\n  'no pumping needed': 'Kein Pumpbedarf',\n  'night': 'Nacht',\n\
-              \  'temperature sensor unavailable': 'Temperatursensor nicht verf\xFC\
-              gbar',\n  'frost / ice': 'Frost / Eis',\n  'forced (rain above limit)':\
-              \ 'Erzwungen (Regen \xFCber Limit)',\n  'conductivity sensor unavailable':\
-              \ 'Leitf\xE4higkeitssensor nicht verf\xFCgbar',\n  'sensor wet': 'Sensor\
-              \ nass',\n  'rain rate above 0': 'Regenrate \xFCber 0',\n  'waiting\
-              \ for dry hold': 'Warte auf Trockenzeit',\n  'ok': 'OK'\n} %}\n{% set\
-              \ r = state_attr(e, 'block_reason') %}\n{% set d = state_attr(e, 'dry_for_min')\
-              \ | float(0) %}\n\n### {% if is_state(e, 'on') %}\U0001F534 Pumpen erforderlich{%\
-              \ if state_attr(e, 'force_active') %} (erzwungen){% endif %}{% elif\
-              \ state_attr(e, 'pumping_needed') %}\U0001F7E1 Pumpen n\xF6tig, aktuell\
-              \ gesperrt{% else %}\U0001F7E2 Kein Pumpen n\xF6tig{% endif %}\n\n**Grund:**\
-              \ {{ reasons.get(r, r) }}\n\n---\n\n#### \U0001F4A7 Regen & Volumen\n\
-              - **Regen seit Reset:** {{ state_attr(e, 'rain_since_reset_mm') }} mm\n\
-              - **Volumen:** {{ state_attr(e, 'volume_l') }} L\n- **Gesamt Regen:**\
-              \ {{ state_attr(e, 'total_rain_mm') }} mm\n- **Basislinie:** {{ state_attr(e,\
-              \ 'baseline_mm') }} mm\n- **Regenrate:** {{ state_attr(e, 'rain_rate')\
-              \ }} mm/h\n- **Letzter Reset:** {{ ts(state_attr(e, 'last_reset')) }}\n\
-              \n---\n\n#### \u2699\uFE0F Laufzeit\n- **Berechnet:** {{ state_attr(e,\
-              \ 'runtime_seconds') }} s{% if state_attr(e, 'exceeds_max') %} \u26A0\
-              \uFE0F *Limit erreicht*{% endif %}\n- **Geplant (gekappt):** {{ state_attr(e,\
-              \ 'runtime_time') }} *({{ state_attr(e, 'runtime_capped_seconds') }}\
-              \ s)*\n\n---\n\n#### \U0001F321\uFE0F Frostschutz\n- **Status:** {{\
-              \ '\U0001F9CA Gesperrt' if state_attr(e, 'frost_block') else '\u2705\
-              \ Frei' }}\n- **Au\xDFentemperatur:** {{ state_attr(e, 'temp_c') }}\
-              \ \xB0C\n- **Beckentemperatur:** {{ state_attr(e, 'temp_basin') }} \xB0\
-              C\n- **Einstrahlung:** {{ state_attr(e, 'solar_w') }} W/m\xB2 *(Sonne\
-              \ auf der Plane: {{ ((state_attr(e, 'sun_gain') | float(0)) * 100) |\
-              \ round(0) | int }} %)*\n- **Effektive Temperatur:** {{ state_attr(e,\
-              \ 't_eff') }} \xB0C\n- **Eis-Index:** {{ state_attr(e, 'ice_index')\
-              \ }} \xB0C\xB7h\n\n---\n\n#### \U0001F324\uFE0F Tageslicht\n- **Status:**\
-              \ {{ '\u2600\uFE0F Tag' if state_attr(e, 'daytime') else '\U0001F319\
-              \ Nacht' }}\n- **Sonnenh\xF6he:** {{ state_attr(e, 'sun_elevation')\
-              \ }}\xB0\n\n---\n\n#### \U0001F4A6 Feuchtigkeitssensor\n- **Status:**\
-              \ {{ '\U0001F4A6 Nass' if state_attr(e, 'wet_now') else '\u2600\uFE0F\
-              \ Trocken' }}\n- **Leitf\xE4higkeit:** {{ state_attr(e, 'conductivity_mv')\
-              \ }} mV *(Schwelle: {{ state_attr(e, 'wet_threshold_mv') }} mV)*\n-\
-              \ **Letzter Nass-Zustand:** {{ ts(state_attr(e, 'last_wet')) }}\n- **Trocken\
-              \ seit:** {% if d >= 1440 %}\xFCber 24 h{% else %}{{ d }} min{% endif\
-              \ %} *(Hold: {{ state_attr(e, 'dry_hold_min') }} min)*\n\n---\n\n####\
-              \ \U0001F4CA Kalibrierung\n- **Sekunden pro mm:** {{ state_attr(e, 'seconds_per_mm')\
-              \ }} s\n- **Nominal s/mm:** {{ state_attr(e, 'nominal_seconds_per_mm')\
-              \ }} s\n- **Letzte Messung:** {{ state_attr(e, 'last_measured_s_per_mm')\
-              \ }} s/mm\n- **Kalibrierl\xE4ufe:** {{ state_attr(e, 'calibration_runs')\
-              \ }}\n- **Teill\xE4ufe:** {{ state_attr(e, 'partial_runs') }}\n\n---\n\
-              \n#### \U0001F527 Konfiguration\n- **Fl\xE4che:** {{ state_attr(e, 'area_m2')\
-              \ }} m\xB2\n- **Durchfluss (Startwert):** {{ state_attr(e, 'flow_l_min')\
-              \ }} L/min\n- **Sammlung Faktor:** {{ state_attr(e, 'collection_factor')\
-              \ }}\n"
-            title: "\U0001F327\uFE0F Pool Regenwasserpumpe"
+          - content: "{# ---------- lookups ---------- #}\n{% set e = 'binary_sensor.pool_regenwasserpumpe_erforderlich'\
+              \ %}\n{% set sw = 'switch.garten_poolregenwasserpumpe' %}\n{% set pw\
+              \ = 'sensor.garten_poolregenwasserpumpe_leistung' %}\n{# hardcoded from\
+              \ the sensor/automation: update if they change #}\n{% set min_mm = 2.5\
+              \ %}\n{% set force_mm = 20 %}\n{% set max_s = 3600 %}\n{% set frost_temp\
+              \ = 1 %}\n{% set ice_limit = 3 %}\n{% set grace_s = 660 %}\n{% set long_run_s\
+              \ = 90 %}\n\n{% set r = state_attr(e, 'block_reason') | string %}\n\
+              {% set on = is_state(e, 'on') %}\n{% set needed = state_attr(e, 'pumping_needed')\
+              \ | bool(false) %}\n{% set forced = state_attr(e, 'force_active') |\
+              \ bool(false) %}\n{% set rain = state_attr(e, 'rain_since_reset_mm')\
+              \ | float(0) %}\n{% set vol = state_attr(e, 'volume_l') | float(0) %}\n\
+              {% set rate = state_attr(e, 'rain_rate') | float(0) %}\n{% set rt =\
+              \ state_attr(e, 'runtime_seconds') | int(0) %}\n{% set cap = state_attr(e,\
+              \ 'runtime_capped_seconds') | int(0) %}\n{% set planned = state_attr(e,\
+              \ 'runtime_time') %}\n{% set exceeds = state_attr(e, 'exceeds_max')\
+              \ | bool(false) %}\n{% set frost = state_attr(e, 'frost_block') | bool(false)\
+              \ %}\n{% set temp = state_attr(e, 'temp_c') | float(none) %}\n{% set\
+              \ basin = state_attr(e, 'temp_basin') | float(none) %}\n{% set teff\
+              \ = state_attr(e, 't_eff') | float(none) %}\n{% set ice = state_attr(e,\
+              \ 'ice_index') | float(0) %}\n{% set solar = state_attr(e, 'solar_w')\
+              \ | float(0) %}\n{% set gain = state_attr(e, 'sun_gain') | float(0)\
+              \ %}\n{% set elev = state_attr(e, 'sun_elevation') | float(0) %}\n{%\
+              \ set day = state_attr(e, 'daytime') | bool(false) %}\n{% set wet =\
+              \ state_attr(e, 'wet_now') | bool(false) %}\n{% set mv = state_attr(e,\
+              \ 'conductivity_mv') | float(none) %}\n{% set thr = state_attr(e, 'wet_threshold_mv')\
+              \ | float(0) %}\n{% set dry = state_attr(e, 'dry_for_min') | float(0)\
+              \ %}\n{% set hold = state_attr(e, 'dry_hold_min') | float(0) %}\n{%\
+              \ set spm = state_attr(e, 'seconds_per_mm') | float(0) %}\n{% set nom\
+              \ = state_attr(e, 'nominal_seconds_per_mm') | float(0) %}\n{% set last_m\
+              \ = state_attr(e, 'last_measured_s_per_mm') | float(0) %}\n{% set cal\
+              \ = state_attr(e, 'calibration_runs') | int(0) %}\n{% set part = state_attr(e,\
+              \ 'partial_runs') | int(0) %}\n{% set area = state_attr(e, 'area_m2')\
+              \ %}\n{% set flow = state_attr(e, 'flow_l_min') %}\n{% set coll = state_attr(e,\
+              \ 'collection_factor') %}\n{% set basin_ok = basin is not none and basin\
+              \ >= frost_temp %}\n{% set ice_ok = ice <= ice_limit %}\n\n{# extra\
+              \ entities (not in the snapshot): live pump state #}\n{% set pump_on\
+              \ = is_state(sw, 'on') %}\n{% set pump_w = states(pw) | float(0) %}\n\
+              {% set pump_s = ((now() - states[sw].last_changed).total_seconds())\
+              \ | int(0) if pump_on else 0 %}\n{% set stop_after = cap + grace_s if\
+              \ cap >= long_run_s else cap %}\n{% set left = [ ((stop_after - pump_s)\
+              \ / 60) | round(0) | int, 0 ] | max %}\n\n{% macro bar(p) %}{% set n\
+              \ = ([[p, 0] | max, 100] | min / 10) | round(0) | int %}{{ '\u2588'\
+              \ * n }}{{ '\u2591' * (10 - n) }} **{{ p | round(0) | int }}%**{% endmacro\
+              \ %}\n{% macro ago(v) %}{% set t = v | int(0) %}{% if t > 0 %}{{ relative_time(as_datetime(t))\
+              \ }} ago{% else %}never{% endif %}{% endmacro %}\n\n{% set reasons =\
+              \ {\n  'no pumping needed': 'Not enough rain collected',\n  'night':\
+              \ 'Night, pump only runs in daylight',\n  'temperature sensor unavailable':\
+              \ 'Temperature sensor unavailable',\n  'frost / ice': 'Frost or ice\
+              \ on the cover',\n  'forced (rain above limit)': 'Forced, rain above\
+              \ the limit',\n  'conductivity sensor unavailable': 'Wetness sensor\
+              \ unavailable',\n  'sensor wet': 'Cover sensor is wet',\n  'rain rate\
+              \ above 0': 'It is raining right now',\n  'waiting for dry hold': 'Waiting\
+              \ for the dry hold time',\n  'ok': 'All gates passed'\n} %}\n{% set\
+              \ rules = {\n  'no pumping needed': ['needed', 'At least 2.5 mm since\
+              \ reset', 'runtime > 0'],\n  'night': ['daylight', 'Only pump while\
+              \ the sun is up', 'sun_elevation > 0'],\n  'temperature sensor unavailable':\
+              \ ['temp_valid', 'Outdoor temperature needed for the frost model', 'temp_c'],\n\
+              \  'frost / ice': ['no_frost', 'Basin \u2265 1 \xB0C and ice index \u2264\
+              \ 3 \xB0C\xB7h', 'frost_block = off'],\n  'forced (rain above limit)':\
+              \ ['force', 'At 20 mm skip wet, rain and dry-hold gates (frost still\
+              \ applies)', 'rain \u2265 20 mm'],\n  'conductivity sensor unavailable':\
+              \ ['sensor_valid', 'Wetness sensor must report', 'conductivity_mv'],\n\
+              \  'sensor wet': ['sensor_dry', 'Wait while the cover is wet', 'mV \u2264\
+              \ 2500'],\n  'rain rate above 0': ['no_rain', 'Wait while it rains',\
+              \ 'rain_rate = 0'],\n  'waiting for dry hold': ['dry_hold', 'Dry for\
+              \ 10 min before pumping', 'dry_for \u2265 dry_hold'],\n  'ok': ['release',\
+              \ 'All gates passed, pump on', 'state = on']\n} %}\n{% set checks =\
+              \ {\n  'no pumping needed': needed,\n  'night': day,\n  'temperature\
+              \ sensor unavailable': temp is not none,\n  'frost / ice': not frost,\n\
+              \  'forced (rain above limit)': forced,\n  'conductivity sensor unavailable':\
+              \ mv is not none,\n  'sensor wet': not wet,\n  'rain rate above 0':\
+              \ rate <= 0,\n  'waiting for dry hold': dry >= hold,\n  'ok': on\n}\
+              \ %}\n{% set labels = {\n  'air': '\U0001F321\uFE0F Outside air',\n\
+              \  'basin': '\U0001F9CA Basin',\n  'ice': '\u2744\uFE0F Ice',\n  'solar':\
+              \ '\u2600\uFE0F Solar',\n  'sun': '\U0001F324\uFE0F Sun',\n  'rain':\
+              \ '\U0001F327\uFE0F Rain rate',\n  'wet': '\U0001F4A6 Wetness sensor'\n\
+              } %}\n\n# {{ '\U0001F534 PUMPING' if on else ('\U0001F7E1 BLOCKED' if\
+              \ needed else '\U0001F7E2 IDLE') }}\n\n**{{ reasons.get(r, r) }}{{ '\
+              \ (forced)' if forced else '' }}**\n\xB7 `{{ r }}` \xB7 state changed\
+              \ {{ relative_time(states[e].last_changed) }} ago\n\n{% if pump_on -%}\n\
+              \u2699\uFE0F Pump running \xB7 **{{ pump_w | round(0) | int }} W** \xB7\
+              \ {{ (pump_s / 60) | int }} min in \xB7 up to {{ left }} min left\n\
+              {%- endif %}\n\n---\n\n### \U0001F4A7 Rain budget\n\n- \U0001F327\uFE0F\
+              \ Since reset \xB7 **{{ rain | round(1) }} mm** \xB7 **{{ vol | round(0)\
+              \ | int }} L** \xB7 reset {{ ago(state_attr(e, 'last_reset')) }}\n-\
+              \ \U0001F3AF Pump threshold \xB7 {{ bar(rain / min_mm * 100) }} \xB7\
+              \ {{ min_mm }} mm\n- \U0001F6A8 Force limit \xB7 {{ bar(rain / force_mm\
+              \ * 100) }} \xB7 {{ force_mm }} mm\n- \u23F1\uFE0F Runtime \xB7 planned\
+              \ **{{ planned }}** \xB7 {{ cap }} s \xB7 calculated {{ rt }} s{{ '\
+              \ \u26A0\uFE0F capped' if exceeds else '' }}\n- \u231B Runtime vs max\
+              \ \xB7 {{ bar(cap / max_s * 100) }} \xB7 {{ max_s }} s\n- \U0001F3DC\
+              \uFE0F Dry hold \xB7 {{ bar(dry / hold * 100 if hold > 0 else 100) }}\
+              \ \xB7 **{{ 'over 24 h' if dry >= 1440 else (dry | round(0) | int ~\
+              \ ' min') }}** \xB7 hold {{ hold | round(0) | int }} min\n- \U0001F4CA\
+              \ Calibration \xB7 **{{ spm | round(1) }} s/mm** \xB7 nominal {{ nom\
+              \ | round(1) }} \xB7 last {{ last_m | round(1) }} \xB7 {{ cal }} runs\
+              \ \xB7 {{ part }} partial\n- \U0001F527 Setup \xB7 {{ area }} m\xB2\
+              \ \xB7 {{ flow }} L/min start value \xB7 collection factor {{ coll }}\n\
+              \n---\n\n### \U0001F50C Inputs\n\n| Input | Value \xB7 limit | OK |\n\
+              |:--|:--|:-:|\n| {{ labels.air }} | **{{ temp | round(1) if temp is\
+              \ not none else '\u2013' }} \xB0C** | {{ '\u2705' if temp is not none\
+              \ else '\u274C' }} |\n| {{ labels.basin }} | **{{ basin | round(1) if\
+              \ basin is not none else '\u2013' }} \xB0C** \xB7 min {{ frost_temp\
+              \ }} \xB0C | {{ '\u2705' if basin_ok else '\u274C' }} |\n| {{ labels.ice\
+              \ }} | **{{ ice | round(1) }} \xB0C\xB7h** \xB7 limit {{ ice_limit }}\
+              \ \xB7 effective {{ teff | round(1) if teff is not none else '\u2013\
+              ' }} \xB0C | {{ '\u2705' if ice_ok else '\u274C' }} |\n| {{ labels.solar\
+              \ }} | **{{ solar | round(0) | int }} W/m\xB2** \xB7 sun on cover {{\
+              \ (gain * 100) | round(0) | int }} % | {{ '\u2705' if gain > 0 else\
+              \ '\u26AA' }} |\n| {{ labels.sun }} | **{{ elev | round(1) }}\xB0**\
+              \ \xB7 {{ '\U0001F7E2 day' if day else '\u26AA night' }} | {{ '\u2705\
+              ' if day else '\u274C' }} |\n| {{ labels.rain }} | **{{ rate | round(1)\
+              \ }} mm/h** \xB7 must be 0 | {{ '\u2705' if rate <= 0 else '\u274C'\
+              \ }} |\n| {{ labels.wet }} | **{{ mv | round(0) | int if mv is not none\
+              \ else '\u2013' }} mV** \xB7 threshold {{ thr | round(0) | int }} mV\
+              \ \xB7 last wet {{ ago(state_attr(e, 'last_wet')) }} | {{ '\u274C' if\
+              \ wet else '\u2705' }} |\n\n---\n\n### \U0001F4CB Rules\n\n| Rule |\
+              \ Meaning | Raw check | |\n|:--|:--|:--|:-:|\n{%- for k, v in rules.items()\
+              \ %}\n| {{ '\U0001F449 ' if k == r else '' }}`{{ v[0] }}` | {{ v[1]\
+              \ }} | `{{ v[2] }}` | {{ '\u2705' if checks[k] else '\u274C' }} |\n\
+              {%- endfor %}\n\n---\n\n<details> <summary>\u2139\uFE0F How it works</summary>\n\
+              \n- **Sensor:** trigger-based. Rain is the weather station total counter\
+              \ minus a stored baseline. Refreshes every 5 min and on wet/dry changes.\n\
+              - **Runtime:** rain \xD7 s/mm + 10 s startup. Needs 2.5 mm, capped at\
+              \ 3600 s, daylight only.\n- **Wet:** conductivity above 2500 mV, any\
+              \ rain rate, or a failed sensor. It must then stay dry for 10 min.\n\
+              - **Frost:** basin temp is air temp minus up to 3 \xB0C at night, offset\
+              \ by sun once it clears the pool wall. Blocked below 1 \xB0C or when\
+              \ the ice index passes 3 \xB0C\xB7h. Ice melts 1.5\xD7 faster than it\
+              \ forms.\n- **Force:** at 20 mm the wet, rain and dry-hold gates are\
+              \ skipped. Frost still blocks.\n- **Pump automation:** starts when the\
+              \ sensor turns on and retries hourly while it stays on. For runs of\
+              \ 90 s or more it needs over 32 W within 100 s, otherwise it switches\
+              \ off and notifies. It runs up to 11 min past the calculated time and\
+              \ stops when power drops below 32 W.\n- **Dry stop:** resets the counter.\
+              \ If it's the first run since the last reset (no partial runs) with\
+              \ at least 4 mm, it learns s/mm (20 % weight).\n- **Timeout or early\
+              \ block:** partial run. The baseline moves by the pumped part, with\
+              \ a timeout credited at 50 % of the runtime.\n- **Power sensor:** reports\
+              \ once a minute, so the live line lags.\n- These limits (2.5 mm, 20\
+              \ mm, 3600 s, 1 \xB0C, 3 \xB0C\xB7h, 32 W, 10 min) are hardcoded in\
+              \ the card and need updating if the sensor or automation changes.\n\
+              </details>\n\n---\n\n<sub>trace: `{{ r }}` \xB7 needed {{ '\u2705' if\
+              \ needed else '\u274C' }} \xB7 forced {{ '\u2705' if forced else '\u274C\
+              ' }} \xB7 frost {{ '\U0001F9CA' if frost else '\u2705' }} \xB7 wet {{\
+              \ '\U0001F4A6' if wet else '\u2600\uFE0F' }} \xB7 updated {{ relative_time(states[e].last_updated)\
+              \ }} ago</sub>\n"
+            title: "\U0001F327\uFE0F Pool Rainwater Pump"
             type: markdown
-            visibility:
-            - condition: user
-              users:
-              - 4f7767cac0c342edb25e991662a2f56c
           - grid_options:
               columns: 12
               rows: 1
             icon: mdi:counter
-            name: "Regenz\xE4hler auf 0"
+            name: Reset rain counter
             show_state: false
             tap_action:
               action: perform-action
@@ -4423,11 +4552,11 @@ config:
                 text: Reset the rain counter to 0?
               perform_action: script.pool_rain_counter_reset
             type: button
-            visibility:
-            - condition: user
-              users:
-              - 4f7767cac0c342edb25e991662a2f56c
           type: vertical-stack
+          visibility:
+          - condition: user
+            users:
+            - 4f7767cac0c342edb25e991662a2f56c
         loop_mode: loopback
         type: custom:simple-swipe-card
       type: grid
