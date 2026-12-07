@@ -1,5 +1,5 @@
 # Solar Forecast ML - System Report
-> Generated: 2026-12-06 23:30 | System: 18.54 kWp
+> Generated: 2026-12-07 23:30 | System: 18.54 kWp
 
 ---
 
@@ -19,15 +19,15 @@
 
 **Record Peak:** 16.40 kW (2026-08-24)
 
-**Total Production:** 6856.0 kWh
+**Total Production:** 6860.9 kWh
 
-**Average Accuracy:** 75.7%
+**Average Accuracy:** 75.5%
 
 ### Seasonal Production
 
 | Season | Best Day | Avg Daily | Total |
 |--------|----------|-----------|-------|
-| Winter | 14.60 kWh | 9.47 kWh | 56.9 kWh |
+| Winter | 14.60 kWh | 8.82 kWh | 61.8 kWh |
 | Spring | - | - | - |
 | Summer | 103.12 kWh | 76.71 kWh | 3758.7 kWh |
 | Autumn | 75.48 kWh | 33.78 kWh | 3040.5 kWh |
@@ -50,7 +50,7 @@ Headline east/west k_p90 pools raw samples per (elevation, sector); it uses elev
 
 | Computed on | Hours | Bins | Overlapping elev | Max east/west k_p90 | Diagnosis |
 |-------------|-------|------|------------------|---------------------|-----------|
-| 2026-12-06 | 825 | 35 | 3 | 1.18 | geometry_contrast_recorded |
+| 2026-12-07 | 820 | 34 | 3 | 1.02 | geometry_contrast_recorded |
 
 Headline exclusions:
 - elev 0 excluded from headline (elev < 20; east k_p90=0.956 west k_p90=1.069; k_p90 > 1)
@@ -58,14 +58,14 @@ Headline exclusions:
 
 | Elev | Sector | Hours | k_avg | k_p90 | k_max | Headline |
 |------|--------|-------|-------|-------|-------|----------|
-| 0 | east | 43 | 0.590 | 0.956 | 1.299 | no |
+| 0 | east | 42 | 0.595 | 0.956 | 1.299 | no |
 | 0 | west | 51 | 0.740 | 1.069 | 1.472 | no |
-| 10 | east | 59 | 0.559 | 0.861 | 1.480 | no |
-| 10 | west | 69 | 0.634 | 0.936 | 1.506 | no |
-| 20 | east | 38 | 0.651 | 0.939 | 0.962 | yes |
-| 20 | west | 34 | 0.716 | 1.107 | 1.454 | yes |
-| 30 | east | 12 | 0.638 | 0.944 | 0.960 | no |
-| 30 | west | 4 | 0.945 | 1.235 | 1.235 | no |
+| 10 | east | 58 | 0.562 | 0.861 | 1.480 | no |
+| 10 | west | 68 | 0.635 | 0.936 | 1.506 | no |
+| 20 | east | 37 | 0.653 | 0.939 | 0.962 | yes |
+| 20 | west | 33 | 0.703 | 0.923 | 1.454 | yes |
+| 30 | east | 11 | 0.627 | 0.944 | 0.960 | no |
+| 30 | west | 3 | 0.879 | 1.235 | 1.235 | no |
 
 ### Hourly physics-factor shape
 
@@ -79,21 +79,21 @@ Headline exclusions:
 
 | Physics ref kind | Samples | Ratio clamp hits |
 |------------------|---------|------------------|
-| forecast_physics | 835 | 58 |
+| forecast_physics | 855 | 70 |
 | ghi_scaled_clearsky | 864 | 126 |
 
 | Clamp kind | Hits |
 |------------|------|
 | bucket_global | 178 |
 | bucket_hourly | 316 |
-| ratio | 194 |
+| ratio | 206 |
 
 
 ---
 
 ## Message from the Captain's Log
 
-> *"I'm giving her all she's got, Captain! The panels are at maximum output! - Scotty"*
+> *"Engage... maximum solar absorption! - Captain Picard"*
 
 Live long and prosper!
 
