@@ -9192,98 +9192,153 @@
   mode: single
 - id: '1769287041355'
   alias: 'System: GFS Backup Cleanup Report'
-  description: Runs generational backup cleanup and sends rich summary to UI and stripped
-    text to Duncan. Includes error handling and failure counts.
+  description: Runs generational backup cleanup. Failures are pushed to Duncan; summaries
+    are only sent when files were actually removed.
   triggers:
-  - trigger: time
-    at: '10:00:00'
   - trigger: time
     at: '20:00:00'
   actions:
   - action: shell_command.cleanup_backups
+    continue_on_error: true
     data:
       type: hourly
       dry_run: 0
     response_variable: hourly
   - action: shell_command.cleanup_backups
+    continue_on_error: true
     data:
       type: daily
       dry_run: 0
     response_variable: daily
   - action: shell_command.cleanup_backups
+    continue_on_error: true
     data:
       type: weekly
       dry_run: 0
     response_variable: weekly
   - action: shell_command.cleanup_backups
+    continue_on_error: true
     data:
       type: monthly
       dry_run: 0
     response_variable: monthly
   - variables:
-      results: '{{ [hourly, daily, weekly, monthly] }}'
-      failed_count: '{{ results | selectattr(''returncode'', ''ne'', 0) | list | count
-        }}'
-      any_failed: '{{ failed_count > 0 }}'
+      runs: "{%- set raw = [hourly | default(none), daily | default(none), weekly
+        | default(none), monthly | default(none)] -%}\n{%- set names = ['Hourly',
+        'Daily', 'Weekly', 'Monthly'] -%}\n{%- set ns = namespace(items=[]) -%}\n{%-
+        for x in raw -%}\n  {%- set has = x is mapping -%}\n  {%- set out = (x.stdout
+        | default('', true) | string | trim) if has else '' -%}\n  {%- set data =
+        (out | from_json(none)) if out != '' else none -%}\n  {%- set code = (x.returncode
+        | int(-1)) if has else -1 -%}\n  {%- set err = (x.stderr | default('', true)
+        | string | trim | truncate(200)) if has else 'no response (timeout?)' -%}\n
+        \ {%- set ns.items = ns.items + [{\n    'name': names[loop.index0],\n    'ok':
+        (code == 0 and data is mapping),\n    'code': code,\n    'stderr': err,\n
+        \   'data': data\n  }] -%}\n{%- endfor -%}\n{{ ns.items }}"
+      failed_count: '{{ runs | rejectattr(''ok'') | list | count }}'
+      total_files: "{{ runs | selectattr('ok') | map(attribute='data')\n   | sum(attribute='files_to_delete')
+        | int(0) }}"
+      total_gb: "{{ ((runs | selectattr('ok') | map(attribute='data')\n   | sum(attribute='space_to_free_MB')
+        | float(0)) / 1024) | round(2) }}"
+      free_gb: "{{ (runs | selectattr('ok') | map(attribute='data')\n   | map(attribute='free_GB')
+        | list | last | default(0)) | float(0) | round(1) }}"
+      total_share_gb: "{{ (runs | selectattr('ok') | map(attribute='data')\n   | map(attribute='total_GB')
+        | list | last | default(0)) | float(0) | round(0) | int }}"
+      status_lines: '{% for r in runs -%}
+
+        - {{ r.name }}: {{ ''✅ OK'' if r.ok else ''❌ FAIL ('' ~ r.code ~ '')'' }}{%
+        if r.ok %} – {{ r.data.files_to_delete }} files ({{ r.data.space_to_free_MB
+        }} MB){% elif r.stderr %} – {{ r.stderr }}{% endif %}
+
+        {% endfor %}'
+      summary_lines: '{% for r in runs if r.ok -%}
+
+        - {{ r.name }}: {{ r.data.files_to_delete }} files ({{ r.data.space_to_free_MB
+        }} MB)
+
+        {% endfor %}'
+  - if:
+    - condition: template
+      value_template: '{{ free_gb | float(0) > 0 and free_gb | float(0) < low_space_gb
+        | float(0) }}'
+    then:
+    - action: notify.duncan
+      data:
+        title: ⚠️ NAS Backup Space Low
+        message: Only {{ free_gb }} GB of {{ total_share_gb }} GB free on the backup
+          share (warning below {{ low_space_gb }} GB).
+        data:
+          tag: nas_low_space
   - choose:
     - conditions:
       - condition: template
-        value_template: '{{ any_failed }}'
+        value_template: '{{ failed_count | int(0) > 0 }}'
       sequence:
       - action: notify.persistent_notification
         data:
           title: ❌ Cleanup Failed ({{ failed_count }} error{{ 's' if failed_count
-            > 1 else '' }})
+            | int(0) > 1 }})
           message: '**Status Report:**
 
-            - Hourly: {{ ''✅ OK'' if hourly.returncode == 0 else ''❌ FAIL ('' ~ hourly.returncode
-            ~ '')'' }}
 
-            - Daily: {{ ''✅ OK'' if daily.returncode == 0 else ''❌ FAIL ('' ~ daily.returncode
-            ~ '')'' }}
-
-            - Weekly: {{ ''✅ OK'' if weekly.returncode == 0 else ''FAIL ('' ~ weekly.returncode
-            ~ '')'' }}
-
-            - Monthly: {{ ''✅ OK'' if monthly.returncode == 0 else ''FAIL ('' ~ monthly.returncode
-            ~ '')'' }}
-
-
-            The maintenance report was not sent to Duncan.
+            {{ status_lines }}
 
             '
+      - action: notify.duncan
+        data:
+          title: ❌ NAS Backup Cleanup Failed
+          message: '{{ failed_count }} of 4 cleanup runs failed:
+
+            {{ status_lines }}
+
+            '
+          data:
+            tag: nas_maintenance_failed
       - stop: Cleanup failed with {{ failed_count }} error(s).
+        error: true
     default:
     - if:
       - condition: state
         entity_id: input_boolean.notify_on_nas_sync_success
-        state:
-        - 'on'
+        state: 'on'
+      - condition: template
+        value_template: '{{ total_files | int(0) > 0 }}'
       then:
-      - variables:
-          report_json: "{% set ns = namespace(total_mb=0, total_files=0, list=\"\")
-            %} {% for r in results if r.stdout is defined and r.stdout | trim != \"\"
-            %}\n  {% set data = r.stdout | from_json %}\n  {% set ns.list = ns.list
-            + \"- **\" + data.type | capitalize + \":** \" + data.files_to_delete
-            | string + \" files (\" + data.space_to_free_MB | string + \" MB)\\n\"
-            %}\n  {% set ns.total_mb = ns.total_mb + (data.space_to_free_MB | float(0))
-            %}\n  {% set ns.total_files = ns.total_files + (data.files_to_delete |
-            int(0)) %}\n{% endfor %} {{ {'list': ns.list, 'total_gb': (ns.total_mb
-            / 1024) | round(2), 'count': ns.total_files} }}\n"
       - action: notify.persistent_notification
         data:
           title: "\U0001F4BE Backup Cleanup Summary"
-          message: "{% set info = report_json %}\n### Generational Cleanup Status\n{{
-            info.list }} \n--- \n**Total Reclaimed:** {{ info.total_gb }} GB\n**Total
-            Files Removed:** {{ info.count }}\n"
+          message: '### Generational Cleanup Status
+
+
+            {{ summary_lines }}
+
+
+            ---
+
+
+            **Total Reclaimed:** {{ total_gb }} GB
+
+            **Total Files Removed:** {{ total_files }}
+
+            **NAS Free Space:** {{ free_gb }} of {{ total_share_gb }} GB
+
+            '
       - action: notify.duncan
         data:
           title: NAS Maintenance Complete
-          message: "{% set info = report_json %}\nBackup cleanup report for today:\n
-            \ {{ info.list | replace('**', '') }}\nTotal space freed: {{ info.total_gb
-            }} GB.\n"
+          message: 'Backup cleanup report for today:
+
+            {{ summary_lines }}
+
+            Total space freed: {{ total_gb }} GB.
+
+            NAS free space: {{ free_gb }} of {{ total_share_gb }} GB.
+
+            '
           data:
             tag: nas_maintenance_complete
+  mode: single
+  variables:
+    low_space_gb: 30
 - id: '1769546818976'
   alias: NAS Connectivity Monitor
   description: "\U0001F4BE **NAS Connectivity Monitor**\n\n### \U0001F4CB Intelligent
