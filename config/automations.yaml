@@ -11623,12 +11623,25 @@
     from: 'on'
     to: 'off'
     id: clear_tibber_battery
+  - trigger: state
+    entity_id: binary_sensor.mariadb_data_problem
+    to: 'on'
+    for:
+      minutes: 2
+    id: error_mariadb
+  - trigger: state
+    entity_id: binary_sensor.mariadb_data_problem
+    to: 'off'
+    for:
+      minutes: 1
+    id: clear_mariadb
   actions:
   - variables:
       is_error: '{{ trigger.id.startswith(''error'') }}'
       tag_id: '{% if ''smart_meter'' in trigger.id %}smart_meter_problem {% elif ''smart_drive''
-        in trigger.id%}hdd_alert_{{ trigger.entity_id }} {% elif ''tibber_battery''
-        in trigger.id %}tibber_battery_problem {% endif %}'
+        in trigger.id%}hdd_alert_{{ trigger.entity_id }} {% elif ''mariadb'' in trigger.id
+        %}mariadb_data_problem{% elif ''tibber_battery'' in trigger.id %}tibber_battery_problem
+        {% endif %}'
   - choose:
     - conditions:
       - condition: template
@@ -11664,6 +11677,26 @@
               notify_title: "\U0001FAAB Tibber Pulse Battery Warning"
               notify_message: 'Tibber Pulse needs attention. Reason: {{ trigger.to_state.attributes.reason
                 | default(''Battery replacement or voltage sag detected'') }}'
+        - conditions:
+          - condition: template
+            value_template: '{{ ''mariadb'' in trigger.id }}'
+          sequence:
+          - variables:
+              notify_title: "\U0001F5C4️ MariaDB Monitoring Problem"
+              notify_message: "{% set names = {\n  'update_stale': 'no refresh for
+                over 20 min',\n  'uptime_frozen': 'uptime not advancing',\n  'query_failed':
+                'query returned nothing',\n  'sensor_unavailable': 'sensor.mariadb_info
+                unavailable',\n  'connections_high': 'connections above 90 % of max',\n
+                \ 'partial_data': 'size or rows sensor unavailable'} %}\n{% set b
+                = 'binary_sensor.mariadb_data_problem' %} {% set p = state_attr(b,
+                'problems') or [] %} {% set last = states.sensor.mariadb_info.last_reported.timestamp()
+                | int\n   if states.sensor.mariadb_info else 0 %}\n{% set chk = state_attr(b,
+                'uptime_checked') | int(0) %} {{ p | map('extract', names) | join(',
+                ') }}. {% if last > 0 %}Last refresh: {{ last | timestamp_custom('%d.%m.
+                %H:%M') }}.{% endif %} {% if 'uptime_frozen' in p and chk > 0 %}Uptime
+                unchanged since at least {{ chk | timestamp_custom('%d.%m. %H:%M')
+                }}.{% endif %} Row counts, and the purge status that depends on them,
+                may be wrong."
       - action: notify.duncan
         data:
           title: '{{ notify_title }}'

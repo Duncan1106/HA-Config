@@ -96,3 +96,51 @@ template:
         unit_of_measurement: "rows"
         availability: "{{ row | length > 0 }}"
         state: "{{ row.total_rows | int(0) }}"
+
+
+  - triggers:
+      - trigger: time_pattern
+        minutes: "/5"
+      - trigger: homeassistant
+        event: start
+      - trigger: event
+        event_type: event_template_reloaded
+    variables:
+      info_state: "{{ states('sensor.mariadb_info') }}"
+      uptime: "{{ state_attr('sensor.mariadb_info', 'uptime_seconds') | int(0) }}"
+      now_ts: "{{ now().timestamp() | int }}"
+      prev_seen: >-
+        {{ this.attributes.get('uptime_seen', 0) | int(0)
+           if this is defined and this else 0 }}
+      prev_checked: >-
+        {{ this.attributes.get('uptime_checked', 0) | int(0)
+           if this is defined and this else 0 }}
+      changed: "{{ uptime != prev_seen }}"
+      age: "{{ now_ts - prev_checked }}"
+      checkpoint: "{{ changed and (prev_checked == 0 or age >= 1200) }}"
+      reported: >-
+        {{ states.sensor.mariadb_info.last_reported.timestamp() | int
+           if states.sensor.mariadb_info else 0 }}
+      stale: "{{ now_ts - reported > 1200 }}"
+      problems: >-
+        {% set c = state_attr('sensor.mariadb_info', 'connections') | int(0) %}
+        {% set m = state_attr('sensor.mariadb_info', 'max_connections') | int(0) %}
+        {% set bad = ['unknown', 'unavailable'] %}
+        {{ [
+          'update_stale' if stale else '',
+          'uptime_frozen' if (not stale and uptime > 0 and not changed and age >= 1200) else '',
+          'query_failed' if info_state == 'stopped' else '',
+          'sensor_unavailable' if info_state in bad else '',
+          'connections_high' if (m > 0 and c / m > 0.9) else '',
+          'partial_data' if (states('sensor.maria_db_size') in bad
+                             or states('sensor.maria_db_rows') in bad) else ''
+        ] | select | list }}
+    binary_sensor:
+      - name: "MariaDB Data Problem"
+        unique_id: mariadb_data_problem
+        device_class: problem
+        state: "{{ problems | count > 0 }}"
+        attributes:
+          problems: "{{ problems }}"
+          uptime_seen: "{{ uptime if checkpoint else prev_seen }}"
+          uptime_checked: "{{ now_ts if checkpoint else prev_checked }}"
