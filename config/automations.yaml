@@ -3325,58 +3325,59 @@
 - id: '1738676581969'
   alias: Connectivity Ping Update
   description: "# \U0001F310 **Connectivity Ping Update**\n\n### \U0001F4CB Adaptive
-    Connectivity Update Orchestrator\n\nThis automation implements a **deterministic,
-    state-aware orchestration layer**\nfor ping-based connectivity binary sensors
-    by explicitly invoking\n`homeassistant.update_entity` using a **parallel, staged
-    execution model**.\n\nBy centralizing scheduling and execution, it **bypasses
-    integration-level\npolling behavior** and enforces predictable, explainable evaluation
-    timing for\nboth **internet reachability** and **local network health**, while
-    actively\npreventing ICMP bursts and uncontrolled traffic amplification.\n\n---\n\n###
-    \U0001F9ED Connectivity Model\n\nConnectivity is evaluated along **two orthogonal
-    and intentionally separated dimensions**:\n\n1. **External (Internet) Reachability**\n
-    \  - Multiple independent public endpoints across different DNS providers\n   -
-    Split into **primary** and **secondary** execution groups\n   - Detects ISP, routing,
-    peering, or provider-specific failures\n2. **Internal (Local) Reachability**\n
-    \  - A single authoritative LAN endpoint (router)\n   - Used to distinguish **LAN
-    availability** from **upstream internet availability**\n\nThis separation prevents
-    false conclusions such as “The internet is down” when the actual failure domain
-    is the local network or router.\n\n---\n\n### \U0001F501 Redundancy & Execution
-    Strategy\n\nRedundancy is achieved through **endpoint diversity combined with
-    controlled execution**, not blind packet repetition:\n\n- Multiple independent
-    providers and infrastructure domains\n- Each sensor configured with **`count:
-    2`**\n- Explicit service-driven updates (`homeassistant.update_entity`)\n- Execution
-    structured as:\n  - **Parallel evaluation paths** (local vs external)\n  - **Staged
-    sequencing within external targets**\n- Inter-entity delays **dynamically derived
-    from both the active interval and the total number of execution steps**\n\nThis
-    results in **adaptive ICMP density control**: adding or removing targets automatically
-    reshapes timing while keeping overall traffic bounded and ensuring automation
-    runtime stays within the 15s trigger window.\n\n---\n\n### ⏱ Trigger Overview\n\n|
-    Trigger Type | Interval | Operational Role |\n| :--- | :--- | :--- |\n| **Time
-    Pattern** | Every **15 seconds** | Global scheduler |\n\nThe trigger fires at
-    a fixed cadence, but **actual execution is strictly gated** by operational state
-    and time-alignment logic.\n\n---\n\n### \U0001F9E0 Operational Logic\n\n#### Daily
-    / Active Mode\n- **Behavior**: All connectivity sensors evaluated every 15s.\n-
-    **Execution**: Local (LAN) checks run in parallel with staged external checks.\n\n####
-    Vacation / Power-Save Mode\n- **Behavior**: Updates occur only on **30-second
-    boundaries** (`:00`, `:30`).\n- **Logic**: `((now().minute * 60 + now().second)
-    % 30) == 0`\n\n---\n\n### \U0001F4CA Update Frequency & Traffic Profile (Updated
-    for Count: 2)\n\n**Assumptions**:\n- 7 total ping sensors\n- **`count: 2` per
-    sensor**\n- ~168 bytes per request/reply pair → ~336 bytes per update\n\n####
-    \U0001F30D External Traffic (Internet)\n| Mode | Interval | Update Calls / Day
-    | ICMP Packets / Day | Traffic / Day | Traffic / Month |\n| :--- | :--- | :---
-    | :--- | :--- | :--- |\n| **Daily** | 15 s | 34,560 | 138,240 | ~11.1 MB | ~333
-    MB |\n| **Vacation** | 30 s | 17,280 | 69,120 | ~5.5 MB | ~165 MB |\n\n#### \U0001F3E0
-    Internal Traffic (LAN)\n| Mode | Interval | Update Calls / Day | ICMP Packets
-    / Day | Traffic / Day | Traffic / Month |\n| :--- | :--- | :--- | :--- | :---
-    | :--- |\n| **Daily** | 15 s | 5,760 | 23,040 | ~1.9 MB | ~58 MB |\n| **Vacation**
-    | 30 s | 2,880 | 11,520 | ~0.9 MB | ~29 MB |\n\n---\n\n### ⚙ Technical Characteristics\n-
-    **Automation Mode**: `parallel` (Max 3)\n- **Execution Model**: Parallel paths
-    + staged external updates\n- **Timing Guarantees**: Centralized scheduling prevents
-    sensor \"drift.\"\n\n---\n\n### \U0001F4DD Design Rationale\n- **Why `count: 2`**:
-    Optimizes the balance between packet loss resilience and automation runtime, ensuring
-    the sequence completes before the next 15s trigger.\n- **Why parallel + staged**:
-    Separates failure domains while avoiding synchronized ICMP bursts.\n- **Why separate
-    local vs external**: Prevents conflation of LAN/Router failures with ISP outages."
+    Connectivity Update Orchestrator\n\nThis automation is the **single scheduler**
+    for all ping-based connectivity\nbinary sensors. Automatic polling is **disabled**
+    on all 8 ping sensors, so\nevery check is triggered explicitly via `homeassistant.update_entity`.
+    This\ngives predictable timing and bounded ICMP traffic.\n\n---\n\n### \U0001F9ED
+    Connectivity Model\n\nConnectivity is evaluated along **two separate dimensions**:\n\n1.
+    **External (Internet) Reachability** (6 sensors)\n   - Public endpoints from three
+    DNS providers (Cloudflare, Google, Quad9)\n   - Split into a **primary** and a
+    **secondary** group, 3 sensors each\n   - Detects ISP, routing, peering, or provider-specific
+    failures\n2. **Internal (Local) Reachability** (2 sensors)\n   - Two LAN endpoints
+    (`192.168.2.1`, `192.168.10.1`)\n   - Distinguishes **LAN/router failures** from
+    **upstream internet failures**\n\n---\n\n### \U0001F501 Execution Strategy\n\n-
+    Each sensor is configured with **`count: 2`**.\n- Local pings run **in parallel**
+    with the staged external pings.\n- External pings are placed on a **fixed slot
+    grid** instead of using\n  fixed delays. Each ping waits until `t0 + slot × tempo`,
+    so ping duration\n  does not shift the spacing.\n- `slots = 6 pings + 2 padding
+    slots`\n- `tempo = interval / slots`\n- The 2 padding slots are intentional:\n
+    \ - one empty slot between primary and secondary group\n  - one empty slot at
+    the end, so the last ping of a run never sits\n    directly before the first ping
+    of the next run\n\n| Slot | Daily (15 s) | Vacation (30 s) | Content |\n| :---
+    | :--- | :--- | :--- |\n| 0-2 | 0 / 1.9 / 3.75 s | 0 / 3.75 / 7.5 s | primary
+    |\n| 3 | 5.6 s | 11.25 s | empty (group gap) |\n| 4-6 | 7.5 / 9.4 / 11.25 s |
+    15 / 18.75 / 22.5 s | secondary |\n| 7 | 13.1 s | 26.25 s | empty (trailing gap)
+    |\n\n---\n\n### ⏱ Trigger Overview\n\n| Trigger Type | Interval | Operational
+    Role |\n| :--- | :--- | :--- |\n| **Time Pattern** | Every **15 seconds** | Global
+    scheduler |\n\nThe trigger fires every 15 s, but execution is gated by\n`input_select.smart_home_status`.\n\n---\n\n###
+    \U0001F9E0 Operational Logic\n\n#### Daily\n- All sensors are evaluated every
+    15 s.\n\n#### Vacation / Power Save\n- Updates only on **30-second boundaries**
+    (`:00`, `:30`).\n- Logic: `((now().minute * 60 + now().second) % 30) == 0`\n\n---\n\n###
+    \U0001F4CA Update Frequency & Traffic Profile\n\n**Assumptions**:\n- 8 ping sensors:
+    6 external, 2 local\n- **`count: 2` per sensor**, so 4 packets per update (2 requests
+    + 2 replies)\n- **98 bytes per packet on the wire**: 84 B IP (20 B IP header +
+    64 B ICMP\n  with default 56 B payload) + 14 B Ethernet header\n- **392 bytes
+    per update** (preamble, FCS and inter-frame gap not counted)\n- 1 MB = 1024² bytes,
+    month = 30 days\n\n#### \U0001F30D External Traffic (6 sensors)\n\n| Mode | Interval
+    | Update Calls / Day | ICMP Packets / Day | Traffic / Day | Traffic / Month |\n|
+    :--- | :--- | :--- | :--- | :--- | :--- |\n| **Daily** | 15 s | 34,560 | 138,240
+    | ~12.9 MB | ~388 MB |\n| **Vacation** | 30 s | 17,280 | 69,120 | ~6.5 MB | ~194
+    MB |\n\n#### \U0001F3E0 Internal Traffic (2 sensors)\n\n| Mode | Interval | Update
+    Calls / Day | ICMP Packets / Day | Traffic / Day | Traffic / Month |\n| :--- |
+    :--- | :--- | :--- | :--- | :--- |\n| **Daily** | 15 s | 11,520 | 46,080 | ~4.3
+    MB | ~129 MB |\n| **Vacation** | 30 s | 5,760 | 23,040 | ~2.2 MB | ~65 MB |\n\n####
+    Σ Total (8 sensors)\n\n| Mode | Update Calls / Day | ICMP Packets / Day | Traffic
+    / Day | Traffic / Month |\n| :--- | :--- | :--- | :--- | :--- |\n| **Daily** |
+    46,080 | 184,320 | ~17.2 MB | ~517 MB |\n| **Vacation** | 23,040 | 92,160 | ~8.6
+    MB | ~258 MB |\n\n---\n\n### ⚙ Technical Characteristics\n\n- **Mode**: `parallel`,
+    max 3, `max_exceeded: silent`\n- **Polling**: disabled on all 8 ping entries\n-
+    **Timing**: slot grid anchored to the run start (`t0`), independent of\n  ping
+    duration\n\n---\n\n### \U0001F4DD Design Rationale\n\n- **Why `count: 2`**: balances
+    packet-loss resilience against runtime.\n- **Why a slot grid**: `update_entity`
+    blocks until the ping finishes, so\n  fixed delays would drift and could overrun
+    the 15 s window.\n- **Why 2 padding slots**: keeps pings spaced out across consecutive
+    runs\n  as well, avoiding back-to-back bursts at the run boundary.\n- **Why separate
+    local vs external**: prevents confusing LAN/router\n  failures with ISP outages."
   triggers:
   - trigger: time_pattern
     seconds: /15
@@ -3390,6 +3391,7 @@
   - variables:
       local:
       - binary_sensor.192_168_2_1
+      - binary_sensor.192_168_10_1
       external_primary:
       - binary_sensor.1_1_1_1
       - binary_sensor.8_8_8_8
@@ -3398,35 +3400,35 @@
       - binary_sensor.1_0_0_1
       - binary_sensor.8_8_4_4
       - binary_sensor.149_112_112_112
-      count: '{{ external_primary|length + external_secondary|length +2 }}'
+      count: '{{ external_primary|length + external_secondary|length + 2 }}'
       status: '{{ states(''input_select.smart_home_status'') }}'
       interval: '{{ 30 if status in [''Vacation'', ''Power Save''] else 15 }}'
       tempo: '{{ (interval / count) | round(3) }}'
+      t0: '{{ now().timestamp() }}'
   - parallel:
-    - repeat:
-        for_each: '{{ local }}'
-        sequence:
-        - action: homeassistant.update_entity
-          data:
-            entity_id: '{{ repeat.item }}'
+    - action: homeassistant.update_entity
+      data:
+        entity_id: '{{ local }}'
     - sequence:
       - repeat:
           for_each: '{{ external_primary }}'
           sequence:
+          - delay: '{{ [0, t0 + (repeat.index - 1) * tempo - now().timestamp()] |
+              max }}'
           - action: homeassistant.update_entity
             data:
               entity_id: '{{ repeat.item }}'
-          - delay: '{{ tempo }}'
-      - delay: '{{ tempo }}'
       - repeat:
           for_each: '{{ external_secondary }}'
           sequence:
+          - delay: '{{ [0, t0 + (external_primary|length + repeat.index) * tempo -
+              now().timestamp()] | max }}'
           - action: homeassistant.update_entity
             data:
               entity_id: '{{ repeat.item }}'
-          - delay: '{{ tempo }}'
   mode: parallel
   max: 3
+  max_exceeded: silent
 - id: '1739891374135'
   alias: Briefkasten Notification
   description: Notify when new mail is added to the mailbox and clear the notification
@@ -7762,19 +7764,6 @@
         data:
           value: '{{ state_attr(''binary_sensor.charge_battery_at_night'',''required_charge_amps'')
             | default(30, true) | int }}'
-      - action: script.retry_action_with_backoff
-        metadata: {}
-        data:
-          action_domain: switch
-          action_type: turn_on
-          max_retries: 10
-          base_delay: 5
-          max_delay: 60
-          backoff_type: linear
-          notify_on_failure: true
-          notify_service: notify.duncan
-          target_state: 'on'
-          entity_id: switch.bett_strip_l1
     - conditions:
       - condition: trigger
         id:
@@ -8146,6 +8135,14 @@
     Benachrichtigungen am Abend unterstützen die Kontrolle des Powerbank-Ladestatus.\n-
     Low-Power-Modus sollte korrekt gepflegt werden, um ungewollte Ladung zu vermeiden."
   triggers:
+  - trigger: switch.turned_on
+    target:
+      entity_id:
+      - switch.esp32_s3_zero_deye8k_time_point_1_charge_enable
+    options:
+      behavior: each
+      for: 00:00:00
+    id: generated-PB-L
   - trigger: sun
     event: sunrise
     offset: 0
@@ -8154,6 +8151,13 @@
     event: sunset
     offset: +00:05:00
     id: Sunset
+  - trigger: switch.turned_off
+    target:
+      entity_id: switch.esp32_s3_zero_deye8k_time_point_1_charge_enable
+    options:
+      behavior: each
+      for: 00:00:00
+    id: generated-j0Z2
   - trigger: state
     entity_id:
     - input_boolean.bett_powerbank_low_power
@@ -8175,9 +8179,15 @@
       - condition: trigger
         id:
         - Sunrise
-      - condition: numeric_state
-        entity_id: sensor.solcast_pv_forecast_prognose_heute
-        above: 15
+        - generated-PB-L
+      - condition: or
+        conditions:
+        - condition: numeric_state
+          entity_id: sensor.solcast_pv_forecast_prognose_heute
+          above: 15
+        - condition: time
+          after: 00:00:00
+          before: 05:00:00
       sequence:
       - action: script.retry_action_with_backoff
         metadata: {}
@@ -8195,6 +8205,7 @@
       - condition: trigger
         id:
         - Sunset
+        - generated-j0Z2
       sequence:
       - parallel:
         - alias: Notify only when the plug was on
@@ -8227,7 +8238,7 @@
                 action: '{{ turn_off }}'
               trigger: event
             timeout:
-              hours: 1
+              hours: 4
               minutes: 0
               seconds: 0
               milliseconds: 0
