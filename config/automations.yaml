@@ -7378,12 +7378,16 @@
     data:
       topic: tibber/in
       payload: reset
+  - delay:
+      hours: 0
+      minutes: 0
+      seconds: 30
+      milliseconds: 0
   - alias: Wait for the uptime to drop below 0.1 days (indicating a fresh restart)
     wait_for_trigger:
-    - trigger: numeric_state
-      entity_id: sensor.tibber_node_bridge_status
-      attribute: uptime_days
-      below: 0.1
+    - trigger: state
+      entity_id:
+      - sensor.tibber_bridge_0100100700ff
     timeout:
       hours: 0
       minutes: 2
@@ -7392,13 +7396,8 @@
     continue_on_timeout: true
   - alias: Check if the wait timed out or if the sensor is broken
     if:
-    - condition: or
-      conditions:
-      - condition: template
-        value_template: '{{ not wait.completed }}'
-      - condition: state
-        entity_id: sensor.tibber_node_bridge_status
-        state: unavailable
+    - condition: template
+      value_template: '{{ not wait.completed }}'
     then:
     - action: notify.duncan
       data:
