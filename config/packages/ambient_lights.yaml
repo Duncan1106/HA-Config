@@ -1,0 +1,80 @@
+template:
+  - trigger:
+      - trigger: homeassistant
+        event: start
+      - trigger: event
+        event_type: event_template_reloaded
+      - trigger: state
+        entity_id:
+          - sun.sun
+          - binary_sensor.workday_sensor
+      - trigger: time
+        at: ["04:30:01", "06:00:01", "10:00:01", "22:30:01", "23:00:01"]
+      - trigger: sun
+        event: sunrise
+        offset: "+00:15:01"
+      - trigger: sun
+        event: sunrise
+        offset: "+00:17:00"   # catches next-day drift
+      - trigger: sun
+        event: sunset
+        offset: "-00:29:59"
+      - trigger: sun
+        event: sunset
+        offset: "-00:44:59"
+    binary_sensor:
+      - name: Ambient Lights
+        unique_id: ambient_lights_schedule
+        icon: mdi:led-strip
+        variables:
+          # ---- Settings (minutes after midnight / minutes) ----
+          morning_start_wo: 270    # 04:30
+          morning_start_we: 360    # 06:00
+          morning_end_we: 600      # 10:00
+          sunrise_offset_wo: 15    # workday morning ends sunrise + 15 min
+          sunset_offset_wo: 30     # workday evening starts sunset - 30 min
+          sunset_offset_we: 45     # weekend evening starts sunset - 45 min
+          evening_end_wo: 1350     # 22:30
+          evening_end_we: 1380     # 23:00
+          # weekday(): Mon=0 ... Sun=6 -> [morning profile, evening profile]
+          # Friday (4): workday morning, long evening
+          # Sunday (6): weekend morning, early evening off
+          schedule: >
+            {{ {0: ['WO','WO'],
+                1: ['WO','WO'],
+                2: ['WO','WO'],
+                3: ['WO','WO'],
+                4: ['WO','WE'],
+                5: ['WE','WE'],
+                6: ['WE','WO']} }}
+          # ---- Logic ----
+          # workday sensor is only off on holidays
+          holiday: "{{ is_state('binary_sensor.workday_sensor', 'off') }}"
+          morning_type: "{{ 'WE' if holiday else schedule[now().weekday()][0] }}"
+          evening_type: "{{ 'WE' if holiday else schedule[now().weekday()][1] }}"
+          now_m: "{{ now().hour * 60 + now().minute }}"
+          rise_m: >
+            {% set r = state_attr('sun.sun', 'next_rising') %}
+            {% set d = (r | as_datetime | as_local) if r else none %}
+            {{ d.hour * 60 + d.minute if d else -1 }}
+          set_m: >
+            {% set s = state_attr('sun.sun', 'next_setting') %}
+            {% set d = (s | as_datetime | as_local) if s else none %}
+            {{ d.hour * 60 + d.minute if d else -1 }}
+          morning_start: "{{ morning_start_wo if morning_type == 'WO' else morning_start_we }}"
+          morning_end: "{{ rise_m + sunrise_offset_wo if morning_type == 'WO' else morning_end_we }}"
+          evening_start: "{{ set_m - (sunset_offset_wo if evening_type == 'WO' else sunset_offset_we) }}"
+          evening_end: "{{ evening_end_wo if evening_type == 'WO' else evening_end_we }}"
+          morning_on: "{{ morning_start <= now_m < morning_end }}"
+          evening_on: "{{ evening_start <= now_m < evening_end }}"
+        availability: >
+          {{ states('binary_sensor.workday_sensor') not in ['unknown', 'unavailable']
+             and states('sun.sun') not in ['unknown', 'unavailable']
+             and rise_m >= 0 and set_m >= 0 }}
+        state: "{{ morning_on or evening_on }}"
+        attributes:
+          holiday: "{{ holiday }}"
+          morning_profile: "{{ morning_type }}"
+          evening_profile: "{{ evening_type }}"
+          period: "{{ 'morning' if morning_on else 'evening' if evening_on else 'off' }}"
+          updated_by: "{{ trigger.description | default('manual') }}"

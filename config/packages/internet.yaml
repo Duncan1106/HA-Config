@@ -1,0 +1,59 @@
+template:
+  - triggers:
+      - trigger: time_pattern
+        seconds: "/5"
+      - trigger: homeassistant
+        event: start
+    variables:
+      router: binary_sensor.192_168_2_1
+      uptime_sensor: sensor.cudy_router_betriebszeit
+      providers:
+        cloudflare: [binary_sensor.1_1_1_1, binary_sensor.1_0_0_1]
+        google: [binary_sensor.8_8_8_8, binary_sensor.8_8_4_4]
+        quad9: [binary_sensor.9_9_9_9, binary_sensor.149_112_112_112]
+      targets: "{{ providers.values() | sum(start=[]) }}"
+      valid: "{{ targets | select('has_value') | list }}"
+      up: "{{ valid | select('is_state', 'on') | list }}"
+      uptime: "{{ states(uptime_sensor) | float(none) }}"
+      status: >
+        {% if not has_value(router) %}
+          unknown
+        {% elif is_state(router, 'off') %}
+          router_down
+        {% elif uptime is not none and uptime < 60 %}
+          booting
+        {% elif valid | count == 0 %}
+          unknown
+        {% elif up | count == 0 %}
+          offline
+        {% elif up | count < valid | count %}
+          degraded
+        {% else %}
+          online
+        {% endif %}
+      styles:
+        online:      {icon: mdi:signal-cellular-3,    color: green}
+        degraded:    {icon: mdi:signal-cellular-2,    color: orange}
+        booting:     {icon: mdi:restart,              color: orange}
+        offline:     {icon: mdi:signal-off,           color: red}
+        router_down: {icon: mdi:router-wireless-off,  color: red}
+        unknown:     {icon: mdi:help-network-outline, color: grey}
+      style: "{{ styles.get(status | trim, styles.unknown) }}"
+    sensor:
+      - name: Connectivity Status
+        unique_id: connectivity_status
+        state: "{{ status | trim }}"
+        icon: "{{ style.icon }}"
+        attributes:
+          possible_states: "{{ styles.keys() | list }}"
+          color: "{{ style.color }}"
+          targets_up: "{{ up | count }}"
+          targets_total: "{{ targets | count }}"
+          providers_down: >
+            {% set ns = namespace(down=[]) %}
+            {% for name, ents in providers.items() %}
+              {% if not ents | select('is_state', 'on') | list %}
+                {% set ns.down = ns.down + [name] %}
+              {% endif %}
+            {% endfor %}
+            {{ ns.down }}

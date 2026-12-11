@@ -17,6 +17,46 @@ config:
         vertical: true
       - card:
           cards:
+          - bar_size: large
+            decimal: 1
+            entity: sensor.mesh_69f2_cpu_usage
+            layout: horizontal
+            max_value: 100
+            name: WR3000 CPU
+            show_more_info: true
+            theme: optimal_when_low
+            type: custom:entity-progress-card
+            unit: '%'
+          - bar_size: large
+            decimal: 1
+            entity: sensor.mesh_69f2_ram_usage
+            layout: horizontal
+            max_value: 100
+            name: WR3000 RAM
+            show_more_info: true
+            theme: optimal_when_low
+            type: custom:entity-progress-card
+            unit: '%'
+          - bar_size: large
+            decimal: 1
+            entity: sensor.mesh_24eb_cpu_usage
+            layout: horizontal
+            max_value: 100
+            name: LT700 CPU
+            show_more_info: true
+            theme: optimal_when_low
+            type: custom:entity-progress-card
+            unit: '%'
+          - bar_size: large
+            decimal: 1
+            entity: sensor.mesh_24eb_ram_usage
+            layout: horizontal
+            max_value: 100
+            name: LT700 RAM
+            show_more_info: true
+            theme: optimal_when_low
+            type: custom:entity-progress-card
+            unit: '%'
           - cards:
             - align_header: center
               align_state: center
@@ -242,89 +282,6 @@ config:
               labels: false
               points: false
             type: custom:mini-graph-card
-          - cards:
-            - cards:
-              - content: "{% set e = 'sensor.system_ha_global_health_score' %} {%\
-                  \ set hw = state_attr(e, 'hardware_score') | int(0) %} {% set app\
-                  \ = state_attr(e, 'application_score') | int(0) %} {% set score\
-                  \ = states(e) | int(0) %}\n| Hardware | Application |\n|----------------|-----------------|\n\
-                  | **{{ hw }}**/100 | **{{ app }}**/100 | \n\n**Global Formula:**\
-                  \ ({{ hw }} \xD7 0.4) + ({{ app }} \xD7 0.6) = **{{ score }}**\n"
-                title: Score Breakdown
-                type: markdown
-              - content: "{% set e = 'sensor.system_ha_global_health_score' %} {%\
-                  \ set rec = state_attr(e, 'recommendations') | default('', true)\
-                  \ %}\n{% if states(e) in ['unavailable', 'unknown'] %}\n  \u26A0\
-                  \uFE0F **Error:** Health Advisor sensor is offline.\n{% elif rec\
-                  \ and rec not in ['unknown', 'unavailable'] and '\u2705' not in\
-                  \ rec %}\n  {{ rec }}\n{% else %}\n  \u2705 System healthy. No recommendations.\n\
-                  {% endif %}\n"
-                title: "\U0001F6E1\uFE0F Advisor"
-                type: markdown
-              - card:
-                  content: "{% set e = 'sensor.system_ha_global_health_score' %} {%\
-                    \ set updates = state_attr(e, 'pending_updates') | default([],\
-                    \ true) | list %} {% set db_mb = state_attr(e, 'db_size_mb') |\
-                    \ float(0) %} {% set keep = state_attr(e, 'recorder_keep_days')\
-                    \ %} {% set filter = state_attr(e, 'recorder_filter_active') |\
-                    \ default(false, true) %} {% set psi = state_attr(e, 'psi_available')\
-                    \ | default(false, true) %}\n{% if updates | length > 0 %}  **{{\
-                    \ updates | length }} Update(s) pending:**  {% for u in updates\
-                    \ %} \n  &nbsp;&nbsp; \u2022 {{ u }}\n  \n{% endfor %} [\u2192\
-                    \ Open Updates](/config/updates) {% else %} \u2705 All updates\
-                    \ installed {% endif %}\n---\nDatabase: {% if db_mb > 2500 %}\U0001F534\
-                    {% elif db_mb > 1000 %}\U0001F7E1{% else %}\U0001F7E2{% endif\
-                    \ %} {{ db_mb | round(1) }} MB {% if db_mb == 0.0 %}*(external\
-                    \ DB detected)*{% endif %}\nRecorder: {% if keep not in [none,\
-                    \ 'unknown'] %}  Purge active ({{ keep }} days) {% else %}  No\
-                    \ purge configured \u2014 DB may grow indefinitely {% endif %}\n\
-                    {{ 'Entity filter active' if filter else ' No entity filter' }}\n\
-                    ---\n**Metric Source:** {% if psi %} \U0001F7E2 PSI active\n(CPU\
-                    \ + RAM + I/O + Disk) \u2014 Hardware score uses 4 components\
-                    \  {% else %} \u2699\uFE0F Classic sensors (CPU + RAM + Disk)\
-                    \ \u2014 Hardware score uses 3 components  {% endif %}\n"
-                  title: "\U0001F4E6 Updates & Maintenance"
-                  type: markdown
-                conditions:
-                - above: -1
-                  attribute: zombie_count
-                  condition: numeric_state
-                  entity: sensor.system_ha_global_health_score
-                type: conditional
-              - content: "{% set e = 'sensor.system_ha_global_health_score' %} {%\
-                  \ set z_raw = state_attr(e, 'zombie_entities') | default([], true)\
-                  \ %} {% set z_count = state_attr(e, 'zombie_count') | int(0) %}\n\
-                  {% if z_count == 0 %}\n  \u2705 **No zombie entities detected.**\n\
-                  {% else %}\n  {% if z_raw is string %} {% set z_list = z_raw.split(',')\
-                  \ |\n  map('trim') | list %} {% else %} {% set z_list = z_raw |\
-                  \ list %} {%\n  endif %}\n  {% set expanded = expand(z_list) | list\
-                  \ %}\n  {% set grouped = expanded[:20] | groupby('domain') %}\n\n\
-                  \  **{{ z_count }} Zombie(s)** across **{{ grouped | length }}**\
-                  \ domain(s)\n  {% if z_count > 20 %}*(showing first 20 \u2014 {{\
-                  \ z_count - 20 }} more hidden)*{% endif %}\n\n  [\u2192 Check Entities](/config/entities)\n\
-                  \n  {% for domain in grouped %}\n  <details>\n  <summary><b>{{ domain[0]\
-                  \ | title }}: {{ domain[1] | count }}</b></summary>\n  {% for item\
-                  \ in domain[1] %}\n  &nbsp;&nbsp; \u2022 {{ device_attr(item.entity_id,\
-                  \ 'name') | default('unknown device', true) }} \u2014 {{ item.name\
-                  \ }}: <b>{{ item.state\n  }}</b>\n  {% endfor %}\n  </details>\n\
-                  \  {% endfor %}\n{% endif %}\n"
-                title: "\U0001F9DF Zombie Entities"
-                type: markdown
-              title: Expander Card
-              title-card:
-                entity: sensor.system_ha_global_health_score
-                name: HAGHS
-                needle: true
-                severity:
-                  green: 90
-                  red: 0
-                  yellow: 75
-                type: gauge
-                unit: ' '
-              title-card-button-overlay: true
-              title-card-clickable: true
-              type: custom:expander-card
-            type: vertical-stack
           type: vertical-stack
         conditions:
         - entity: input_boolean.show_ha_uptime
@@ -438,6 +395,87 @@ config:
               fill: false
               graph: line
             type: custom:mini-graph-card
+          - content: '{% set raw = states(''input_text.db_purge_bucket_stats'') %}
+
+              {% if raw | length > 5 and raw.startswith(''{'') %}
+
+              {% set stats = raw | from_json %}
+
+              | Bucket | Recent Drops (k) | Median (k) | Count |
+
+              | :--- | :--- | :--- | :--- |
+
+              {% for bucket, k_list in stats.items() -%}
+
+              {% set median = k_list | median | round(0) if k_list | length > 0 else
+              0 -%}
+
+              | **{{ bucket }}** | {{ k_list | join('', '') if k_list else ''-'' }}
+              | {{ median }} | {{ k_list | length }} |
+
+              {% endfor %}
+
+              {% else %}
+
+              > *Waiting for initialization or data unavailable.*
+
+              {% endif %}
+
+              '
+            title: Purge Bucket Statistics
+            type: markdown
+          - cards:
+            - entities:
+              - entity: sensor.maria_db_size
+                icon: mdi:database
+                name: Database Size
+              - attribute: table_count
+                entity: sensor.mariadb_info
+                icon: mdi:table
+                name: Number of Tables
+                suffix: tables
+                type: attribute
+              - entity: sensor.maria_db_rows
+                icon: mdi:table-row
+                name: Total Rows
+              title: Database Statistics
+              type: entities
+            - entities:
+              - entity: sensor.mariadb_info
+                icon: mdi:database
+                name: Server Status
+              - attribute: version
+                entity: sensor.mariadb_info
+                icon: mdi:database-check
+                name: Version
+                type: attribute
+              - attribute: queries_per_sec
+                entity: sensor.mariadb_info
+                icon: mdi:chart-line
+                name: Performance
+                suffix: q/s
+                type: attribute
+              - attribute: uptime_seconds
+                entity: sensor.mariadb_info
+                icon: mdi:timer-outline
+                name: Uptime
+                suffix: seconds
+                type: attribute
+              - attribute: connections
+                entity: sensor.mariadb_info
+                icon: mdi:connection
+                name: Active Connections
+                suffix: connections
+                type: attribute
+              - attribute: total_queries
+                entity: sensor.mariadb_info
+                icon: mdi:database-search
+                name: Total Queries
+                suffix: queries
+                type: attribute
+              title: MariaDB Status
+              type: entities
+            type: vertical-stack
           type: vertical-stack
         conditions:
         - entity: input_boolean.show_mariadb_graphs
@@ -457,6 +495,26 @@ config:
         vertical: true
       - card:
           cards:
+          - bar_size: large
+            decimal: 1
+            entity: sensor.emqx_cpu_prozent
+            layout: horizontal
+            max_value: 100
+            name: CPU %
+            show_more_info: true
+            theme: optimal_when_low
+            type: custom:entity-progress-card
+            unit: '%'
+          - bar_size: large
+            decimal: 1
+            entity: sensor.emqx_arbeitsspeicher_in_prozent
+            layout: horizontal
+            max_value: 100
+            name: RAM
+            show_more_info: true
+            theme: optimal_when_low
+            type: custom:entity-progress-card
+            unit: '%'
           - cards:
             - entity: sensor.mqtt_stats_bytes_received
               fill_container: true
@@ -508,42 +566,10 @@ config:
           state: 'on'
         type: conditional
       type: vertical-stack
-    - color: blue
-      entity: sensor.tibber_node_battery_voltage
-      features_position: bottom
-      icon: mdi:pulse
-      multiline_secondary: false
-      primary: 'Tibber Pulse Uptime: {{ state_attr(entity,''uptime_human'') }}'
-      secondary: '{{ states(entity, with_unit=True) }}'
-      tap_action:
-        action: more-info
-      type: custom:mushroom-template-card
-      vertical: true
-    - content: "{%- set x = ['unavailable','unknown'] -%}\n{%- set ignore_int = ['Planta']\
-        \ -%}\n\n{# Calculate totals for the top header #}\n{%- set totals = namespace(entities=0,\
-        \ devices=[]) -%}\n{%- for i in states if i.state not in x -%}\n  {%- set\
-        \ c_id = config_entry_id(i.entity_id) -%}\n  {%- set c_title = config_entry_attr(c_id,\
-        \ 'title') if c_id else none -%}\n  \n  {%- if c_title not in ignore_int -%}\n\
-        \    {%- set totals.entities = totals.entities + 1 -%}\n    {%- set d_id =\
-        \ device_id(i.entity_id) -%}\n    {%- if d_id -%}\n      {%- set totals.devices\
-        \ = totals.devices + [d_id] -%}\n    {%- endif -%}\n  {%- endif -%}\n{%- endfor\
-        \ -%}\n\n{%- set total_devices = totals.devices | unique | list | count -%}\n\
-        \n{%- for d in states | groupby('domain') -%}\n  {%- if loop.first -%} \n\
-        \    <details>\n      <summary>\n        <b>Domains: {{loop.length}} ({{ total_devices\
-        \ }} Devices / {{ totals.entities }} Entities)</b>\n      </summary>\n  {%-\
-        \ endif -%}\n   \n   {%- set items = namespace(visible=[]) -%}\n   {%- for\
-        \ i in d[1] if i.state not in x -%}\n     {%- set c_id = config_entry_id(i.entity_id)\
-        \ -%}\n     {%- set c_title = config_entry_attr(c_id, 'title') if c_id else\
-        \ none -%}\n     {%- if c_title not in ignore_int -%}\n       {%- set items.visible\
-        \ = items.visible + [i] -%}\n     {%- endif -%}\n   {%- endfor -%}\n\n   {%-\
-        \ set entity_count = items.visible | count -%}\n\n   {%- if entity_count >\
-        \ 0 -%}\n   <details>\n    <summary>{{ d[0] | title }}: <b>{{ entity_count\
-        \ }}</b></summary>\n    {%- for i in items.visible -%}\n      {{- i.name -}}:\
-        \ <b>{{- i.state -}}</b><br>\n    {%- endfor -%}\n   </details>\n   {%- endif\
-        \ -%}\n{%- endfor -%}\n</details>"
-      type: markdown
-    - entity: todo.to_do_duncan
+    - display_order: none
+      entity: todo.to_do_duncan
       hide_completed: true
+      hide_section_headers: true
       type: todo-list
     - cards:
       - entities:
@@ -554,7 +580,7 @@ config:
             action: perform-action
             perform_action: input_button.press
             target:
-              entity_id: input_button.update_beta_release_notes
+              entity_id: input_button.reanalyze_beta_release_notes
         type: entities
       - content: '## [Beta Release]({{ state_attr("sensor.home_assistant_beta_release_notes",''beta_url'')}}):
           {{states("sensor.home_assistant_beta_release_notes") }}
@@ -571,7 +597,6 @@ config:
       - condition: state
         entity: binary_sensor.home_assistant_beta_release_notes_window
         state: 'on'
-    - type: custom:custom-component-monitor-card
     icon: mdi:home-analytics
     title: Analytics
     type: masonry
@@ -756,7 +781,7 @@ config:
     type: sections
   - badges: []
     cards:
-    - entity: input_select.smart_home_status
+    - entity: select.smart_home_status_control
       fill_container: true
       layout: horizontal
       type: custom:mushroom-select-card
@@ -843,7 +868,6 @@ config:
       - entity: input_boolean.automation_enable_go_echarger
       - entity: input_boolean.automation_enable_midnight
       - entity: input_boolean.automation_enable_sunrise
-      - entity: input_boolean.automation_enable_sunset
       - entity: input_boolean.automation_enable_forecast
       - entity: input_boolean.automation_enable_purge_success_notification
       type: entities
@@ -996,7 +1020,7 @@ config:
       - cards:
         - double_tap_action:
             action: more-info
-          entity: switch.ankermake_1
+          entity: switch.hobbyraum_technik_l3
           fill_container: true
           hold_action:
             action: more-info
@@ -1005,9 +1029,7 @@ config:
             action: more-info
           type: custom:mushroom-entity-card
         - cards:
-          - entity: sensor.ankermake_power
-            type: custom:mushroom-entity-card
-          - entity: sensor.ankermake_energy_today
+          - entity: sensor.hobbyraum_hobbyraum_technik_ankermake_power
             type: custom:mushroom-entity-card
           type: horizontal-stack
         type: vertical-stack
@@ -1091,7 +1113,7 @@ config:
         ui: true
         visibility:
         - condition: state
-          entity: switch.ankermake_1
+          entity: switch.hobbyraum_technik_l3
           state: 'on'
       type: grid
     - cards:
@@ -1359,10 +1381,11 @@ config:
               .irauen33.*|sensor\\.localhost_.*|sensor\\..*uptime|sensor\\..*linkquality|sensor.everything_presence_lite_f1c0d0_*|sensor\\\
               .tasmota_newest_version|sensor\\.openbk7231t_app_newest_version|binary_sensor\\\
               .upcoming_birthdays|sensor\\.voltage_l.*|sensor\\.local_ip.*|switch\\\
-              .schedule.*|.*\\.bodypetscale.*|.*(battery_plus|battery_type|battery_replaced|battery_last_replaced).*)$'\
-              \ -%}\n\n  {%- set ns = namespace(final=[]) -%}\n  {%- for ent_state\
-              \ in states -%}\n    {%- set ent_id = ent_state.entity_id -%}\n    {%-\
-              \ if ent_state.domain not in ignore_domains and not ent_id | regex_search(exclude_pattern)\
+              .schedule.*|.*\\.bodypetscale.*|.*(battery_plus|battery_type|battery_replaced|battery_last_replaced).*|sensor\\\
+              ..*_pulse_status|binary_sensor\\..*_pulse_problem)$' -%}\n\n  {%- set\
+              \ ns = namespace(final=[]) -%}\n  {%- for ent_state in states -%}\n\
+              \    {%- set ent_id = ent_state.entity_id -%}\n    {%- if ent_state.domain\
+              \ not in ignore_domains and not ent_id | regex_search(exclude_pattern)\
               \ -%}\n      {%- if ent_id not in covered_set -%}\n        {%- set ns.final\
               \ = ns.final + [ent_id] -%}\n      {%- endif -%}\n    {%- endif -%}\n\
               \  {%- endfor -%}\n  {{- ns.final -}}\n{%- else -%}\n  {%- set day =\
@@ -1378,6 +1401,19 @@ config:
           show_empty: false
           type: custom:auto-entities
         type: vertical-stack
+      type: grid
+    - cards:
+      - heading: Throttle
+        heading_style: title
+        icon: mdi:database-clock
+        type: heading
+      - grid_options:
+          columns: full
+        hours: 2
+        limit: 15
+        title: ' '
+        type: custom:recorder-throttle-card
+      column_span: 2
       type: grid
     title: DB Purge
     type: sections
@@ -1416,4 +1452,55 @@ config:
         type: markdown
       type: grid
     title: Documentation Help
+    type: sections
+  - cards:
+    - content: "{%- set x = ['unavailable','unknown'] -%}\n{%- set ignore_int = ['Planta']\
+        \ -%}\n\n{# Calculate totals for the top header #}\n{%- set totals = namespace(entities=0,\
+        \ devices=[]) -%}\n{%- for i in states if i.state not in x -%}\n  {%- set\
+        \ c_id = config_entry_id(i.entity_id) -%}\n  {%- set c_title = config_entry_attr(c_id,\
+        \ 'title') if c_id else none -%}\n  \n  {%- if c_title not in ignore_int -%}\n\
+        \    {%- set totals.entities = totals.entities + 1 -%}\n    {%- set d_id =\
+        \ device_id(i.entity_id) -%}\n    {%- if d_id -%}\n      {%- set totals.devices\
+        \ = totals.devices + [d_id] -%}\n    {%- endif -%}\n  {%- endif -%}\n{%- endfor\
+        \ -%}\n\n{%- set total_devices = totals.devices | unique | list | count -%}\n\
+        \n{%- for d in states | groupby('domain') -%}\n  {%- if loop.first -%} \n\
+        \    <details>\n      <summary>\n        <b>Domains: {{loop.length}} ({{ total_devices\
+        \ }} Devices / {{ totals.entities }} Entities)</b>\n      </summary>\n  {%-\
+        \ endif -%}\n   \n   {%- set items = namespace(visible=[]) -%}\n   {%- for\
+        \ i in d[1] if i.state not in x -%}\n     {%- set c_id = config_entry_id(i.entity_id)\
+        \ -%}\n     {%- set c_title = config_entry_attr(c_id, 'title') if c_id else\
+        \ none -%}\n     {%- if c_title not in ignore_int -%}\n       {%- set items.visible\
+        \ = items.visible + [i] -%}\n     {%- endif -%}\n   {%- endfor -%}\n\n   {%-\
+        \ set entity_count = items.visible | count -%}\n\n   {%- if entity_count >\
+        \ 0 -%}\n   <details>\n    <summary>{{ d[0] | title }}: <b>{{ entity_count\
+        \ }}</b></summary>\n    {%- for i in items.visible -%}\n      {{- i.name -}}:\
+        \ <b>{{- i.state -}}</b><br>\n    {%- endfor -%}\n   </details>\n   {%- endif\
+        \ -%}\n{%- endfor -%}\n</details>"
+      type: markdown
+    max_columns: 4
+    path: test
+    sections:
+    - cards:
+      - content: "{%- set x = ['unavailable', 'unknown'] -%}\n{%- set ignore_int =\
+          \ ['Planta'] -%}\n\n{# Single-pass filtering & counting #}\n{%- set ns =\
+          \ namespace(entities=[], devices=[]) -%}\n{%- for i in states if i.state\
+          \ not in x -%}\n  {%- set c_id = config_entry_id(i.entity_id) -%}\n  {%-\
+          \ set c_title = config_entry_attr(c_id, 'title') if c_id else none -%}\n\
+          \  {%- if c_title not in ignore_int -%}\n    {%- set ns.entities = ns.entities\
+          \ + [i] -%}\n    {%- set d_id = device_id(i.entity_id) -%}\n    {%- if d_id\
+          \ -%}\n      {%- set ns.devices = ns.devices + [d_id] -%}\n    {%- endif\
+          \ -%}\n  {%- endif -%}\n{%- endfor -%}\n\n{%- set total_entities = ns.entities\
+          \ | count -%}\n{%- set total_devices = ns.devices | unique | list | count\
+          \ -%}\n{%- set domains = ns.entities | groupby('domain') -%}\n\n<details>\n\
+          <summary>\n  <b>Domains: {{ domains | count }} ({{ total_devices }} Devices\
+          \ / {{ total_entities }} Entities)</b>\n</summary>\n\n{%- for d in domains\
+          \ -%}\n  {%- set domain_name = d[0] -%}\n  {%- set items = d[1] -%}\n  <details>\n\
+          \    <summary>{{ domain_name | title }}: <b>{{ items | count }}</b></summary>\n\
+          \    {%- for i in items -%}\n      {{ i.name }}: <b>{{ i.state }}</b><br>\n\
+          \    {%- endfor -%}\n  </details>\n{%- endfor -%}\n</details>"
+        type: markdown
+      - type: custom:ha-trace-viewer
+      type: grid
+    subview: true
+    title: Test
     type: sections
