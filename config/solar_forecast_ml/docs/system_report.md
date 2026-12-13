@@ -1,5 +1,5 @@
 # Solar Forecast ML - System Report
-> Generated: 2026-12-12 23:30 | System: 18.54 kWp
+> Generated: 2026-12-13 23:30 | System: 18.54 kWp
 
 ---
 
@@ -19,15 +19,15 @@
 
 **Record Peak:** 16.40 kW (2026-08-24)
 
-**Total Production:** 6898.0 kWh
+**Total Production:** 6901.7 kWh
 
-**Average Accuracy:** 75.2%
+**Average Accuracy:** 75.4%
 
 ### Seasonal Production
 
 | Season | Best Day | Avg Daily | Total |
 |--------|----------|-----------|-------|
-| Winter | 15.09 kWh | 8.24 kWh | 98.9 kWh |
+| Winter | 15.09 kWh | 7.89 kWh | 102.6 kWh |
 | Spring | - | - | - |
 | Summer | 103.12 kWh | 76.71 kWh | 3758.7 kWh |
 | Autumn | 75.48 kWh | 33.78 kWh | 3040.5 kWh |
@@ -50,7 +50,7 @@ Headline east/west k_p90 pools raw samples per (elevation, sector); it uses elev
 
 | Computed on | Hours | Bins | Overlapping elev | Max east/west k_p90 | Diagnosis |
 |-------------|-------|------|------------------|---------------------|-----------|
-| 2026-12-12 | 799 | 32 | 3 | 1.03 | geometry_contrast_recorded |
+| 2026-12-13 | 795 | 31 | 3 | 1.05 | geometry_contrast_recorded |
 
 Headline exclusions:
 - elev 0 excluded from headline (elev < 20; east k_p90=0.956 west k_p90=1.069; k_p90 > 1)
@@ -60,11 +60,11 @@ Headline exclusions:
 |------|--------|-------|-------|-------|-------|----------|
 | 0 | east | 41 | 0.608 | 0.956 | 1.299 | no |
 | 0 | west | 51 | 0.740 | 1.069 | 1.472 | no |
-| 10 | east | 53 | 0.585 | 0.861 | 1.480 | no |
-| 10 | west | 63 | 0.628 | 0.885 | 1.064 | no |
-| 20 | east | 32 | 0.705 | 0.939 | 0.962 | yes |
-| 20 | west | 26 | 0.704 | 0.913 | 1.107 | yes |
-| 30 | east | 6 | 0.711 | 0.960 | 0.960 | no |
+| 10 | east | 52 | 0.594 | 0.861 | 1.480 | no |
+| 10 | west | 62 | 0.628 | 0.885 | 1.064 | no |
+| 20 | east | 31 | 0.714 | 0.939 | 0.962 | yes |
+| 20 | west | 24 | 0.701 | 0.895 | 0.923 | yes |
+| 30 | east | 5 | 0.694 | 0.960 | 0.960 | no |
 
 ### Hourly physics-factor shape
 
@@ -78,21 +78,21 @@ Headline exclusions:
 
 | Physics ref kind | Samples | Ratio clamp hits |
 |------------------|---------|------------------|
-| forecast_physics | 932 | 76 |
+| forecast_physics | 949 | 78 |
 | ghi_scaled_clearsky | 864 | 126 |
 
 | Clamp kind | Hits |
 |------------|------|
 | bucket_global | 178 |
 | bucket_hourly | 316 |
-| ratio | 212 |
+| ratio | 214 |
 
 
 ---
 
 ## Message from the Captain's Log
 
-> *"The sun is the source of all life. Even in the 24th century, we still look to the stars. - Captain Picard"*
+> *"Infinite diversity in infinite combinations... including solar panel orientations. - Spock"*
 
 Live long and prosper!
 
