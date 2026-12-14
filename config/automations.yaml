@@ -9184,9 +9184,14 @@
     trigger: time_pattern
     hours: /4
   conditions:
-  - condition: numeric_state
-    entity_id: sensor.time_machine_folder_size
-    above: sensor.time_machine_backup_folder_size
+  - condition: or
+    conditions:
+    - condition: numeric_state
+      entity_id: sensor.time_machine_folder_size
+      above: sensor.time_machine_backup_folder_size
+    - condition: template
+      value_template: "{% set last = this.attributes.last_triggered %} {{ last is
+        none\n   or (now() - as_datetime(last)) > timedelta(days=7) }}"
   actions:
   - action: shell_command.mirror_timemachine_to_nas
     response_variable: nas_response
