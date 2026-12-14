@@ -6524,9 +6524,7 @@
         pump: switch.desk_paludarium_turm_rechts_l1
         fan: switch.desk_paludarium_turm_rechts_l2
       - name: kallax
-        main:
         light: switch.desk_paludarium_links_l1
-        pump:
         fan: switch.desk_paludarium_links_l3
   - alias: Solar Elevation Check (Daytime vs Nighttime)
     if:
@@ -6541,8 +6539,8 @@
         - alias: Check and Enable Main Power Strip
           if:
           - condition: template
-            value_template: '{{ repeat.item.main is not none and is_state(repeat.item.main,
-              ''off'') }}'
+            value_template: "{{ repeat.item.get('main') is string\n   and is_state(repeat.item.main,
+              'off') }}"
           then:
           - alias: Turn ON Main Power Switch
             action: script.retry_action_with_backoff
@@ -6580,15 +6578,30 @@
         - alias: Process Active Duty Cycle for Pump and Fan
           if:
           - condition: template
-            value_template: '{{ repeat.item.main is none or is_state(repeat.item.main,
-              ''on'') }}'
+            value_template: "{{ repeat.item.get('main') is not string\n   or is_state(repeat.item.main,
+              'on') }}"
           then:
           - choose:
+            - alias: No pump -> run fan directly once its off period elapsed
+              conditions:
+              - condition: template
+                value_template: "{{ repeat.item.get('pump') is not string\n   and
+                  is_state(repeat.item.fan, 'off')\n   and (now() - states[repeat.item.fan].last_changed).total_seconds()
+                  >= pump_off_duration }}"
+              sequence:
+              - action: script.turn_on
+                metadata: {}
+                target:
+                  entity_id: script.run_fan_for_duration
+                data:
+                  variables:
+                    fan_entity: '{{ repeat.item.fan }}'
+                    duration: '{{ fan_duration }}'
             - alias: Pump ON duration elapsed -> Turn OFF & run fan
               conditions:
               - condition: template
-                value_template: "{{ is_state(repeat.item.pump, 'on') and \n   states[repeat.item.pump]
-                  is defined and\n   (now() - states[repeat.item.pump].last_changed).total_seconds()
+                value_template: "{{ repeat.item.get('pump') is string\n   and is_state(repeat.item.pump,
+                  'on')\n   and (now() - states[repeat.item.pump].last_changed).total_seconds()
                   >= pump_on_duration }}"
               sequence:
               - alias: Turn OFF Water Pump
@@ -6607,8 +6620,8 @@
             - alias: Pump OFF duration elapsed -> Turn ON
               conditions:
               - condition: template
-                value_template: "{{ is_state(repeat.item.pump, 'off') and \n   states[repeat.item.pump]
-                  is defined and\n   (now() - states[repeat.item.pump].last_changed).total_seconds()
+                value_template: "{{ repeat.item.get('pump') is string\n   and is_state(repeat.item.pump,
+                  'off')\n   and (now() - states[repeat.item.pump].last_changed).total_seconds()
                   >= pump_off_duration }}"
               sequence:
               - alias: Turn ON Water Pump
@@ -6623,56 +6636,72 @@
         - alias: Disable Active Subsystems
           if:
           - condition: template
-            value_template: '{{ repeat.item.main is none or is_state(repeat.item.main,
-              ''on'') }}'
+            value_template: "{{ repeat.item.get('main') is not string\n   or is_state(repeat.item.main,
+              'on') }}"
           then:
-          - alias: Turn OFF Water Pump
-            action: script.retry_action_with_backoff
-            data:
-              action_domain: switch
-              action_type: turn_off
-              max_retries: 10
-              base_delay: 5
-              max_delay: 60
-              backoff_type: simple
-              notify_on_failure: true
-              notify_service: notify.duncan
-              entity_id: '{{ repeat.item.pump }}'
-              target_state: 'off'
-          - alias: Turn OFF Zone Light
-            action: script.retry_action_with_backoff
-            data:
-              action_domain: switch
-              action_type: turn_off
-              max_retries: 10
-              base_delay: 5
-              max_delay: 60
-              backoff_type: simple
-              notify_on_failure: true
-              notify_service: notify.duncan
-              entity_id: '{{ repeat.item.light }}'
-              target_state: 'off'
-          - alias: Turn OFF Ventilation Fan
-            action: script.retry_action_with_backoff
-            data:
-              action_domain: switch
-              action_type: turn_off
-              max_retries: 10
-              base_delay: 5
-              max_delay: 60
-              backoff_type: simple
-              notify_on_failure: true
-              notify_service: notify.duncan
-              entity_id: '{{ repeat.item.fan }}'
-              target_state: 'off'
-          - alias: Safe Power Cut for Main Strip
+          - alias: Turn OFF Water Pump (if not already off)
             if:
             - condition: template
-              value_template: '{{ repeat.item.main is not none }}'
+              value_template: "{{ repeat.item.get('pump') is string\n   and not is_state(repeat.item.pump,
+                'off') }}"
+            then:
+            - action: script.retry_action_with_backoff
+              data:
+                action_domain: switch
+                action_type: turn_off
+                max_retries: 10
+                base_delay: 5
+                max_delay: 60
+                backoff_type: simple
+                notify_on_failure: true
+                notify_service: notify.duncan
+                entity_id: '{{ repeat.item.pump }}'
+                target_state: 'off'
+          - alias: Turn OFF Zone Light (if not already off)
+            if:
+            - condition: template
+              value_template: '{{ not is_state(repeat.item.light, ''off'') }}'
+            then:
+            - action: script.retry_action_with_backoff
+              data:
+                action_domain: switch
+                action_type: turn_off
+                max_retries: 10
+                base_delay: 5
+                max_delay: 60
+                backoff_type: simple
+                notify_on_failure: true
+                notify_service: notify.duncan
+                entity_id: '{{ repeat.item.light }}'
+                target_state: 'off'
+          - alias: Turn OFF Ventilation Fan (if not already off)
+            if:
+            - condition: template
+              value_template: '{{ not is_state(repeat.item.fan, ''off'') }}'
+            then:
+            - action: script.retry_action_with_backoff
+              data:
+                action_domain: switch
+                action_type: turn_off
+                max_retries: 10
+                base_delay: 5
+                max_delay: 60
+                backoff_type: simple
+                notify_on_failure: true
+                notify_service: notify.duncan
+                entity_id: '{{ repeat.item.fan }}'
+                target_state: 'off'
+          - alias: Safe Power Cut for Main Strip (if not already off)
+            if:
+            - condition: template
+              value_template: "{{ repeat.item.get('main') is string\n   and not is_state(repeat.item.main,
+                'off') }}"
             then:
             - alias: Wait for Sub-Devices to Reach OFF State
-              wait_template: "{{ is_state(repeat.item.light, 'off') and \n   is_state(repeat.item.pump,
-                'off') and \n   is_state(repeat.item.fan, 'off') }}"
+              wait_template: "{% set ns = namespace(ok=true) %}\n{% for e in [repeat.item.get('light'),
+                repeat.item.get('pump'), repeat.item.get('fan')] if e is string %}\n
+                \ {% if not is_state(e, 'off') %}{% set ns.ok = false %}{% endif %}\n{%
+                endfor %}\n{{ ns.ok }}"
               timeout: 00:00:30
               continue_on_timeout: true
             - alias: Turn OFF Main Power Switch
@@ -13023,10 +13052,12 @@
   max: 6
 - id: '1796681302200'
   alias: Reload Warning Integration If Unavailable
-  description: Automatically reloads the warning integration when the Rauenberg warning
-    sensors become unavailable or unknown.
+  description: Reloads the DWD warning integration when the Rauenberg warning sensors
+    become unavailable or unknown. Retries with delays of 1/3/5/7 min, then once more
+    after 1 hour, and sends a notification if that also fails.
   triggers:
   - trigger: state
+    id: first
     entity_id:
     - sensor.stadt_rauenberg_aktuelle_warnstufe
     - sensor.stadt_rauenberg_vorwarnstufe
@@ -13034,13 +13065,67 @@
     - unavailable
     - unknown
     for:
-      hours: 0
       minutes: 1
-      seconds: 0
+  - trigger: state
+    id: hour
+    entity_id:
+    - sensor.stadt_rauenberg_aktuelle_warnstufe
+    - sensor.stadt_rauenberg_vorwarnstufe
+    to:
+    - unavailable
+    - unknown
+    for:
+      hours: 1
   conditions: []
   actions:
-  - action: homeassistant.reload_config_entry
-    metadata: {}
-    data:
-      entry_id: 27d589d12d9eae60bbb5ea051f12e61d
+  - variables:
+      backoff_minutes:
+      - 1
+      - 3
+      - 5
+      - 7
+  - repeat:
+      sequence:
+      - if:
+        - condition: template
+          value_template: '{{ repeat.index > 1 }}'
+        then:
+        - delay:
+            minutes: '{{ backoff_minutes[repeat.index - 2] }}'
+      - action: homeassistant.reload_config_entry
+        target:
+          entity_id: sensor.stadt_rauenberg_aktuelle_warnstufe
+      - wait_template: "{{ states('sensor.stadt_rauenberg_aktuelle_warnstufe') not
+          in ['unavailable', 'unknown']\n   and states('sensor.stadt_rauenberg_vorwarnstufe')
+          not in ['unavailable', 'unknown'] }}"
+        timeout: 00:02:00
+        continue_on_timeout: true
+      until:
+      - condition: template
+        value_template: "{{ (states('sensor.stadt_rauenberg_aktuelle_warnstufe') not
+          in ['unavailable', 'unknown']\n    and states('sensor.stadt_rauenberg_vorwarnstufe')
+          not in ['unavailable', 'unknown'])\n   or repeat.index >= (backoff_minutes
+          | length) + 1 }}"
+  - if:
+    - condition: trigger
+      id: hour
+    - condition: or
+      conditions:
+      - condition: state
+        entity_id: sensor.stadt_rauenberg_aktuelle_warnstufe
+        state:
+        - unavailable
+        - unknown
+      - condition: state
+        entity_id: sensor.stadt_rauenberg_vorwarnstufe
+        state:
+        - unavailable
+        - unknown
+    then:
+    - action: notify.duncan
+      data:
+        title: DWD warnings still unavailable
+        message: The Rauenberg warning sensors have been unavailable for over an hour
+          and repeated integration reloads did not help.
   mode: single
+  max_exceeded: silent

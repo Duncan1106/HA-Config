@@ -737,6 +737,27 @@ retry_action_with_backoff:
           mode: box
           unit_of_measurement: seconds
   sequence:
+  - alias: Validate entity_id
+    if:
+    - condition: template
+      value_template: "{{ not ((entity_id | default('', true) | string)\n   | regex_match('^[a-z_]+[.][a-z0-9_]+$'))
+        }}"
+    then:
+    - action: persistent_notification.create
+      data:
+        notification_id: retry_action_invalid_entity_{{ (entity_id | default('', true)
+          | string | slugify) or 'empty' }}
+        title: "\U0001F6D1 Retry Action with Backoff: invalid entity"
+        message: "**The script was started without a valid entity, so nothing was
+          executed.**\n\n| | |\n|:--|:--|\n| \U0001F3AF **Received** | `{{ entity_id
+          | default('(empty)', true) }}` |\n| ⚙️ **Action** | `{{ action_domain |
+          default('–', true) }}.{{ action_type | default('–', true) }}` |\n| \U0001F550
+          **Time** | {{ now().strftime('%d.%m.%Y, %H:%M:%S') }} |\n| \U0001F517 **Caller
+          context** | `{{ context.parent_id | default('none', true) }}` |\n\n---\n\U0001F4A1
+          **Find the caller:** open the *Logbook* at this time. The entry\n\"Retry
+          Action with Backoff started\" names the automation that\ntriggered it. Check
+          its entity list or template for an empty value."
+    - stop: Invalid entity_id
   - variables:
       effective_target_state: "{% if target_state == \"custom\" %}\n  {{ custom_target_state
         | default('') }}\n{% else %}\n  {{ target_state }}\n{% endif %}\n"
@@ -770,6 +791,26 @@ retry_action_with_backoff:
         != ''none'' and effective_target_state in [''on'', ''off''] }}'
       has_service_data: '{{ service_data is defined and service_data not in [none,
         '''', {}] }}'
+  - alias: Validate target state and action
+    if:
+    - condition: template
+      value_template: "{{ effective_target_state == '' or\n   ((effective_action_domain
+        == '' or effective_action_type == '')\n    and (custom_action | default(none))
+        is none) }}"
+    then:
+    - action: persistent_notification.create
+      data:
+        notification_id: retry_action_invalid_config_{{ entity_id | slugify }}
+        title: '⚠️ Retry Action with Backoff: incomplete configuration'
+        message: "**A *Custom* option was selected, but its value is empty.**\n\n|
+          | |\n|:--|:--|\n| \U0001F3AF **Entity** | `{{ entity_id }}` |\n| \U0001F3C1
+          **Target state** | `{{ effective_target_state | default('', true) or '⛔
+          empty' }}` |\n| ⚙️ **Action** | `{{ effective_action_domain | default('',
+          true) or '⛔ empty' }}.{{ effective_action_type | default('', true) or '⛔
+          empty' }}` |\n| \U0001F550 **Time** | {{ now().strftime('%d.%m.%Y, %H:%M:%S')
+          }} |\n\n---\n\U0001F4A1 Fill in *Custom Target State*, *Custom Action Domain*
+          or\n*Custom Action Type* in the calling automation."
+    - stop: Invalid configuration
   - condition: template
     value_template: '{{ entity_id is defined and states(entity_id) is not none }}'
     alias: Validate entity exists
@@ -794,14 +835,17 @@ retry_action_with_backoff:
   - repeat:
       until:
       - condition: template
-        value_template: "{% set power_ok = true %} {% if effective_power_sensor !=
-          'none' and is_state(entity_id, effective_target_state) %}\n  {% if effective_target_state
-          == 'off' %}\n    {% set power_ok = states(effective_power_sensor) | float(0)
-          < power_threshold_off_val %}\n  {% elif effective_target_state == 'on' %}\n
-          \   {% set power_ok = states(effective_power_sensor) | float(0) >= power_threshold_on_val
-          %}\n  {% endif %}\n{% endif %} {{ (((is_state(entity_id, effective_target_state)
-          and power_ok) or service_data is defined) or repeat.index >= max_retries
-          | int(10)) or states(entity_id) is in ['unavailable','unknown'] }}\n"
+        value_template: "\n            {% set power_ok = true %}\n            {% if
+          effective_power_sensor != 'none'\n                  and has_value(effective_power_sensor)\n
+          \                 and is_state(entity_id, effective_target_state) %}\n              {%
+          set p = states(effective_power_sensor) | float(0) %}\n              {% if
+          effective_target_state == 'off' %}\n                {% set power_ok = p
+          < power_threshold_off_val %}\n              {% elif effective_target_state
+          == 'on' %}\n                {% set power_ok = p >= power_threshold_on_val
+          %}\n              {% endif %}\n            {% endif %}\n            {{ (is_state(entity_id,
+          effective_target_state) and power_ok)\n               or has_service_data\n
+          \              or repeat.index >= max_retries | int(10)\n               or
+          states(entity_id) in ['unavailable','unknown'] }}"
       sequence:
       - choose:
         - conditions:
