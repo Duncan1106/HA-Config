@@ -1588,7 +1588,13 @@
     - binary_sensor.kuche_wasser_sensor_zigbee_occupancy
     to: 'on'
     trigger: state
-  conditions: []
+  conditions:
+  - condition: spook.cooldown
+    options:
+      duration:
+        hours: 0
+        minutes: 1
+        seconds: 0
   actions:
   - data:
       title: ' !! Wasserleck !!'
@@ -1598,11 +1604,6 @@
       title: ' !! Wasserleck !!'
       message: '{{trigger.to_state.name}} {{text_var}}'
     action: notify.persistent_notification
-  - delay:
-      hours: 0
-      minutes: 1
-      seconds: 0
-      milliseconds: 0
   variables:
     text_var: ' hat Feuchtigkeit erkannt!'
   mode: single
@@ -1840,8 +1841,6 @@
     metadata: {}
     data:
       entity_id:
-      - vacuum.d9_max_gen_2
-      - vacuum.l10s_ultra_gen_3
       - todo.planta_today_s_tasks
   - action: homeassistant.reload_config_entry
     metadata: {}
@@ -1870,10 +1869,10 @@
       - vacuum.d9_max_gen_2
       - vacuum.dreamebot_d10_plus
     enabled: false
-  - action: hassio.addon_restart
+  - action: hassio.app_restart
     metadata: {}
     data:
-      addon: bf995ce7_saic_python_mqtt_gateway-pre
+      app: bf995ce7_saic_python_mqtt_gateway-pre
   mode: single
 - id: '1726817233810'
   alias: Restart at 3:15 every second Night
@@ -2857,6 +2856,12 @@
     condition: template
     value_template: "    {% set boot = as_timestamp(states('sensor.uptime')) %}\n
       \   {{ boot is number and (as_timestamp(now()) - boot) >= 120 }}"
+  - condition: spook.cooldown
+    options:
+      duration:
+        hours: 0
+        minutes: 1
+        seconds: 0
   actions:
   - choose:
     - conditions:
@@ -3440,7 +3445,13 @@
     to:
     - 'on'
     id: Oben
-  conditions: []
+  conditions:
+  - condition: spook.cooldown
+    options:
+      duration:
+        hours: 1
+        minutes: 0
+        seconds: 0
   actions:
   - action: notify.duncan
     metadata: {}
@@ -4062,6 +4073,12 @@
     condition: template
     value_template: "    {% set boot = as_timestamp(states('sensor.uptime')) %}\n
       \   {{ boot is number and (as_timestamp(now()) - boot) >= 120 }}"
+  - condition: spook.cooldown
+    options:
+      duration:
+        hours: 0
+        minutes: 1
+        seconds: 0
   actions:
   - choose:
     - conditions:
@@ -4898,9 +4915,14 @@
   - condition: numeric_state
     entity_id: sensor.inverter_battery_corrected_capacity
     above: number.inverter_battery_capacity
-  - condition: numeric_state
-    entity_id: sensor.felicity_ess_soc_avg
-    above: 98.9
+  - condition: or
+    conditions:
+    - condition: numeric_state
+      entity_id: sensor.inverter_battery
+      above: 99
+    - condition: numeric_state
+      entity_id: sensor.felicity_ess_soc_avg
+      above: 98.9
   actions:
   - action: number.set_value
     metadata: {}
@@ -6390,9 +6412,6 @@
   - condition: template
     value_template: '{{ (trigger.from_state.state | float(0)) - (trigger.to_state.state
       | float(400)) > 2 }}'
-  - condition: template
-    value_template: '{{ now() - (state_attr(this.entity_id, ''last_triggered'') |
-      default( as_datetime(''0''), true)) > timedelta(minutes=45) }}'
   - condition: time
     after: 08:00:00
     before: '22:00:00'
@@ -6402,6 +6421,12 @@
     - wed
     - thu
     - fri
+  - condition: spook.cooldown
+    options:
+      duration:
+        hours: 0
+        minutes: 45
+        seconds: 0
   actions:
   - action: notify.mobile_app_fp4
     data:
@@ -6745,7 +6770,13 @@
     hours: /2
     id: 2h
     minutes: '10'
-  conditions: []
+  conditions:
+  - condition: spook.cooldown
+    options:
+      duration:
+        hours: 2
+        minutes: 0
+        seconds: 0
   actions:
   - action: hassio.addon_start
     metadata: {}
@@ -6922,9 +6953,12 @@
       }}
 
       '
-  - condition: template
-    value_template: "{{ now() - (state_attr(this.entity_id, 'last_triggered')\n            |
-      default(as_datetime('1970-01-01T00:00:00'), true)) > timedelta(minutes=5) }}\n"
+  - condition: spook.cooldown
+    options:
+      duration:
+        hours: 0
+        minutes: 5
+        seconds: 0
   - condition: or
     conditions:
     - condition: numeric_state
@@ -8017,18 +8051,6 @@
     - sensor.light_brighness
     below: 40
     id: Off_below_40
-  - trigger: numeric_state
-    entity_id:
-    - sensor.light_brighness
-    above: 29
-    id: On_above_29
-    enabled: false
-  - trigger: numeric_state
-    entity_id:
-    - sensor.light_brighness
-    below: 30
-    id: Off_below_30
-    enabled: false
   - trigger: homeassistant
     event: start
     id: start
@@ -8093,57 +8115,6 @@
           target_state: 'off'
       alias: Treppenlicht Schlafzimmer OFF
     alias: Treppenlicht Schlafzimmer
-  - choose:
-    - conditions:
-      - condition: trigger
-        id:
-        - start
-        - On_above_29
-      - condition: numeric_state
-        entity_id: sensor.light_brighness
-        above: 29
-      sequence:
-      - action: script.retry_action_with_backoff
-        continue_on_error: true
-        metadata: {}
-        data:
-          action_domain: switch
-          action_type: turn_on
-          max_retries: 10
-          max_delay: 60
-          backoff_type: linear
-          notify_on_failure: true
-          notify_service: notify.duncan
-          entity_id: switch.treppe_led_lichterkette_zigbee
-          target_state: 'on'
-          base_delay: 5
-      alias: Treppenlicht LED ON
-    - conditions:
-      - condition: trigger
-        id:
-        - start
-        - Off_below_30
-      - condition: numeric_state
-        entity_id: sensor.light_brighness
-        below: 30
-      sequence:
-      - action: script.retry_action_with_backoff
-        continue_on_error: true
-        metadata: {}
-        data:
-          action_domain: switch
-          action_type: turn_off
-          max_retries: 10
-          base_delay: 5
-          max_delay: 60
-          backoff_type: linear
-          notify_on_failure: true
-          notify_service: notify.duncan
-          entity_id: switch.treppe_led_lichterkette_zigbee
-          target_state: 'off'
-      alias: Treppenlicht LED OFF
-    enabled: false
-    alias: Treppenlicht Treppenhaus
   mode: parallel
   max: 5
 - id: '1760998194743'
@@ -11827,17 +11798,12 @@
     to: 'on'
   conditions: []
   actions:
-  - action: notify.duncan
-    data:
-      title: "\U0001F525 Feuer erkannt"
-      message: 'Feuer erkannt bei: {{ state_attr(''binary_sensor.fire_risk_detected'',
-        ''triggered_sensors'') }}'
   - action: notify.familie
     data:
       title: "\U0001F525 Feuer erkannt"
       message: 'Feuer erkannt bei: {{ state_attr(''binary_sensor.fire_risk_detected'',
         ''triggered_sensors'') }}'
-    enabled: false
+    enabled: true
   - action: persistent_notification.create
     data:
       title: "\U0001F525 Feuer erkannt"
