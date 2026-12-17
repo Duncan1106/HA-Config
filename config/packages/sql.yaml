@@ -1,0 +1,146 @@
+sql: # Load SQL integration for sql.query command 
+template:
+  - triggers:
+      - trigger: time_pattern
+        minutes: "/15"
+        id: regular
+      - trigger: homeassistant
+        event: start
+        id: regular
+      - trigger: event
+        event_type: event_template_reloaded
+        id: regular
+      - trigger: time_pattern        # fast polling, gated below
+        minutes: "/1"
+        id: purge_fast
+      - trigger: event               # on-demand refresh
+        event_type: db_rows_refresh
+        id: refresh
+    conditions:
+      - condition: template
+        value_template: >
+          {{ trigger.id != 'purge_fast'
+             or is_state('script.save_counts_and_notify_purge_status_and_self_correction', 'on') }}
+    actions:
+      - action: sql.query
+        response_variable: r
+        continue_on_error: true
+        data:
+          query: >-
+            SELECT
+              'running' as status,
+              @@version as version,
+              ROUND(
+                (SELECT VARIABLE_VALUE FROM information_schema.GLOBAL_STATUS WHERE VARIABLE_NAME = 'Queries') /
+                NULLIF((SELECT VARIABLE_VALUE FROM information_schema.GLOBAL_STATUS WHERE VARIABLE_NAME = 'Uptime'), 0)
+              , 2) as queries_per_sec,
+              (SELECT COALESCE(ROUND(SUM(data_length + index_length) / 1024 / 1024, 2), 0)
+               FROM information_schema.tables
+               WHERE table_schema = 'homeassistant') as db_size_mb,
+              (SELECT COALESCE(CAST(SUM(TABLE_ROWS) AS UNSIGNED), 0)
+               FROM information_schema.tables
+               WHERE table_schema = 'homeassistant') as total_rows,
+              (SELECT COUNT(*)
+               FROM information_schema.tables
+               WHERE table_schema = 'homeassistant') as table_count,
+              (SELECT COALESCE(TABLE_ROWS, 0)
+               FROM information_schema.tables
+               WHERE table_schema = 'homeassistant' AND table_name = 'states') as states_records,
+              CAST((SELECT VARIABLE_VALUE FROM information_schema.GLOBAL_STATUS WHERE VARIABLE_NAME = 'Uptime') AS UNSIGNED) as uptime_seconds,
+              CAST((SELECT VARIABLE_VALUE FROM information_schema.GLOBAL_STATUS WHERE VARIABLE_NAME = 'Threads_connected') AS UNSIGNED) as connections,
+              CAST((SELECT VARIABLE_VALUE FROM information_schema.GLOBAL_STATUS WHERE VARIABLE_NAME = 'Questions') AS UNSIGNED) as total_queries,
+              ROUND(@@innodb_buffer_pool_size/1024/1024/1024, 1) as buffer_pool_gb,
+              @@max_connections as max_connections,
+              ROUND(@@innodb_log_file_size/1024/1024, 0) as log_file_mb,
+              ROUND(@@tmp_table_size/1024/1024, 0) as tmp_table_mb,
+              @@innodb_io_capacity as io_capacity,
+              @@innodb_read_io_threads as read_io_threads,
+              @@innodb_write_io_threads as write_io_threads,
+              @@table_open_cache as table_cache,
+              ROUND(@@sort_buffer_size/1024/1024, 0) as sort_buffer_mb,
+              ROUND(@@read_buffer_size/1024/1024, 0) as read_buffer_mb,
+              ROUND(@@join_buffer_size/1024/1024, 0) as join_buffer_mb;
+      - variables:
+          row: "{{ r.result[0] if r is defined and r.result else {} }}"
+    sensor:
+      - name: "MariaDB Info"
+        unique_id: mariadb_info
+        state: "{{ 'running' if row else 'stopped' }}"
+        attributes:
+          version: "{{ row.version }}"
+          queries_per_sec: "{{ row.queries_per_sec | float(0) }}"
+          table_count: "{{ row.table_count | int(0) }}"
+          uptime_seconds: "{{ row.uptime_seconds | int(0) }}"
+          connections: "{{ row.connections | int(0) }}"
+          total_queries: "{{ row.total_queries | int(0) }}"
+          buffer_pool_gb: "{{ row.buffer_pool_gb | float(0) }}"
+          max_connections: "{{ row.max_connections | int(0) }}"
+          log_file_mb: "{{ row.log_file_mb | float(0) }}"
+          tmp_table_mb: "{{ row.tmp_table_mb | float(0) }}"
+          io_capacity: "{{ row.io_capacity | int(0) }}"
+          read_io_threads: "{{ row.read_io_threads | int(0) }}"
+          write_io_threads: "{{ row.write_io_threads | int(0) }}"
+          table_cache: "{{ row.table_cache | int(0) }}"
+          sort_buffer_mb: "{{ row.sort_buffer_mb | float(0) }}"
+          read_buffer_mb: "{{ row.read_buffer_mb | float(0) }}"
+          join_buffer_mb: "{{ row.join_buffer_mb | float(0) }}"
+
+      - name: "Maria DB Size"
+        unique_id: maria_db_size
+        unit_of_measurement: "MiB"
+        availability: "{{ row | length > 0 }}"
+        state: "{{ row.db_size_mb | float(0) }}"
+
+      - name: "Maria DB Rows"
+        unique_id: maria_db_rows
+        unit_of_measurement: "rows"
+        availability: "{{ row | length > 0 }}"
+        state: "{{ row.total_rows | int(0) }}"
+
+
+  - triggers:
+      - trigger: time_pattern
+        minutes: "/5"
+      - trigger: homeassistant
+        event: start
+      - trigger: event
+        event_type: event_template_reloaded
+    variables:
+      info_state: "{{ states('sensor.mariadb_info') }}"
+      uptime: "{{ state_attr('sensor.mariadb_info', 'uptime_seconds') | int(0) }}"
+      now_ts: "{{ now().timestamp() | int }}"
+      prev_seen: >-
+        {{ this.attributes.get('uptime_seen', 0) | int(0)
+           if this is defined and this else 0 }}
+      prev_checked: >-
+        {{ this.attributes.get('uptime_checked', 0) | int(0)
+           if this is defined and this else 0 }}
+      changed: "{{ uptime != prev_seen }}"
+      age: "{{ now_ts - prev_checked }}"
+      checkpoint: "{{ changed and (prev_checked == 0 or age >= 1200) }}"
+      reported: >-
+        {{ states.sensor.mariadb_info.last_reported.timestamp() | int
+           if states.sensor.mariadb_info else 0 }}
+      stale: "{{ now_ts - reported > 1200 }}"
+      problems: >-
+        {% set c = state_attr('sensor.mariadb_info', 'connections') | int(0) %}
+        {% set m = state_attr('sensor.mariadb_info', 'max_connections') | int(0) %}
+        {% set bad = ['unknown', 'unavailable'] %}
+        {{ [
+          'update_stale' if stale else '',
+          'uptime_frozen' if (not stale and uptime > 0 and not changed and age >= 1200) else '',
+          'query_failed' if info_state == 'stopped' else '',
+          'sensor_unavailable' if info_state in bad else '',
+          'connections_high' if (m > 0 and c / m > 0.9) else '',
+          'partial_data' if (states('sensor.maria_db_size') in bad
+                             or states('sensor.maria_db_rows') in bad) else ''
+        ] | select | list }}
+    binary_sensor:
+      - name: "MariaDB Data Problem"
+        unique_id: mariadb_data_problem
+        device_class: problem
+        state: "{{ problems | count > 0 }}"
+        attributes:
+          problems: "{{ problems }}"
+          uptime_seen: "{{ uptime if checkpoint else prev_seen }}"
+          uptime_checked: "{{ now_ts if checkpoint else prev_checked }}"
