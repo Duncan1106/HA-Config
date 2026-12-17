@@ -401,7 +401,7 @@ class iCloud3EventLogCard extends HTMLElement {
         const btnConfig = document.createElement('A')
         btnConfig.id = "btnConfig"
         btnConfig.classList.add("btnConfig")
-        btnConfig.setAttribute('href', 'http://10.0.2.201:8123/config/integrations/integration/icloud3')
+        btnConfig.setAttribute('href', 'http://203.0.113.186:8123/config/integrations/integration/icloud3')
         btnConfig.setAttribute('target', '_self')
         btnConfig.innerHTML = `<svg width="24" height="24" viewBox="0 0 64 64" stroke="#bd5dd5" stroke-width="0">
         <defs><path id="a" d="M.06 64H64V.04H.06z"></path></defs>
@@ -2711,7 +2711,7 @@ class iCloud3EventLogCard extends HTMLElement {
         const btnConfig        = root.getElementById("btnConfig")
         const evlogBtnUrlsList = hass.states['sensor.icloud3_event_log'].attributes['evlog_url_list']
 
-        // local Url: 'http://10.0.2.200:8123/icloud3-yaml/0'
+        // local Url: 'http://198.51.100.214:8123/icloud3-yaml/0'
         // External url: 'https://ms12345abcd.ui.nabu.case/dashboard-icloud3/0/'
         // Replace icloud3 dashboard name ('dashboard-icloud3/0') with 'config/integrations/integration/icloud3'
         // Replace icloud3 dashboard name ('ic3db-icloud3-2/0') with 'config/integrations/integration/icloud3'

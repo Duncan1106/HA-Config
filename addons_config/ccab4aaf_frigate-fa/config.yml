@@ -1,0 +1,334 @@
+go2rtc:
+  streams:
+    terrasse_tapo:
+      - ffmpeg:rtsp://tpadmin:<censored>@198.51.100.180/stream1#video=copy#audio=copy#audio=aac
+      - tapo://Clyde123@198.51.100.180
+    ding_dong_tapo:
+      - ffmpeg:rtsp://tpadmin:<censored>@192.0.2.185/stream1#video=copy#audio=copy#audio=aac
+      - tapo://Clyde123@192.0.2.185
+    keller_tapo:
+      - ffmpeg:rtsp://tpadmin:<censored>@192.0.2.227/stream1#video=copy#audio=copy#audio=aac
+      - tapo://Clyde123@192.0.2.227
+    autos_tapo:
+      - ffmpeg:rtsp://tpadmin:<censored>@192.0.2.118/stream1#video=copy#audio=copy#audio=aac
+      - tapo://Clyde123@192.0.2.118
+    autos_tapo_detect:
+      - ffmpeg:rtsp://tpadmin:<censored>@192.0.2.118/stream2#video=copy#audio=copy#audio=aac
+      - tapo://Clyde123@192.0.2.118
+    keller_tapo_detect:
+      - ffmpeg:rtsp://tpadmin:<censored>@192.0.2.227/stream2#video=copy#audio=copy#audio=aac
+      - tapo://Clyde123@192.0.2.227
+    ding_dong_tapo_detect:
+      - ffmpeg:rtsp://tpadmin:<censored>@192.0.2.185/stream2#video=copy#audio=copy#audio=aac
+      - tapo://Clyde123@192.0.2.185
+    terrasse_tapo_detect:
+      - ffmpeg:rtsp://tpadmin:<censored>@198.51.100.180/stream2#video=copy#audio=copy#audio=aac
+      - tapo://Clyde123@198.51.100.180
+  webrtc:
+    candidates:
+      - stun:8555
+  api:
+    origin: '*'
+
+detectors:
+  ov:
+    type: openvino
+    device: GPU
+
+model:
+  width: 300
+  height: 300
+  input_tensor: nhwc
+  input_pixel_format: bgr
+  path: /openvino-model/ssdlite_mobilenet_v2.xml
+  labelmap_path: /openvino-model/coco_91cl_bkgr.txt
+
+mqtt:
+  host: a0d7b954-emqx
+  port: 1883
+  user: mqtt
+  password: "<censored>"
+  topic_prefix: frigate
+  client_id: "<censored>"
+  qos: 1
+
+objects:
+  track:
+    - person
+    - cat
+  filters:
+    person:
+      min_score: 0.45      # Rejects initial candidate frames under 60% confidence
+      threshold: 0.65      # Requires 75% average confidence to confirm event
+      min_area: 0.2        # Rejects small ground-level animal detections
+      max_area: 0.95       # Maximum allowed bounding box size for human detection
+    cat:
+      min_score: 0.2       # Keeps lower threshold to catch dark/shadowed cats
+      threshold: 0.5       # Confirms cat event at 60% average confidence
+      min_area: 0.025      # Smallest valid bounding box for a cat at distance
+      max_area: 0.2        # Caps cat size so large objects aren't mislabeled
+
+
+face_recognition:
+  enabled: false
+  model_size: small
+
+record:
+  enabled: true
+  detections:
+    retain:
+      days: 10
+      mode: all
+    pre_capture: 10
+    post_capture: 10
+  continuous:
+    days: 3
+  motion:
+    days: 5
+  preview:
+    quality: medium
+  expire_interval: 300
+
+snapshots:
+  enabled: true
+  bounding_box: true
+  retain:
+    default: 2
+
+birdseye:
+  enabled: true
+  mode: continuous
+  restream: true
+  quality: 20
+
+cameras:
+  autos_tapo:
+    ui:
+      order: 0
+    birdseye:
+      order: 0
+    ffmpeg:
+      inputs:
+        - path: rtsp://127.0.0.1:8554/autos_tapo
+          roles:
+            - record
+        - path: rtsp://127.0.0.1:8554/autos_tapo_detect
+          roles:
+            - detect
+            - audio
+    motion:
+      mask:
+        timestamp_cover:
+          friendly_name: Timestamp Cover
+          enabled: true
+          coordinates: 0.362,0.05,0,0.05,0,0,0.361,0
+      threshold: 30
+      contour_area: 10
+      improve_contrast: true
+    zones:
+      Bewegung:
+        coordinates: 
+          0,1,-0.001,0.057,0.364,0.053,0.364,0,0.799,0,1,0,0.833,0.522,1,0.876,0.919,1
+        loitering_time: 0
+        inertia: 6
+    live:
+      streams:
+        HD: autos_tapo
+        SD: autos_tapo_detect
+    objects:
+      filters:
+        cat:
+          min_area: 0.025
+          max_area: 0.2
+          threshold: 0.5
+          min_score: 0.15
+        person:
+          min_area: 0.2
+          max_area: 0.75
+  keller_tapo:
+    ui:
+      order: 2
+    birdseye:
+      order: 20
+    ffmpeg:
+      inputs:
+        - path: rtsp://127.0.0.1:8554/keller_tapo
+          roles:
+            - record
+        - path: rtsp://127.0.0.1:8554/keller_tapo_detect
+          roles:
+            - detect
+            - audio
+    motion:
+      mask:
+        timestamp_cover:
+          friendly_name: Timestamp Cover
+          enabled: true
+          coordinates: 0.366,0.052,0,0.05,0,0,0.367,0
+      threshold: 25
+      contour_area: 10
+      improve_contrast: true
+    zones:
+      Bewegung:
+        coordinates: 
+          0.171,0.211,0.183,0.257,0.215,0.271,0.248,0.32,0.246,0.361,0.275,0.377,0.281,0.436,0.314,0.415,0.411,0.365,0.501,0.307,0.62,0.224,0.666,0.275,0.704,0.244,0.723,0.094,0.775,0.1,0.804,0.105,0.866,0.123,0.882,0.09,0.898,0,0.995,0.005,0.998,0.256,1,0.514,1,0.748,0.949,0.776,0.915,0.676,0.859,0.638,0.787,0.671,0.752,0.714,0.707,0.765,0.679,0.876,0.662,0.959,0.629,1,0.583,1,0.533,1,0.501,1,0.354,0.765,0.304,0.809,0.169,0.968,0.167,1,0.138,1,0,1,0.001,0.864,-0.001,0.261,0,0.111,0.148,0.102,0.18,0.117,0.202,0.167
+        loitering_time: 0
+        inertia: 3
+    live:
+      streams:
+        HD: keller_tapo
+        SD: keller_tapo_detect
+    objects:
+      filters:
+        cat:
+          min_area: 0.025
+          max_area: 0.2
+        person:
+          min_area: 0.2
+          max_area: 0.75
+  ding_dong_tapo:
+    ui:
+      order: 1
+    birdseye:
+      order: 10
+    ffmpeg:
+      inputs:
+        - path: rtsp://127.0.0.1:8554/ding_dong_tapo
+          roles:
+            - record
+        - path: rtsp://127.0.0.1:8554/ding_dong_tapo_detect
+          roles:
+            - detect
+            - audio
+    motion:
+      mask:
+        timestamp_cover:
+          friendly_name: Timestamp Cover
+          enabled: true
+          coordinates: 0.363,0.056,0,0.05,0,0,0.366,0
+      threshold: 30
+      contour_area: 10
+      improve_contrast: true
+    zones:
+      Bewegung:
+        coordinates: 
+          -0.001,1,0,0.573,0,0.344,0.091,0.05,0.164,0.05,0.154,0.281,0.224,0.424,0.37,0.396,0.476,0.237,0.497,0.011,0.724,0,1,0.007,0.997,0.205,0.869,0.047,0.791,0.047,0.763,0.073,0.728,0.132,0.712,0.174,0.713,0.371,0.77,0.549,0.822,0.629,0.857,0.76,0.891,0.808,0.973,0.791,1,0.862,1,1
+        loitering_time: 0
+        inertia: 4
+        filters:
+          person:
+            min_area: 5000
+            max_area: 100000
+            threshold: 0.75
+    live:
+      streams:
+        HD: ding_dong_tapo
+        SD: ding_dong_tapo_detect
+    objects:
+      filters:
+        cat:
+          min_area: 0.05
+          max_area: 0.25
+          threshold: 0.5
+          min_score: 0.15
+        person:
+          min_area: 0.25
+          max_area: 0.75
+  terrasse_tapo:
+    ui:
+      order: 3
+    birdseye:
+      order: 30
+    ffmpeg:
+      inputs:
+        - path: rtsp://127.0.0.1:8554/terrasse_tapo
+          roles:
+            - record
+        - path: rtsp://127.0.0.1:8554/terrasse_tapo_detect
+          roles:
+            - detect
+            - audio
+    motion:
+      mask:
+        timestamp_cover:
+          friendly_name: Timestamp Cover
+          enabled: true
+          coordinates: 0.36,0.055,0,0.05,0,0,0.361,0
+      threshold: 25
+      contour_area: 15
+      improve_contrast: true
+    zones:
+      Bewegung:
+        coordinates: 
+          0,1,0,0.054,0.363,0.053,0.407,0.113,0.467,0.116,0.476,0.026,0.653,0.157,0.695,0,0.833,0.003,0.948,0.004,0.945,0.034,1,0.098,0.999,0.385,0.999,0.997,0.505,1
+        loitering_time: 0
+        inertia: 3
+    live:
+      streams:
+        HD: terrasse_tapo
+        SD: terrasse_tapo_detect
+
+    objects:
+      filters:
+        cat:
+          min_area: 0.025
+          max_area: 0.2
+          threshold: 0.5
+          min_score: 0.15
+        person:
+          min_area: 0.2
+          max_area: 0.75
+ffmpeg:
+  hwaccel_args: preset-intel-qsv-h264
+  input_args: preset-rtsp-restream-low-latency
+  retry_interval: 30
+  output_args:
+    record: preset-record-generic-audio-aac
+
+semantic_search:
+  enabled: false
+  reindex: false
+  model_size: small
+
+telemetry:
+  stats:
+    intel_gpu_stats: true
+    network_bandwidth: true
+    amd_gpu_stats: false
+  version_check: false
+version: 0.18-0
+
+detect:
+  enabled: true
+  fps: 5
+  min_initialized: 2
+  max_disappeared: 50
+
+motion:
+  enabled: true
+  threshold: 25
+  contour_area: 10
+
+lpr:
+  enabled: false
+
+classification:
+  bird:
+    enabled: false
+  custom: {}
+review:
+  alerts:
+    labels:
+      - person
+  detections:
+    labels:
+      - cat
+live:
+  quality: 20
+timestamp_style:
+  format: '%d/%m/%Y %H:%M:%S'
+tls:
+  enabled: false
+ui:
+  time_format: 24hour
+  timezone: Europe/Berlin
