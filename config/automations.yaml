@@ -2951,36 +2951,13 @@
   max_exceeded: silent
 - id: '1737030430090'
   alias: Calculate PV Savings
-  description: "## \U0001F31E Calculate PV Savings Automation\n\n### \U0001F4CB **Purpose**\n\nThis
-    automation calculates daily photovoltaic (PV) savings and costs by subtracting
-    various energy cost components from a total PV cost. It logs the daily summary
-    to a file and uploads it to OneDrive.\n\n---\n\n### ⏰ **Triggers**\n\n| Trigger
-    | Description | Trigger ID |\n|---------|------------|------------|\n| Time |
-    At `23:59:58` (end of day) | Dayend |\n\n> Note: The main calculations occur at
-    day end, but sunrise and sunset triggers can be used for additional logging or
-    future extensions.\n\n---\n\n### ✅ **Conditions**\n\n- No explicit conditions;
-    all actions run based on triggers.\n\n---\n\n### \U0001F3AF **Actions / Workflow**\n\n1.
-    **Dayend Trigger**  \n   - Stores the current total PV cost in `input_number.before_gesamt_pv_kosten`.
-    \ \n   - Sequentially subtracts the following daily cost sensors from `input_number.gesamte_pv_kosten`:
-    \ \n     - `sensor.inverter_total_battery_discharge_daily_energy_cost`  \n     -
-    `sensor.daily_money_generated_solar`  \n     - `sensor.bkw_outlet_1_total_daily_energy_cost`
-    \ \n     - `sensor.solar_to_home_daily_energy_cost`  \n     - `sensor.battery_charge_from_solar_daily_energy_cost`
-    \ \n   - Logs a daily summary to `notify.file` including timestamp and all cost
-    components.  \n   - Updates `input_number.after_gesamt_pv_kosten` with the final
-    total PV cost after deductions.  \n   - Uploads the CSV file `/media/Gesamt_Kosten.csv`
-    to OneDrive using the configured account.\n\n---\n\n### \U0001F527 **Technical
-    Specs**\n\n- **Mode:** `single`  \n- **Input Numbers Controlled:**  \n  - `input_number.gesamte_pv_kosten`
-    \ \n  - `input_number.before_gesamt_pv_kosten`  \n  - `input_number.after_gesamt_pv_kosten`
-    \ \n- **Sensors Monitored for Calculation:**  \n  - `sensor.inverter_total_battery_discharge_daily_energy_cost`
-    \ \n  - `sensor.daily_money_generated_solar`  \n  - `sensor.bkw_outlet_1_total_daily_energy_cost`
-    \ \n  - `sensor.solar_to_home_daily_energy_cost`  \n  - `sensor.battery_charge_from_solar_daily_energy_cost`
-    \ \n  - `sensor.gesamt_kosten_pv`  \n- **Notification Target:** `notify.file`
-    \ \n- **OneDrive Upload:** Uses `onedrive.upload` service to store CSV summary
-    daily.\n\n---\n\n### ⚡ **Notes / Best Practices**\n\n- Delays between calculations
-    prevent race conditions when updating `input_number` entities.  \n- CSV logging
-    ensures a historical record is kept for analysis and reporting.  \n- Easily extendable
-    by adding new sensors or cost components to subtract.  \n- Offsets for sunrise/sunset
-    can be adjusted for custom reporting schedules.\n"
+  description: 'Täglich um 23:59:58: zieht die Tagesersparnis von input_number.gesamte_pv_kosten
+    ab (Batterie-Entladung, Export, BKW, Solar direkt). Die Batterie-Ladung aus Solar
+    wird nur geloggt, aber nicht abgezogen, damit der Strom nicht doppelt zählt (Laden
+    + Entladen). Schreibt die Tageszeile in /media/Gesamt_Kosten.csv und lädt sie
+    zu OneDrive hoch.
+
+    '
   triggers:
   - trigger: time
     at: '23:59:58'
@@ -2993,104 +2970,53 @@
       id:
       - Dayend
     then:
-    - sequence:
-      - action: input_number.set_value
-        metadata: {}
-        data:
-          value: '{{ (states(''input_number.gesamte_pv_kosten'') | float(0)) }}'
-        target:
-          entity_id: input_number.before_gesamt_pv_kosten
-      - delay:
-          hours: 0
-          minutes: 0
-          seconds: 0.1
-      - action: input_number.set_value
-        metadata: {}
-        data:
-          value: '{{ (states(''input_number.gesamte_pv_kosten'') | float(0)) - (states(''sensor.inverter_total_battery_discharge_daily_energy_cost'')
-            | float(0)) }}'
-        target:
-          entity_id: input_number.gesamte_pv_kosten
-      - delay:
-          hours: 0
-          minutes: 0
-          seconds: 0.1
-      - action: input_number.set_value
-        metadata: {}
-        data:
-          value: '{{ (states(''input_number.gesamte_pv_kosten'') | float(0)) - (states(''sensor.daily_money_generated_solar'')
-            | float(0)) }}'
-        target:
-          entity_id: input_number.gesamte_pv_kosten
-      - delay:
-          hours: 0
-          minutes: 0
-          seconds: 0.1
-      - action: input_number.set_value
-        metadata: {}
-        data:
-          value: '{{ (states(''input_number.gesamte_pv_kosten'') | float(0)) - (states(''sensor.bkw_outlet_1_total_daily_energy_cost'')
-            | float(0)) }}'
-        target:
-          entity_id: input_number.gesamte_pv_kosten
-      - delay:
-          hours: 0
-          minutes: 0
-          seconds: 0.1
-      - action: input_number.set_value
-        metadata: {}
-        data:
-          value: '{{ (states(''input_number.gesamte_pv_kosten'') | float(0)) - (states(''sensor.solar_to_home_daily_energy_cost'')
-            | float(0)) }}'
-        target:
-          entity_id: input_number.gesamte_pv_kosten
-      - delay:
-          hours: 0
-          minutes: 0
-          seconds: 0.1
-      - action: input_number.set_value
-        metadata: {}
-        data:
-          value: '{{ (states(''input_number.gesamte_pv_kosten'') | float(0)) - (states(''sensor.battery_charge_from_solar_daily_energy_cost'')
-            | float(0)) }}'
-        target:
-          entity_id: input_number.gesamte_pv_kosten
-      - delay:
-          hours: 0
-          minutes: 0
-          seconds: 0.1
-      - target:
-          entity_id: notify.file
-        data:
-          message: '{{ as_timestamp(now()) | timestamp_custom(''%d.%m.%Y %H:%M'')
-            }}; {{ states(''sensor.solar_to_home_daily_energy_cost'')|round(4)|string
-            + " EUR"}}; {{states(''sensor.inverter_total_battery_discharge_daily_energy_cost'')|round(4)|string
-            + " EUR"}}; {{ states(''sensor.daily_money_generated_solar'')|round(4)|string
-            + " EUR"}}; {{ states(''sensor.bkw_outlet_1_total_daily_energy_cost'')|round(4)|string
-            + " EUR"}}; {{states(''sensor.battery_charge_from_solar_daily_energy_cost'')|round(4)|string
-            + " EUR"}}; {{ states(''sensor.gesamt_kosten_pv'') + " EUR"}}'
-        action: notify.send_message
-      - delay:
-          hours: 0
-          minutes: 0
-          seconds: 0.1
-      - action: input_number.set_value
-        metadata: {}
-        data:
-          value: '{{ (states(''input_number.gesamte_pv_kosten'') | float(0)) }}'
-        target:
-          entity_id: input_number.after_gesamt_pv_kosten
-      - delay:
-          hours: 0
-          minutes: 0
-          seconds: 2
-          milliseconds: 0
-      - action: onedrive.upload
-        metadata: {}
-        data:
-          config_entry_id: 01JTPDVP94GTDT06DCHRQGX7BC
-          filename: /media/Gesamt_Kosten.csv
-          destination_folder: /Media/
+    - action: input_number.set_value
+      target:
+        entity_id: input_number.before_gesamt_pv_kosten
+      data:
+        value: '{{ states(''input_number.gesamte_pv_kosten'') | float(0) }}'
+    - action: input_number.set_value
+      target:
+        entity_id: input_number.gesamte_pv_kosten
+      data:
+        value: '{{ states(''input_number.gesamte_pv_kosten'') | float(0) - states(''sensor.inverter_total_battery_discharge_daily_energy_cost'')
+          | float(0) - states(''sensor.daily_money_generated_solar'') | float(0) -
+          states(''sensor.bkw_outlet_1_total_daily_energy_cost'') | float(0) - states(''sensor.solar_to_home_daily_energy_cost'')
+          | float(0) }}'
+    - delay:
+        milliseconds: 200
+    - action: input_number.set_value
+      target:
+        entity_id: input_number.pv_durchschnitt_ersparnis
+      data:
+        value: '{% set avg = states(''input_number.pv_durchschnitt_ersparnis'') |
+          float(0) %} {% set before = states(''input_number.before_gesamt_pv_kosten'')
+          | float(0) %} {% set after = states(''input_number.gesamte_pv_kosten'')
+          | float(0) %} {% set today = before - after %} {{ (avg + (today - avg) /
+          365) | round(3) }}'
+    - action: notify.send_message
+      target:
+        entity_id: notify.file
+      data:
+        message: '{{ now().strftime(''%d.%m.%Y %H:%M'') }}; {{ states(''sensor.solar_to_home_daily_energy_cost'')
+          | float(0) | round(4) }} EUR; {{ states(''sensor.inverter_total_battery_discharge_daily_energy_cost'')
+          | float(0) | round(4) }} EUR; {{ states(''sensor.daily_money_generated_solar'')
+          | float(0) | round(4) }} EUR; {{ states(''sensor.bkw_outlet_1_total_daily_energy_cost'')
+          | float(0) | round(4) }} EUR; {{ states(''sensor.battery_charge_from_solar_daily_energy_cost'')
+          | float(0) | round(4) }} EUR; {{ states(''input_number.gesamte_pv_kosten'')
+          | float(0) | round(3) }} EUR'
+    - action: input_number.set_value
+      target:
+        entity_id: input_number.after_gesamt_pv_kosten
+      data:
+        value: '{{ states(''input_number.gesamte_pv_kosten'') | float(0) }}'
+    - delay:
+        seconds: 2
+    - action: onedrive.upload
+      data:
+        config_entry_id: 01JTPDVP94GTDT06DCHRQGX7BC
+        filename: /media/Gesamt_Kosten.csv
+        destination_folder: /Media/
   mode: single
 - id: '1738024300699'
   alias: Notify When UPS Changes State

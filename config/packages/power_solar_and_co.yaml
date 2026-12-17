@@ -55,25 +55,21 @@ template:
         state_class: measurement
         availability: >
           {{ states('sensor.solar_to_home_daily_energy_cost') not in ['unknown','unavailable']
-             and states('sensor.battery_charge_from_solar_daily_energy_cost') not in ['unknown','unavailable']
              and states('sensor.inverter_total_battery_discharge_daily_energy_cost') not in ['unknown','unavailable']
              and states('sensor.daily_money_generated_solar') not in ['unknown','unavailable']
              and states('sensor.bkw_outlet_1_total_daily_energy_cost') not in ['unknown','unavailable']
              and states('input_number.gesamte_pv_kosten') not in ['unknown','unavailable'] }}
         state: |
           {% set solar_home = states('sensor.solar_to_home_daily_energy_cost') | float(0) %}
-          {% set solar_bat = states('sensor.battery_charge_from_solar_daily_energy_cost') | float(0) %}
           {% set bat_home = states('sensor.inverter_total_battery_discharge_daily_energy_cost') | float(0) %}
           {% set solar_grid = states('sensor.daily_money_generated_solar') | float(0) %}
           {% set bkw = states('sensor.bkw_outlet_1_total_daily_energy_cost') | float(0) %}
           {% set gesamt = states('input_number.gesamte_pv_kosten') | float(0) %}
-          {{ (gesamt - solar_home - solar_bat - bat_home - solar_grid - bkw) | round(2) }}
+          {{ (gesamt - solar_home - bat_home - solar_grid - bkw) | round(2) }}
         attributes:
           daily_change: >
             {% set before = states('input_number.after_gesamt_pv_kosten') | float(0) %}
-            {% set after = states('sensor.gesamt_kosten_pv_active_moving') | float(0) %}
-            {{ (before - after) | round(2) }}€
-
+            {{ (before - (this.state | float(0))) | round(2) }}€
   # Home Power, Home Energy, Battery Charge Power from Solar
   - trigger:
       - platform: time_pattern
