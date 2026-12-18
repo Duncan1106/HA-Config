@@ -1,27 +1,33 @@
 # Solar Forecast ML - System Report
-> Generated: 2026-12-18 15:51 | System: 0.0 kWp
+> Generated: 2026-12-18 23:30 | System: 18.63 kWp
 
 ---
 
 ## Panel Geometry (configured)
 
-No active panel-group geometry is available.
+| Group | Capacity | Tilt | Azimuth | Orientation |
+|-------|----------|------|---------|-------------|
+| Gruppe 1 | 7.500 kWp | 32.0 deg | 230.0 deg | South-West |
+| Gruppe 2 | 10.300 kWp | 32.0 deg | 50.0 deg | North-East |
+| Gruppe 3 | 0.830 kWp | 35.0 deg | 230.0 deg | South-West |
+
+**Topology valid from:** 2026-12-18T15:51:50.558222+01:00
 
 ---
 
 ## Performance
 
-**Record Peak:** 0.00 kW (N/A)
+**Record Peak:** 0.47 kW (2026-12-18)
 
-**Total Production:** 0.0 kWh
+**Total Production:** 8.2 kWh
 
-**Average Accuracy:** 0.0%
+**Average Accuracy:** 76.4%
 
 ### Seasonal Production
 
 | Season | Best Day | Avg Daily | Total |
 |--------|----------|-----------|-------|
-| Winter | - | - | - |
+| Winter | 8.17 kWh | 8.17 kWh | 8.2 kWh |
 | Spring | - | - | - |
 | Summer | - | - | - |
 | Autumn | - | - | - |
@@ -33,7 +39,7 @@ No active panel-group geometry is available.
 Diagnosis only. Living correction factors are unchanged.
 This section is the support evidence channel for fleet step-3 gates.
 
-**Learning contract:** not yet written
+**Learning contract:** physics_calibration_raw_forecast_v5 (3 groups)
 
 ### GHI sensor geometry (diagnosis a)
 
@@ -42,7 +48,14 @@ v1 contrast is east azimuth 45-135 vs west 225-315 at the same elevation bin. So
 Diagnosis bin floor: 5 samples. A later behavior/mask path (b) is not implemented and must use 12 samples (`CEILING_MIN_BIN_SAMPLES`), never the diagnosis floor.
 Headline east/west k_p90 pools raw samples per (elevation, sector); it uses elevation bins 20 and above. Lower overlapping pairs stay in the raw bins and the overlapping count. If those pairs are the only overlap, diagnosis is `contrast_below_headline_elevation` and the headline stays n/a.
 
-Not yet available. Needs local GHI actuals and one end-of-day run.
+| Computed on | Hours | Bins | Overlapping elev | Max east/west k_p90 | Diagnosis |
+|-------------|-------|------|------------------|---------------------|-----------|
+| 2026-12-18 | 2 | 2 | 0 | n/a | insufficient_same_elevation_east_west |
+
+| Elev | Sector | Hours | k_avg | k_p90 | k_max | Headline |
+|------|--------|-------|-------|-------|-------|----------|
+| 10 | west | 1 | 0.000 | 0.000 | 0.000 | no |
+| 20 | west | 1 | 0.023 | 0.023 | 0.023 | no |
 
 ### Hourly physics-factor shape
 
@@ -57,7 +70,7 @@ No sample-ledger rows yet.
 
 ## Message from the Captain's Log
 
-> *"Beam me up some photons, Scotty! - Captain Kirk (probably)"*
+> *"Infinite diversity in infinite combinations... including solar panel orientations. - Spock"*
 
 Live long and prosper!
 
