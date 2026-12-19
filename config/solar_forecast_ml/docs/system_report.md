@@ -1,5 +1,5 @@
 # Solar Forecast ML - System Report
-> Generated: 2026-12-18 23:30 | System: 18.63 kWp
+> Generated: 2026-12-19 23:30 | System: 18.63 kWp
 
 ---
 
@@ -17,17 +17,17 @@
 
 ## Performance
 
-**Record Peak:** 0.47 kW (2026-12-18)
+**Record Peak:** 3.03 kW (2026-12-19)
 
-**Total Production:** 8.2 kWh
+**Total Production:** 12.9 kWh
 
-**Average Accuracy:** 76.4%
+**Average Accuracy:** 82.9%
 
 ### Seasonal Production
 
 | Season | Best Day | Avg Daily | Total |
 |--------|----------|-----------|-------|
-| Winter | 8.17 kWh | 8.17 kWh | 8.2 kWh |
+| Winter | 8.17 kWh | 6.45 kWh | 12.9 kWh |
 | Spring | - | - | - |
 | Summer | - | - | - |
 | Autumn | - | - | - |
@@ -50,7 +50,7 @@ Headline east/west k_p90 pools raw samples per (elevation, sector); it uses elev
 
 | Computed on | Hours | Bins | Overlapping elev | Max east/west k_p90 | Diagnosis |
 |-------------|-------|------|------------------|---------------------|-----------|
-| 2026-12-18 | 2 | 2 | 0 | n/a | insufficient_same_elevation_east_west |
+| 2026-12-19 | 9 | 8 | 0 | n/a | insufficient_same_elevation_east_west |
 
 | Elev | Sector | Hours | k_avg | k_p90 | k_max | Headline |
 |------|--------|-------|-------|-------|-------|----------|
@@ -63,14 +63,16 @@ Not yet available. Needs one physics-calibration end-of-day run.
 
 ### Sample ledger
 
-No sample-ledger rows yet.
+| Physics ref kind | Samples | Ratio clamp hits |
+|------------------|---------|------------------|
+| forecast_physics | 22 | 0 |
 
 
 ---
 
 ## Message from the Captain's Log
 
-> *"Infinite diversity in infinite combinations... including solar panel orientations. - Spock"*
+> *"The sun is the source of all life. Even in the 24th century, we still look to the stars. - Captain Picard"*
 
 Live long and prosper!
 

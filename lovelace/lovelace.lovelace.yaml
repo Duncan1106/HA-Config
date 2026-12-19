@@ -612,33 +612,10 @@ config:
           features_position: bottom
           icon: ''
           multiline_secondary: false
-          primary: '{% set now_local = now() | as_local %}
-
-            {% set sunrise = state_attr(''sun.sun'', ''next_rising'') | as_datetime
-            | as_local %}
-
-            {% set sunset  = state_attr(''sun.sun'', ''next_setting'') | as_datetime
-            | as_local %}
-
-
-            {# Adjust to today if needed #}
-
-            {% if sunrise.date() != now_local.date() %}{% set sunrise = sunrise -
-            timedelta(days=1) %}{% endif %}
-
-            {% if sunset.date() != now_local.date() %}{% set sunset = sunset - timedelta(days=1)
-            %}{% endif %}
-
-
-            {% set today_text = "Heute: " ~ ((states(''sensor.solar_forecast_text_today'')
-            | default(''''))) %}
-
-            {% set tomorrow_text = "Morgen: " ~ ((states(''sensor.solar_forecast_text_tomorrow'')
-            | default(''''))) %}
-
-
-            {{ (tomorrow_text if now_local >= sunset else today_text) | replace("
-            - ",", ") }}'
+          primary: '{% set base = ''sensor.solar_forecast_text_'' %} {% set tomorrow
+            = is_state(''sun.sun'', ''below_horizon'') and now().hour >= 12 %} {{
+            ''Morgen'' if tomorrow else ''Heute'' }}: {{ states(base ~ (''tomorrow''
+            if tomorrow else ''today'')) | replace('' - '', '', '') }}'
           secondary: ''
           tap_action:
             action: navigate

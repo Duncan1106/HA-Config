@@ -1,6 +1,6 @@
 # Device Sentinel v0.31.12 Classification
 
-Written 19 December 2026 at 08:56 (after startup)
+Written 20 December 2026 at 00:00 (manual)
 How to read this file: [The Diagnostic Reports](https://github.com/TheThinkingHome/device_sentinel/wiki/The-Diagnostic-Reports) on the Device Sentinel wiki.
 
 One row per device. Watching 348 of 553; 205 set aside (integrations and devices you asked to exclude, service devices, disabled devices, duplicate coordinators, hardware already watched through another device, a router's entries for its Wi-Fi clients, devices with nothing switched on that can report, and devices with no entities). Every watched device is recorded; MUTED only suppresses judgment and reporting, and names every mute and its source. COPIES above 1 is a name shared by more than one registry device (a network-tracker ghost or a multi-homed double).
@@ -118,8 +118,8 @@ One row per device. Watching 348 of 553; 205 set aside (integrations and devices
 | Dendrobium | Planta | ✓ |  |  |  |
 | Dendrobium Berry Oda | Planta | ✓ |  |  |  |
 | Desk Paludarium Links | Zigbee2MQTT | ✓ |  |  |  |
-| Desk Paludarium Turm Links | Zigbee2MQTT | ✓ |  |  |  |
-| Desk Paludarium Turm Rechts | Zigbee2MQTT | ✓ |  |  |  |
+| Desk Paludarium Turm Links | Zigbee2MQTT | ✓ | unavailable (device) |  |  |
+| Desk Paludarium Turm Rechts | Zigbee2MQTT | ✓ | unavailable (device) |  |  |
 | Device Inventory | Marketplace |  |  | service |  |
 | Device Sentinel | Marketplace |  |  | service |  |
 | Device Sentinel | Device Sentinel |  |  | service |  |
@@ -156,7 +156,7 @@ One row per device. Watching 348 of 553; 205 set aside (integrations and devices
 | Enyas Iphone | iCloud3 | ✓ |  |  |  |
 | esp32 c3 mini - bett nachtlicht | ESPHome | ✓ |  |  |  |
 | esp32 c3 mini - goe22-controll | MQTT | ✓ |  |  |  |
-| esp32 c3 mini - large Paludarium | ESPHome | ✓ |  |  |  |
+| esp32 c3 mini - large Paludarium | ESPHome | ✓ | unavailable (device) |  |  |
 | esp32 c3 mini - picture light | ESPHome | ✓ |  |  |  |
 | esp32 c3 mini - Treppenhaus | ESPHome | ✓ |  |  |  |
 | esp32 c3 zero - epever | ESPHome | ✓ |  |  |  |
@@ -387,7 +387,7 @@ One row per device. Watching 348 of 553; 205 set aside (integrations and devices
 | Repairs | Spook |  |  | excluded (integration: Spook) |  |
 | Rex Begonia | Planta | ✓ |  |  |  |
 | Rice cactus | Planta | ✓ |  |  |  |
-| rp2040-paludarium | ESPHome | ✓ |  |  |  |
+| rp2040-paludarium | ESPHome | ✓ | unavailable (device) |  |  |
 | Rubber Plant | Planta | ✓ |  |  | 3 |
 | Rubber Plant | Planta | ✓ |  |  | 3 |
 | Rubber Plant | Planta | ✓ |  |  | 3 |
@@ -421,7 +421,7 @@ One row per device. Watching 348 of 553; 205 set aside (integrations and devices
 | Simple Swipe Card | Marketplace |  |  | service |  |
 | Smart Meter | MQTT | ✓ |  |  |  |
 | Smart plug | Tuya |  |  | disabled |  |
-| Smart Tank 7000 series | HP Printer | ✓ |  |  |  |
+| Smart Tank 7000 series | HP Printer | ✓ | unavailable (device) |  |  |
 | Smart Valve controller | Tuya | ✓ |  |  |  |
 | Smart Valve controller | Tuya Local |  |  | disabled |  |
 | Snake plant | Planta | ✓ |  |  | 5 |
@@ -494,7 +494,7 @@ One row per device. Watching 348 of 553; 205 set aside (integrations and devices
 | Terrasse Tapo | Frigate | ✓ |  |  |  |
 | Tibber Pulse Local | Marketplace |  |  | service |  |
 | Tibber Pulse+Bridge | MQTT | ✓ |  |  |  |
-| Tibber Pulse+Bridge \[local push\] | Tibber Pulse Local (push) | ✓ |  |  |  |
+| Tibber Pulse+Bridge \[local push\] | Tibber Pulse Local (push) | ✓ | battery (device) |  |  |
 | TQ-Automation Energy Manager | Marketplace |  |  | service |  |
 | TrashCard | Marketplace |  |  | service |  |
 | Treppe LED Lichterkette Zigbee | Zigbee2MQTT | ✓ |  |  |  |
