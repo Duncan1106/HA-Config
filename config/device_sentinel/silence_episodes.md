@@ -1,6 +1,6 @@
 # Device Sentinel v0.31.12 Silence Episodes
 
-Written 20 December 2026 at 08:00 (daily brief)
+Written 20 December 2026 at 15:07 (setup)
 
 How to read this file: [The Diagnostic Reports](https://github.com/TheThinkingHome/device_sentinel/wiki/The-Diagnostic-Reports) on the Device Sentinel wiki.
 
