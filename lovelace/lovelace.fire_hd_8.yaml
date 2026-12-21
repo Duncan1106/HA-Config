@@ -1304,6 +1304,173 @@ config:
         auto_hide_pagination: 0
         card_spacing: 1
         cards:
+        - charger:
+            car: sensor.go_e_11kw_car
+            id: '270862'
+            name: Go-e 11 kW
+            place: Stellplatz
+            session: sensor.goe_current_session_11kw
+            today: sensor.daily_energy_goe_11kw
+          content: "<style>\n  .goe { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));\
+            \ gap:12px; }\n  .goe [data-entity] { cursor:pointer; }\n  .goe .box {\
+            \ --c:var(--secondary-text-color); border:2px solid var(--divider-color);\
+            \ border-radius:12px; padding:0 12px 12px; overflow:hidden; }\n  .goe\
+            \ .charging { --c:#43a047; }\n  .goe .done { --c:#1e88e5; }\n  .goe .wait\
+            \ { --c:#fb8c00; }\n  .goe .error { --c:#e53935; }\n  .goe .head { display:flex;\
+            \ align-items:center; gap:12px; }\n  .goe img { height:72px; }\n  .goe\
+            \ .name { flex:1; font-size:18px; font-weight:600; }\n  .goe .status {\
+            \ color:var(--c); font-size:24px; font-weight:700; }\n  .goe .power {\
+            \ font-size:34px; font-weight:700; white-space:nowrap; }\n  .goe .sub\
+            \ { min-height:20px; margin:4px 0 8px; color:var(--secondary-text-color);\
+            \ }\n  .goe .car { font-size:20px; color:var(--primary-text-color); }\n\
+            \  .goe .bar { height:8px; margin:0 -12px 10px; background:var(--c); overflow:hidden;\
+            \ }\n  .goe .charging .bar { background:none; }\n  .goe .charging .bar::before\
+            \ { content:\"\"; display:block; height:8px; width:calc(100% + 24px);\
+            \ margin-left:-24px; background:radial-gradient(circle,#43a047 4px,transparent\
+            \ 4.5px) 0 0/24px 8px; animation:goeflow 1s steps(24) infinite; }\n  @keyframes\
+            \ goeflow { to { transform:translateX(24px); } }\n  .goe .tiles { display:grid;\
+            \ grid-template-columns:repeat(3,1fr); gap:6px; }\n  .goe .tile { background:var(--secondary-background-color);\
+            \ border-radius:8px; padding:8px 4px; text-align:center; }\n  .goe .tile\
+            \ b { display:block; font-size:20px; }\n  .goe .tile span { font-size:13px;\
+            \ color:var(--secondary-text-color); }\n</style>\n{% set chargers = [config.charger]\
+            \ %}\n{% macro num(e, digits=1) -%}\n  {%- if has_value(e) -%}{{ '%.*f'\
+            \ | format(digits, states(e) | float(0)) }}{%- else -%}\u2013{%- endif\
+            \ -%}\n{%- endmacro %}\n<div class=\"goe\">\n{% for c in chargers %}\n\
+            \  {% set p = 'go_echarger_' ~ c.id %}\n  {% set car = 'sensor.' ~ p ~\
+            \ '_car' %}\n  {% set s = states(car) | lower %}\n  {% set watt = states('sensor.'\
+            \ ~ p ~ '_nrg_12') | float(0) %}\n  {% set plugged = is_state('binary_sensor.'\
+            \ ~ p ~ '_car', 'on') %}\n  {% set frc = 'select.' ~ p ~ '_frc' %}\n \
+            \ {% if s in ['unavailable', 'unknown'] %}{% set cls, label = 'error',\
+            \ 'Offline' %}\n  {% elif 'error' in s %}{% set cls, label = 'error',\
+            \ 'Error' %}\n  {% elif watt > 100 %}{% set cls, label = 'charging', 'Charging'\
+            \ %}\n  {% elif 'complete' in s %}{% set cls, label = 'done', 'Complete'\
+            \ %}\n  {% elif plugged %}{% set cls, label = 'wait', 'Waiting' %}\n \
+            \ {% else %}{% set cls, label = '', 'Idle' %}{% endif %}\n  <div class=\"\
+            box {{ cls }}\" id=\"goe{{ c.id }}\">\n    <div class=\"bar\"></div>\n\
+            \    <div class=\"head\">\n      <img src=\"/local/go-e-charger-gemini-22-kw_frontansicht.png\"\
+            \ data-entity=\"sensor.{{ p }}_modelstatus\">\n      <div class=\"name\"\
+            >{{ c.name }} \xB7 {{ c.place }}<div class=\"status\" data-entity=\"{{\
+            \ car }}\">{{ label }}</div></div>\n      <div class=\"power\" data-entity=\"\
+            sensor.{{ p }}_nrg_12\">{{ '%.1f' | format(watt / 1000) }} kW</div>\n\
+            \    </div>\n        {% set cars = {\n      'Zoe': 'sensor.renault_zoe_batterie',\n\
+            \      'Tavascan': 'sensor.cupra_tavascan_electric_vehicles_octopus_a_10a76963_cupra_tavascan_soc',\n\
+            \      'MG4': 'sensor.lsjwh4097rn105299_soc'\n    } %}\n    {% set name\
+            \ = states(c.car) %}\n    {% if cls == 'charging' %}<div class=\"sub\"\
+            >{{ num('sensor.' ~ p ~ '_nrg_5', 0) }} / {{ num('sensor.' ~ p ~ '_nrg_6',\
+            \ 0) }} / {{ num('sensor.' ~ p ~ '_nrg_7', 0) }} A</div>{% else %}<div\
+            \ class=\"sub\"></div>{% endif %}\n<div class=\"tiles\">\n      <div class=\"\
+            tile\" data-entity=\"{{ c.session }}\"><b>{{ num(c.session) }} kWh</b><span>Session</span></div>\n\
+            \      <div class=\"tile\" data-entity=\"{{ c.today }}\"><b>{{ num(c.today)\
+            \ }} kWh</b><span>Today</span></div>\n      <div class=\"tile\" data-entity=\"\
+            sensor.{{ p }}_eto\"><b>{{ num('sensor.' ~ p ~ '_eto', 0) }}</b><span>Total\
+            \ {{ state_attr('sensor.' ~ p ~ '_eto', 'unit_of_measurement') or '' }}</span></div>\n\
+            \      <div class=\"tile\" data-entity=\"{{ frc }}\"><b>{{ {'neutral':'Neutral',\
+            \ 'dont_charge':'Stop', 'charge':'Charge'}.get(states(frc), states(frc))\
+            \ }}</b><span>Force state</span></div>\n      <div class=\"tile\" data-entity=\"\
+            number.{{ p }}_amp\"><b>{{ num('number.' ~ p ~ '_amp', 0) }} A</b><span>Current\
+            \ limit</span></div>\n      {% if name in cars %}\n        {% set soc_id\
+            \ = cars[name] %}\n        {% set soc = states(soc_id) | float(-1) %}\n\
+            \        {% set col = '#9e9e9e' if soc < 0 else '#e53935' if soc <= 20\
+            \ else '#fdd835' if soc <= 50 else '#fb8c00' if soc <= 80 else '#43a047'\
+            \ %}\n        <div class=\"tile\" data-entity=\"{{ soc_id }}\"><b><ha-icon\
+            \ icon=\"mdi:car-electric\" style=\"color:{{ col }}\"></ha-icon> {{ states(soc_id,\
+            \ with_unit=True) if soc >= 0 else '\u2013' }}</b><span>{{ name }}</span></div>\n\
+            \      {% else %}\n        {% set ext = plugged and is_state('select.'\
+            \ ~ p ~ '_trx', 'without_card') %}\n        <div class=\"tile\" data-entity=\"\
+            {{ c.car }}\"><b><ha-icon icon=\"{{ 'mdi:car' if plugged else 'mdi:car-off'\
+            \ }}\"></ha-icon></b><span>{{ 'Extern' if ext else 'Car connected' if\
+            \ plugged else 'No car' }}</span></div>\n      {% endif %}\n    </div>\n\
+            \  </div>\n{% endfor %}\n</div>\n"
+          ignore_line_breaks: true
+          type: custom:html-template-card
+        - charger:
+            car: sensor.go_e_22kw_car
+            id: '252682'
+            name: Go-e 22 kW
+            place: Garage
+            session: sensor.current_session_22kw
+            today: sensor.daily_energy_goe_22kw
+          content: "<style>\n  .goe { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));\
+            \ gap:12px; }\n  .goe [data-entity] { cursor:pointer; }\n  .goe .box {\
+            \ --c:var(--secondary-text-color); border:2px solid var(--divider-color);\
+            \ border-radius:12px; padding:0 12px 12px; overflow:hidden; }\n  .goe\
+            \ .charging { --c:#43a047; }\n  .goe .done { --c:#1e88e5; }\n  .goe .wait\
+            \ { --c:#fb8c00; }\n  .goe .error { --c:#e53935; }\n  .goe .head { display:flex;\
+            \ align-items:center; gap:12px; }\n  .goe img { height:72px; }\n  .goe\
+            \ .name { flex:1; font-size:18px; font-weight:600; }\n  .goe .status {\
+            \ color:var(--c); font-size:24px; font-weight:700; }\n  .goe .power {\
+            \ font-size:34px; font-weight:700; white-space:nowrap; }\n  .goe .sub\
+            \ { min-height:20px; margin:4px 0 8px; color:var(--secondary-text-color);\
+            \ }\n  .goe .car { font-size:20px; color:var(--primary-text-color); }\n\
+            \  .goe .bar { height:8px; margin:0 -12px 10px; background:var(--c); overflow:hidden;\
+            \ }\n  .goe .charging .bar { background:none; }\n  .goe .charging .bar::before\
+            \ { content:\"\"; display:block; height:8px; width:calc(100% + 24px);\
+            \ margin-left:-24px; background:radial-gradient(circle,#43a047 4px,transparent\
+            \ 4.5px) 0 0/24px 8px; animation:goeflow 1s steps(24) infinite; }\n  @keyframes\
+            \ goeflow { to { transform:translateX(24px); } }\n  .goe .tiles { display:grid;\
+            \ grid-template-columns:repeat(3,1fr); gap:6px; }\n  .goe .tile { background:var(--secondary-background-color);\
+            \ border-radius:8px; padding:8px 4px; text-align:center; }\n  .goe .tile\
+            \ b { display:block; font-size:20px; }\n  .goe .tile span { font-size:13px;\
+            \ color:var(--secondary-text-color); }\n</style>\n{% set chargers = [config.charger]\
+            \ %}\n{% macro num(e, digits=1) -%}\n  {%- if has_value(e) -%}{{ '%.*f'\
+            \ | format(digits, states(e) | float(0)) }}{%- else -%}\u2013{%- endif\
+            \ -%}\n{%- endmacro %}\n<div class=\"goe\">\n{% for c in chargers %}\n\
+            \  {% set p = 'go_echarger_' ~ c.id %}\n  {% set car = 'sensor.' ~ p ~\
+            \ '_car' %}\n  {% set s = states(car) | lower %}\n  {% set watt = states('sensor.'\
+            \ ~ p ~ '_nrg_12') | float(0) %}\n  {% set plugged = is_state('binary_sensor.'\
+            \ ~ p ~ '_car', 'on') %}\n  {% set frc = 'select.' ~ p ~ '_frc' %}\n \
+            \ {% if s in ['unavailable', 'unknown'] %}{% set cls, label = 'error',\
+            \ 'Offline' %}\n  {% elif 'error' in s %}{% set cls, label = 'error',\
+            \ 'Error' %}\n  {% elif watt > 100 %}{% set cls, label = 'charging', 'Charging'\
+            \ %}\n  {% elif 'complete' in s %}{% set cls, label = 'done', 'Complete'\
+            \ %}\n  {% elif plugged %}{% set cls, label = 'wait', 'Waiting' %}\n \
+            \ {% else %}{% set cls, label = '', 'Idle' %}{% endif %}\n  <div class=\"\
+            box {{ cls }}\" id=\"goe{{ c.id }}\">\n    <div class=\"bar\"></div>\n\
+            \    <div class=\"head\">\n      <img src=\"/local/go-e-charger-gemini-22-kw_frontansicht.png\"\
+            \ data-entity=\"sensor.{{ p }}_modelstatus\">\n      <div class=\"name\"\
+            >{{ c.name }} \xB7 {{ c.place }}<div class=\"status\" data-entity=\"{{\
+            \ car }}\">{{ label }}</div></div>\n      <div class=\"power\" data-entity=\"\
+            sensor.{{ p }}_nrg_12\">{{ '%.1f' | format(watt / 1000) }} kW</div>\n\
+            \    </div>\n        {% set cars = {\n      'Zoe': 'sensor.renault_zoe_batterie',\n\
+            \      'Tavascan': 'sensor.cupra_tavascan_electric_vehicles_octopus_a_10a76963_cupra_tavascan_soc',\n\
+            \      'MG4': 'sensor.lsjwh4097rn105299_soc'\n    } %}\n    {% set name\
+            \ = states(c.car) %}\n    {% if cls == 'charging' %}<div class=\"sub\"\
+            >{{ num('sensor.' ~ p ~ '_nrg_5', 0) }} / {{ num('sensor.' ~ p ~ '_nrg_6',\
+            \ 0) }} / {{ num('sensor.' ~ p ~ '_nrg_7', 0) }} A</div>{% else %}<div\
+            \ class=\"sub\"></div>{% endif %}\n<div class=\"tiles\">\n      <div class=\"\
+            tile\" data-entity=\"{{ c.session }}\"><b>{{ num(c.session) }} kWh</b><span>Session</span></div>\n\
+            \      <div class=\"tile\" data-entity=\"{{ c.today }}\"><b>{{ num(c.today)\
+            \ }} kWh</b><span>Today</span></div>\n      <div class=\"tile\" data-entity=\"\
+            sensor.{{ p }}_eto\"><b>{{ num('sensor.' ~ p ~ '_eto', 0) }}</b><span>Total\
+            \ {{ state_attr('sensor.' ~ p ~ '_eto', 'unit_of_measurement') or '' }}</span></div>\n\
+            \      <div class=\"tile\" data-entity=\"{{ frc }}\"><b>{{ {'neutral':'Neutral',\
+            \ 'dont_charge':'Stop', 'charge':'Charge'}.get(states(frc), states(frc))\
+            \ }}</b><span>Force state</span></div>\n      <div class=\"tile\" data-entity=\"\
+            number.{{ p }}_amp\"><b>{{ num('number.' ~ p ~ '_amp', 0) }} A</b><span>Current\
+            \ limit</span></div>\n      {% if name in cars %}\n        {% set soc_id\
+            \ = cars[name] %}\n        {% set soc = states(soc_id) | float(-1) %}\n\
+            \        {% set col = '#9e9e9e' if soc < 0 else '#e53935' if soc <= 20\
+            \ else '#fdd835' if soc <= 50 else '#fb8c00' if soc <= 80 else '#43a047'\
+            \ %}\n        <div class=\"tile\" data-entity=\"{{ soc_id }}\"><b><ha-icon\
+            \ icon=\"mdi:car-electric\" style=\"color:{{ col }}\"></ha-icon> {{ states(soc_id,\
+            \ with_unit=True) if soc >= 0 else '\u2013' }}</b><span>{{ name }}</span></div>\n\
+            \      {% else %}\n        {% set ext = plugged and is_state('select.'\
+            \ ~ p ~ '_trx', 'without_card') %}\n        <div class=\"tile\" data-entity=\"\
+            {{ c.car }}\"><b><ha-icon icon=\"{{ 'mdi:car' if plugged else 'mdi:car-off'\
+            \ }}\"></ha-icon></b><span>{{ 'Extern' if ext else 'Car connected' if\
+            \ plugged else 'No car' }}</span></div>\n      {% endif %}\n    </div>\n\
+            \  </div>\n{% endfor %}\n</div>\n"
+          ignore_line_breaks: true
+          type: custom:html-template-card
+        grid_options:
+          columns: full
+          rows: auto
+        show_pagination: false
+        type: custom:simple-swipe-card
+      - auto_height: false
+        auto_hide_pagination: 0
+        card_spacing: 1
+        cards:
         - card_mod:
             style: "span.tooltiptext-right {\n  display: none;\n}\n"
           chargerImage: Generic
@@ -1615,6 +1782,9 @@ config:
           rows: 4
         show_pagination: false
         type: custom:simple-swipe-card
+        visibility:
+        - condition: user
+          users: []
       - cards:
         - card:
             entity: input_boolean.waschmaschine_fertig
