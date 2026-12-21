@@ -1,5 +1,5 @@
 # Solar Forecast ML - System Report
-> Generated: 2026-12-20 23:30 | System: 18.63 kWp
+> Generated: 2026-12-21 23:30 | System: 18.63 kWp
 
 ---
 
@@ -19,15 +19,15 @@
 
 **Record Peak:** 3.65 kW (2026-12-20)
 
-**Total Production:** 23.2 kWh
+**Total Production:** 27.2 kWh
 
-**Average Accuracy:** 78.7%
+**Average Accuracy:** 74.1%
 
 ### Seasonal Production
 
 | Season | Best Day | Avg Daily | Total |
 |--------|----------|-----------|-------|
-| Winter | 10.35 kWh | 7.75 kWh | 23.2 kWh |
+| Winter | 10.35 kWh | 6.80 kWh | 27.2 kWh |
 | Spring | - | - | - |
 | Summer | - | - | - |
 | Autumn | - | - | - |
@@ -50,7 +50,7 @@ Headline east/west k_p90 pools raw samples per (elevation, sector); it uses elev
 
 | Computed on | Hours | Bins | Overlapping elev | Max east/west k_p90 | Diagnosis |
 |-------------|-------|------|------------------|---------------------|-----------|
-| 2026-12-20 | 16 | 8 | 0 | n/a | insufficient_same_elevation_east_west |
+| 2026-12-21 | 23 | 8 | 0 | n/a | insufficient_same_elevation_east_west |
 
 | Elev | Sector | Hours | k_avg | k_p90 | k_max | Headline |
 |------|--------|-------|-------|-------|-------|----------|
