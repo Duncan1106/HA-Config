@@ -13029,3 +13029,261 @@
           and repeated integration reloads did not help.
   mode: single
   max_exceeded: silent
+- id: '1797851333581'
+  alias: Ganglicht Motion
+  description: 'Hallway and stairway lights, timer based. Creates its own timer helpers
+    if missing (needs Spook). Targets: -1 = leave unchanged, 0 = off, 1-100 = brightness
+    in %.'
+  triggers:
+  - trigger: state
+    entity_id:
+    - binary_sensor.gang_bewegung_presence
+    - binary_sensor.gang_bewegung_keller_tur_occupancy
+    to: 'on'
+    id: motion_down
+  - trigger: state
+    entity_id: binary_sensor.treppenhaus_presence
+    to: 'on'
+    id: motion_up
+  - trigger: state
+    entity_id:
+    - binary_sensor.gang_bewegung_presence
+    - binary_sensor.gang_bewegung_keller_tur_occupancy
+    - binary_sensor.treppenhaus_presence
+    from: 'on'
+    id: motion_clear
+  - trigger: event
+    event_type: timer.finished
+    event_data:
+      entity_id: timer.ganglicht
+    id: timeout
+  - trigger: event
+    event_type: timer.finished
+    event_data:
+      entity_id: timer.ganglicht_transit
+    id: transit_done
+  - trigger: state
+    entity_id: sensor.light_brighness
+    to:
+    id: sync_on
+  - trigger: numeric_state
+    entity_id: sensor.light_brighness
+    below: 0.1
+    id: sync_off
+  - trigger: numeric_state
+    entity_id: sensor.gang_bewegung_illuminance
+    below: 225
+    id: dark
+  - trigger: numeric_state
+    entity_id: sensor.gang_bewegung_illuminance
+    above: 225
+    id: bright
+  - trigger: numeric_state
+    entity_id: sensor.gang_bewegung_illuminance
+    above: 250
+    id: bright
+  - trigger: numeric_state
+    entity_id: sensor.gang_bewegung_illuminance
+    above: 300
+    id: bright
+  - trigger: state
+    entity_id:
+    - light.ganglicht_zigbee_led
+    - light.esp32_c3_mini_treppenhaus_licht
+    from: 'off'
+    to: 'on'
+    for: 00:00:02
+    id: light_on
+  - trigger: homeassistant
+    event: start
+    id: ha_start
+  - trigger: state
+    entity_id: light.ganglicht_zigbee_led
+    from: 'on'
+    to: 'off'
+    for: 00:05:00
+    id: stuck_check
+  actions:
+  - variables:
+      light_gang: light.ganglicht_zigbee_led
+      light_treppe: light.esp32_c3_mini_treppenhaus_licht
+      lux_threshold: 225
+      pct_gang: 100
+      pct_gang_oben: 75
+      pct_treppe: 10
+  - variables:
+      timed_pct: '{{ states(''sensor.light_brighness'') | float(0) }}'
+      timed_mode: '{{ states(''sensor.light_brighness'') | float(0) > 0.1 }}'
+      dark: "{{ states('sensor.gang_bewegung_illuminance') | float(0)\n   < lux_threshold
+        | float }}"
+      motion_down: "{{ is_state('binary_sensor.gang_bewegung_presence', 'on')\n   or
+        is_state('binary_sensor.gang_bewegung_keller_tur_occupancy', 'on') }}"
+      motion: "{{ motion_down\n   or is_state('binary_sensor.treppenhaus_presence',
+        'on') }}"
+      in_transit: '{{ is_state(''timer.ganglicht_transit'', ''active'') }}'
+      gang: -1
+      treppe: -1
+  - repeat:
+      for_each:
+      - id: ganglicht
+        name: Ganglicht
+        duration: 00:05:00
+      - id: ganglicht_transit
+        name: Ganglicht Transit
+        duration: 00:01:00
+      sequence:
+      - if:
+        - condition: template
+          value_template: '{{ states(''timer.'' ~ repeat.item.id) == ''unknown'' }}'
+        then:
+        - action: timer.create
+          data:
+            timer_id: '{{ repeat.item.id }}'
+            name: '{{ repeat.item.name }}'
+            duration: '{{ repeat.item.duration }}'
+            restore: true
+          continue_on_error: true
+  - if:
+    - condition: template
+      value_template: '{{ trigger.id in [''motion_down'', ''motion_up''] }}'
+    then:
+    - action: timer.cancel
+      target:
+        entity_id: timer.ganglicht
+  - if:
+    - condition: template
+      value_template: '{{ trigger.id in [''motion_clear'', ''light_on'', ''ha_start'']
+        }}'
+    - condition: template
+      value_template: '{{ not motion and not timed_mode }}'
+    - condition: template
+      value_template: '{{ is_state(light_gang, ''on'') or is_state(light_treppe, ''on'')
+        }}'
+    then:
+    - action: timer.start
+      target:
+        entity_id: timer.ganglicht
+  - choose:
+    - alias: Time based mode, stairway follows the sensor
+      conditions:
+      - condition: template
+        value_template: '{{ trigger.id == ''sync_on'' and timed_mode }}'
+      sequence:
+      - action: timer.cancel
+        target:
+          entity_id:
+          - timer.ganglicht
+          - timer.ganglicht_transit
+      - variables:
+          treppe: '{{ timed_pct | float | int }}'
+          gang: "{{ pct_gang if trigger.from_state is none\n   or trigger.from_state.state
+            | float(0) <= 0.1 else -1 }}"
+    - alias: Time based mode ends
+      conditions:
+      - condition: template
+        value_template: '{{ trigger.id == ''sync_off'' }}'
+      sequence:
+      - variables:
+          treppe: 0
+          gang: '{{ -1 if motion else 0 }}'
+    - alias: Motion downstairs
+      conditions:
+      - condition: template
+        value_template: '{{ trigger.id in [''motion_down'', ''dark''] }}'
+      - condition: template
+        value_template: '{{ motion_down and not timed_mode }}'
+      - condition: template
+        value_template: '{{ dark or in_transit }}'
+      sequence:
+      - action: timer.cancel
+        target:
+          entity_id: timer.ganglicht_transit
+      - variables:
+          gang: '{{ pct_gang }}'
+          treppe: 0
+    - alias: Motion upstairs
+      conditions:
+      - condition: template
+        value_template: '{{ trigger.id == ''motion_up'' and dark and not timed_mode
+          }}'
+      sequence:
+      - action: timer.start
+        target:
+          entity_id: timer.ganglicht_transit
+      - variables:
+          gang: '{{ pct_gang_oben }}'
+          treppe: '{{ pct_treppe }}'
+    - alias: One minute after upstairs motion
+      conditions:
+      - condition: template
+        value_template: '{{ trigger.id == ''transit_done'' and not timed_mode }}'
+      sequence:
+      - variables:
+          gang: '{{ pct_gang if motion else 0 }}'
+          treppe: 0
+    - alias: 5 minutes without motion
+      conditions:
+      - condition: template
+        value_template: '{{ trigger.id == ''timeout'' and not motion and not timed_mode
+          }}'
+      sequence:
+      - variables:
+          gang: 0
+          treppe: 0
+    - alias: Bright enough
+      conditions:
+      - condition: template
+        value_template: '{{ trigger.id == ''bright'' and not timed_mode }}'
+      sequence:
+      - variables:
+          gang: 0
+    - alias: Fix lamp not turning off completely
+      conditions:
+      - condition: template
+        value_template: '{{ trigger.id == ''stuck_check'' }}'
+      - condition: template
+        value_template: "{{ (trigger.to_state.last_changed\n    - trigger.from_state.last_changed).total_seconds()
+          > 2 }}"
+      sequence:
+      - action: light.turn_on
+        target:
+          entity_id: '{{ light_gang }}'
+        data:
+          brightness_pct: 1
+      - delay:
+          milliseconds: 250
+      - action: light.turn_off
+        target:
+          entity_id: '{{ light_gang }}'
+  - repeat:
+      for_each: "{{ [ {'light': light_gang, 'pct': gang | int},\n     {'light': light_treppe,
+        'pct': treppe | int} ]\n   | rejectattr('pct', 'eq', -1) | list }}"
+      sequence:
+      - if:
+        - condition: template
+          value_template: '{{ repeat.item.pct > 0 and is_state(repeat.item.light,
+            ''on'') }}'
+        then:
+        - action: light.turn_on
+          target:
+            entity_id: '{{ repeat.item.light }}'
+          data:
+            brightness_pct: '{{ repeat.item.pct }}'
+        else:
+        - action: script.retry_action_with_backoff
+          data:
+            entity_id: '{{ repeat.item.light }}'
+            action_domain: light
+            action_type: '{{ ''turn_off'' if repeat.item.pct == 0 else ''turn_on''
+              }}'
+            target_state: '{{ ''off'' if repeat.item.pct == 0 else ''on'' }}'
+            service_data: "{{ {} if repeat.item.pct == 0\n   else {'brightness_pct':
+              repeat.item.pct} }}"
+            max_retries: 10
+            base_delay: 5
+            max_delay: 60
+            backoff_type: simple
+            notify_on_failure: true
+            notify_service: notify.duncan
+  mode: parallel
+  max: 10
