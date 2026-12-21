@@ -1,9 +1,9 @@
 # Device Sentinel v0.31.12 Classification
 
-Written 21 December 2026 at 08:00 (daily brief)
+Written 21 December 2026 at 16:05 (setup)
 How to read this file: [The Diagnostic Reports](https://github.com/TheThinkingHome/device_sentinel/wiki/The-Diagnostic-Reports) on the Device Sentinel wiki.
 
-One row per device. Watching 348 of 553; 205 set aside (integrations and devices you asked to exclude, service devices, disabled devices, duplicate coordinators, hardware already watched through another device, a router's entries for its Wi-Fi clients, devices with nothing switched on that can report, and devices with no entities). Every watched device is recorded; MUTED only suppresses judgment and reporting, and names every mute and its source. COPIES above 1 is a name shared by more than one registry device (a network-tracker ghost or a multi-homed double).
+One row per device. Watching 347 of 552; 205 set aside (integrations and devices you asked to exclude, service devices, disabled devices, duplicate coordinators, hardware already watched through another device, a router's entries for its Wi-Fi clients, devices with nothing switched on that can report, and devices with no entities). Every watched device is recorded; MUTED only suppresses judgment and reporting, and names every mute and its source. COPIES above 1 is a name shared by more than one registry device (a network-tracker ghost or a multi-homed double).
 
 | DEVICE | INTEGRATION | WATCHED | MUTED | SET ASIDE | COPIES |
 |---|---|---|---|---|---|
@@ -22,7 +22,7 @@ One row per device. Watching 348 of 553; 205 set aside (integrations and devices
 | AdGuard Home | Home Assistant Supervisor |  |  | service |  |
 | Advanced SSH & Web Terminal | Home Assistant Supervisor |  |  | service |  |
 | Aeotec Repeater 2 | Zigbee2MQTT | ✓ |  |  |  |
-| AirCon_5FE2 | Midea AC LAN |  |  | disabled |  |
+| AirCon_5FE2 | midea_ac_lan |  |  | disabled |  |
 | Akkudoktor-EOS | Home Assistant Supervisor |  |  | service |  |
 | Alii Fig | Planta | ✓ |  |  |  |
 | Alocasia | Planta | ✓ |  |  | 6 |
@@ -42,8 +42,8 @@ One row per device. Watching 348 of 553; 205 set aside (integrations and devices
 | Angel wings | Planta | ✓ |  |  | 2 |
 | ankerctl | Home Assistant Supervisor |  |  | service |  |
 | AnkerMake | Marketplace |  |  | service |  |
-| AnkerMake M5C | AnkerMake |  |  | disabled |  |
-| AnkerMake M5C Camera | ONVIF |  |  | disabled |  |
+| AnkerMake M5C | ankermake |  |  | disabled |  |
+| AnkerMake M5C Camera | onvif |  |  | disabled |  |
 | Ankleidezimmer Pflanzenlampe | Zigbee2MQTT | ✓ |  |  |  |
 | apexcharts-card | Marketplace |  |  | service |  |
 | APsystems EZ1 Community Enhanced | Marketplace |  |  | service |  |
@@ -109,7 +109,7 @@ One row per device. Watching 348 of 553; 205 set aside (integrations and devices
 | Cryptanthus Zonatus | Planta | ✓ |  |  |  |
 | Cudy Router | Marketplace |  |  | service |  |
 | Cupra Tavascan | VW Group Connect | ✓ |  |  |  |
-| CUPRA Tavascan | PyCupra |  |  | disabled |  |
+| CUPRA Tavascan | pycupra |  |  | disabled |  |
 | CUPRA Tavascan (ELECTRIC_VEHICLES) | Octopus Germany | ✓ |  |  |  |
 | Custom Sidebar | Marketplace |  |  | service |  |
 | D9 Max Gen 2 | Dreame Vacuum | ✓ |  |  |  |
@@ -421,7 +421,6 @@ One row per device. Watching 348 of 553; 205 set aside (integrations and devices
 | Simple Swipe Card | Marketplace |  |  | service |  |
 | Smart Meter | MQTT | ✓ |  |  |  |
 | Smart plug | Tuya |  |  | disabled |  |
-| Smart Tank 7000 series | HP Printer | ✓ | unavailable (device) |  |  |
 | Smart Valve controller | Tuya | ✓ |  |  |  |
 | Smart Valve controller | Tuya Local |  |  | disabled |  |
 | Snake plant | Planta | ✓ |  |  | 5 |
@@ -442,7 +441,7 @@ One row per device. Watching 348 of 553; 205 set aside (integrations and devices
 | Solcast PV Forecast | Solcast PV Forecast |  |  | service |  |
 | Sonne | Sun |  |  | service |  |
 | SONOFF Dongle Flasher | Home Assistant Supervisor |  |  | service |  |
-| Soundmaster NR850 | Universal Infrared (IR) Remotes | ✓ |  |  |  |
+| Soundmaster NR850 | Universal Infrared (IR) Remotes | ✓ | freeze (device) |  |  |
 | Spider Plant | Planta | ✓ |  |  | 2 |
 | Spider Plant | Planta | ✓ |  |  | 2 |
 | Spook 👻 Your homie | Marketplace |  |  | service |  |
