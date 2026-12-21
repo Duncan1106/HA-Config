@@ -13031,9 +13031,40 @@
   max_exceeded: silent
 - id: '1797851333581'
   alias: Ganglicht Motion
-  description: 'Hallway and stairway lights, timer based. Creates its own timer helpers
-    if missing (needs Spook). Targets: -1 = leave unchanged, 0 = off, 1-100 = brightness
-    in %.'
+  description: "## \U0001F6B6 Ganglicht Motion\n\n### \U0001F4CB **Motion-Activated
+    Hallway & Stairway Lighting**\n\nOne timer-based automation for the hallway (`ganglicht`)
+    and stairway (`treppenlicht`) lights, driven by motion, illuminance and the time-based
+    brightness sensor.\n\n---\n\n### \U0001F506 **Turn ON Triggers**\n\n| Condition
+    | Entity | Threshold |\n|-----------|--------|-----------|\n| **Motion (below)**
+    | `binary_sensor.gang_bewegung_presence`, `binary_sensor.gang_bewegung_keller_tur_occupancy`
+    | State = **on** |\n| **Motion (above)** | `binary_sensor.treppenhaus_presence`
+    | State = **on** |\n| **Dark while occupied** | `sensor.gang_bewegung_illuminance`
+    | Below **225 lux** |\n| **Time-based mode** | `sensor.light_brighness` | Any
+    change above **0.1** |\n\n---\n\n### \U0001F319 **Turn OFF Triggers**\n\n| Condition
+    | Entity | Threshold |\n|-----------|--------|-----------|\n| **No motion** |
+    `timer.ganglicht` | Finished (**5 min**) |\n| **After upstairs motion** | `timer.ganglicht_transit`
+    | Finished (**1 min**) |\n| **Time-based mode ends** | `sensor.light_brighness`
+    | Below **0.1** |\n| **Illuminance** | `sensor.gang_bewegung_illuminance` | Above
+    **225 / 250 / 300 lux** |\n\n---\n\n### \U0001F3AF **Smart Logic**\n\n#### **\U0001F506
+    Motion-Driven ON** (not in time-based mode)\n\n- **Downstairs motion** (dark,
+    or within 1 min of upstairs motion)\n  → `ganglicht` **100%**, `treppenlicht`
+    OFF\n- **Upstairs motion** (dark)\n  → `ganglicht` **75%**, `treppenlicht` **10%**,
+    start transit timer\n- **Transit timer finished**\n  → no motion: both OFF\n  →
+    motion: `ganglicht` **100%**, `treppenlicht` OFF\n\n#### **⏱️ Auto-OFF**\n\n-
+    Motion **cancels** the 5 min timer\n- All sensors clear (or light switched on
+    without motion) → timer **starts**\n- Timer finished → both lights OFF\n\n####
+    **\U0001F552 Time-Based Mode**\n\n- `treppenlicht` follows the sensor value in
+    %\n- `ganglicht` ON at **100%** when the mode starts\n- Mode ends → `treppenlicht`
+    OFF, `ganglicht` OFF if no motion\n\n#### **\U0001F501 Sync & Reliability Fixes**\n\n-
+    Switching goes through `script.retry_action_with_backoff` (lights already on get
+    the new brightness directly)\n- **Stuck lamp**: `ganglicht` off for 5 min → one
+    pulse at 1%, then OFF\n- **Hanging sensor**: on for over 5 min → ignored, lights
+    OFF if no other motion, `notify.duncan`\n- **HA start**: restarts the off timer
+    if a light was left on\n- Missing timers are created automatically (Spook)\n\n---\n\n###
+    \U0001F527 **Technical Specs**\n\n- **Targets:** `light.ganglicht_zigbee_led`,
+    `light.esp32_c3_mini_treppenhaus_licht`\n- **Timers:** `timer.ganglicht` (5 min),
+    `timer.ganglicht_transit` (1 min)\n- **Retries:** up to 10, on failure `notify.duncan`\n-
+    **Mode:** `parallel` (max 10 concurrent runs)"
   triggers:
   - trigger: state
     entity_id:
@@ -13052,6 +13083,14 @@
     - binary_sensor.treppenhaus_presence
     from: 'on'
     id: motion_clear
+  - trigger: state
+    entity_id:
+    - binary_sensor.gang_bewegung_presence
+    - binary_sensor.gang_bewegung_keller_tur_occupancy
+    - binary_sensor.treppenhaus_presence
+    to: 'on'
+    for: 00:05:00
+    id: sensor_stuck
   - trigger: event
     event_type: timer.finished
     event_data:
@@ -13111,15 +13150,23 @@
       pct_gang: 100
       pct_gang_oben: 75
       pct_treppe: 10
+      stuck_minutes: 5
+      sensors_down:
+      - binary_sensor.gang_bewegung_presence
+      - binary_sensor.gang_bewegung_keller_tur_occupancy
+      sensors_up:
+      - binary_sensor.treppenhaus_presence
   - variables:
       timed_pct: '{{ states(''sensor.light_brighness'') | float(0) }}'
       timed_mode: '{{ states(''sensor.light_brighness'') | float(0) > 0.1 }}'
       dark: "{{ states('sensor.gang_bewegung_illuminance') | float(0)\n   < lux_threshold
         | float }}"
-      motion_down: "{{ is_state('binary_sensor.gang_bewegung_presence', 'on')\n   or
-        is_state('binary_sensor.gang_bewegung_keller_tur_occupancy', 'on') }}"
-      motion: "{{ motion_down\n   or is_state('binary_sensor.treppenhaus_presence',
-        'on') }}"
+      motion_down: "{{ expand(sensors_down) | selectattr('state', 'eq', 'on')\n   |
+        selectattr('last_changed', 'gt',\n                now() - timedelta(minutes=stuck_minutes
+        | int))\n   | list | count > 0 }}"
+      motion: "{{ expand(sensors_down + sensors_up) | selectattr('state', 'eq', 'on')\n
+        \  | selectattr('last_changed', 'gt',\n                now() - timedelta(minutes=stuck_minutes
+        | int))\n   | list | count > 0 }}"
       in_transit: '{{ is_state(''timer.ganglicht_transit'', ''active'') }}'
       gang: -1
       treppe: -1
@@ -13143,6 +13190,15 @@
             duration: '{{ repeat.item.duration }}'
             restore: true
           continue_on_error: true
+  - if:
+    - condition: template
+      value_template: '{{ trigger.id == ''sensor_stuck'' }}'
+    then:
+    - action: notify.duncan
+      data:
+        message: '{{ trigger.to_state.name }} has been on for over {{ stuck_minutes
+          }} min and is being ignored.'
+      continue_on_error: true
   - if:
     - condition: template
       value_template: '{{ trigger.id in [''motion_down'', ''motion_up''] }}'
@@ -13226,6 +13282,15 @@
       - condition: template
         value_template: '{{ trigger.id == ''timeout'' and not motion and not timed_mode
           }}'
+      sequence:
+      - variables:
+          gang: 0
+          treppe: 0
+    - alias: Sensor hangs and nothing else detects motion
+      conditions:
+      - condition: template
+        value_template: '{{ trigger.id == ''sensor_stuck'' and not motion and not
+          timed_mode }}'
       sequence:
       - variables:
           gang: 0
