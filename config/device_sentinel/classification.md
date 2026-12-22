@@ -1,9 +1,9 @@
 # Device Sentinel v0.31.12 Classification
 
-Written 22 December 2026 at 08:00 (daily brief)
+Written 22 December 2026 at 16:26 (after startup)
 How to read this file: [The Diagnostic Reports](https://github.com/TheThinkingHome/device_sentinel/wiki/The-Diagnostic-Reports) on the Device Sentinel wiki.
 
-One row per device. Watching 347 of 553; 206 set aside (integrations and devices you asked to exclude, service devices, disabled devices, duplicate coordinators, hardware already watched through another device, a router's entries for its Wi-Fi clients, devices with nothing switched on that can report, and devices with no entities). Every watched device is recorded; MUTED only suppresses judgment and reporting, and names every mute and its source. COPIES above 1 is a name shared by more than one registry device (a network-tracker ghost or a multi-homed double).
+One row per device. Watching 346 of 551; 205 set aside (integrations and devices you asked to exclude, service devices, disabled devices, duplicate coordinators, hardware already watched through another device, a router's entries for its Wi-Fi clients, devices with nothing switched on that can report, and devices with no entities). Every watched device is recorded; MUTED only suppresses judgment and reporting, and names every mute and its source. COPIES above 1 is a name shared by more than one registry device (a network-tracker ghost or a multi-homed double).
 
 | DEVICE | INTEGRATION | WATCHED | MUTED | SET ASIDE | COPIES |
 |---|---|---|---|---|---|
@@ -91,7 +91,6 @@ One row per device. Watching 347 of 553; 206 set aside (integrations and devices
 | Calendar Card Pro | Marketplace |  |  | service |  |
 | Canna lily | Planta | ✓ |  |  |  |
 | card-mod | Marketplace |  |  | service |  |
-| Charger Card | Marketplace |  |  | service |  |
 | Chime TTS | Marketplace |  |  | service |  |
 | Chinese Evergreen | Planta | ✓ |  |  |  |
 | Chinese Hibiscus | Planta | ✓ |  |  |  |
@@ -132,7 +131,7 @@ One row per device. Watching 347 of 553; 206 set aside (integrations and devices
 | Dove Orchid | Planta | ✓ |  |  |  |
 | Dracaena pinguicula | Planta | ✓ |  |  |  |
 | Dreame Vacuum | Marketplace |  |  | service |  |
-| Dreame Vacuum Map Card | Marketplace |  |  | service |  |
+| Dreame Vacuum Card | Marketplace |  |  | service |  |
 | DreameBot D10 Plus | Dreame Vacuum |  |  | disabled |  |
 | Duncan | Tuya | ✓ |  |  |  |
 | Duncan Fenster | Zigbee2MQTT | ✓ |  |  |  |
@@ -405,7 +404,6 @@ One row per device. Watching 347 of 553; 206 set aside (integrations and devices
 | Sauger | Tasmota | ✓ |  |  |  |
 | scb | Kostal Plenticore Solar Inverter | ✓ |  |  |  |
 | Schlafzimmer Fenster | Zigbee2MQTT | ✓ |  |  |  |
-| Schlafzimmer Treppenbeleuchtung ZigBee | Zigbee2MQTT | ✓ |  |  |  |
 | Schreibtisch Links | Zigbee2MQTT | ✓ |  |  |  |
 | Schreibtisch Links Power Strip | Zigbee2MQTT | ✓ |  |  |  |
 | Schreibtisch Rechts | Zigbee2MQTT | ✓ |  |  |  |
