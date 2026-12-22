@@ -1,9 +1,9 @@
 # Device Sentinel v0.31.12 Classification
 
-Written 22 December 2026 at 16:26 (after startup)
+Written 22 December 2026 at 21:18 (after startup)
 How to read this file: [The Diagnostic Reports](https://github.com/TheThinkingHome/device_sentinel/wiki/The-Diagnostic-Reports) on the Device Sentinel wiki.
 
-One row per device. Watching 346 of 551; 205 set aside (integrations and devices you asked to exclude, service devices, disabled devices, duplicate coordinators, hardware already watched through another device, a router's entries for its Wi-Fi clients, devices with nothing switched on that can report, and devices with no entities). Every watched device is recorded; MUTED only suppresses judgment and reporting, and names every mute and its source. COPIES above 1 is a name shared by more than one registry device (a network-tracker ghost or a multi-homed double).
+One row per device. Watching 346 of 553; 207 set aside (integrations and devices you asked to exclude, service devices, disabled devices, duplicate coordinators, hardware already watched through another device, a router's entries for its Wi-Fi clients, devices with nothing switched on that can report, and devices with no entities). Every watched device is recorded; MUTED only suppresses judgment and reporting, and names every mute and its source. COPIES above 1 is a name shared by more than one registry device (a network-tracker ghost or a multi-homed double).
 
 | DEVICE | INTEGRATION | WATCHED | MUTED | SET ASIDE | COPIES |
 |---|---|---|---|---|---|
@@ -257,6 +257,8 @@ One row per device. Watching 346 of 551; 205 set aside (integrations and devices
 | Home Assistant Swipe Navigation | Marketplace |  |  | service |  |
 | Home Assistant Time Machine | Home Assistant Supervisor |  |  | service |  |
 | HomeAssistant | Beszel API | ✓ |  |  |  |
+| HomeCave | Marketplace |  |  | service |  |
+| HomeCave | HomeCave |  |  | service |  |
 | Hooker’s Pitcher Plant | Planta | ✓ |  |  |  |
 | Hoya | Planta | ✓ |  |  |  |
 | Hoya fitchii | Planta | ✓ |  |  |  |
