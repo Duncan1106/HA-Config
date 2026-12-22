@@ -1,9 +1,9 @@
 # Device Sentinel v0.31.12 Classification
 
-Written 22 December 2026 at 21:18 (after startup)
+Written 23 December 2026 at 00:00 (manual)
 How to read this file: [The Diagnostic Reports](https://github.com/TheThinkingHome/device_sentinel/wiki/The-Diagnostic-Reports) on the Device Sentinel wiki.
 
-One row per device. Watching 346 of 553; 207 set aside (integrations and devices you asked to exclude, service devices, disabled devices, duplicate coordinators, hardware already watched through another device, a router's entries for its Wi-Fi clients, devices with nothing switched on that can report, and devices with no entities). Every watched device is recorded; MUTED only suppresses judgment and reporting, and names every mute and its source. COPIES above 1 is a name shared by more than one registry device (a network-tracker ghost or a multi-homed double).
+One row per device. Watching 201 of 553; 352 set aside (integrations and devices you asked to exclude, service devices, disabled devices, duplicate coordinators, hardware already watched through another device, a router's entries for its Wi-Fi clients, devices with nothing switched on that can report, and devices with no entities). Every watched device is recorded; MUTED only suppresses judgment and reporting, and names every mute and its source. COPIES above 1 is a name shared by more than one registry device (a network-tracker ghost or a multi-homed double).
 
 | DEVICE | INTEGRATION | WATCHED | MUTED | SET ASIDE | COPIES |
 |---|---|---|---|---|---|
@@ -24,22 +24,22 @@ One row per device. Watching 346 of 553; 207 set aside (integrations and devices
 | Aeotec Repeater 2 | Zigbee2MQTT | ✓ |  |  |  |
 | AirCon_5FE2 | Midea AC LAN |  |  | disabled |  |
 | Akkudoktor-EOS | Home Assistant Supervisor |  |  | service |  |
-| Alii Fig | Planta | ✓ |  |  |  |
-| Alocasia | Planta | ✓ |  |  | 6 |
-| Alocasia | Planta | ✓ |  |  | 6 |
-| Alocasia | Planta | ✓ |  |  | 6 |
-| Alocasia | Planta | ✓ |  |  | 6 |
-| Alocasia | Planta | ✓ |  |  | 6 |
-| Alocasia | Planta | ✓ |  |  | 6 |
-| Alocasia boyceana | Planta | ✓ |  |  |  |
-| Alocasia Dragons Breath | Planta | ✓ |  |  |  |
-| Alocasia scalprum | Planta | ✓ |  |  |  |
-| Aloe Vera | Planta | ✓ |  |  | 2 |
-| Aloe Vera | Planta | ✓ |  |  | 2 |
-| Amazonian Zebra Plant | Planta | ✓ |  |  |  |
+| Alii Fig | Planta |  |  | excluded (integration: Planta) |  |
+| Alocasia | Planta |  |  | excluded (integration: Planta) |  |
+| Alocasia | Planta |  |  | excluded (integration: Planta) |  |
+| Alocasia | Planta |  |  | excluded (integration: Planta) |  |
+| Alocasia | Planta |  |  | excluded (integration: Planta) |  |
+| Alocasia | Planta |  |  | excluded (integration: Planta) |  |
+| Alocasia | Planta |  |  | excluded (integration: Planta) |  |
+| Alocasia boyceana | Planta |  |  | excluded (integration: Planta) |  |
+| Alocasia Dragons Breath | Planta |  |  | excluded (integration: Planta) |  |
+| Alocasia scalprum | Planta |  |  | excluded (integration: Planta) |  |
+| Aloe Vera | Planta |  |  | excluded (integration: Planta) |  |
+| Aloe Vera | Planta |  |  | excluded (integration: Planta) |  |
+| Amazonian Zebra Plant | Planta |  |  | excluded (integration: Planta) |  |
 | Amoled Dark Theme | Marketplace |  |  | service |  |
-| Angel wings | Planta | ✓ |  |  | 2 |
-| Angel wings | Planta | ✓ |  |  | 2 |
+| Angel wings | Planta |  |  | excluded (integration: Planta) |  |
+| Angel wings | Planta |  |  | excluded (integration: Planta) |  |
 | ankerctl | Home Assistant Supervisor |  |  | service |  |
 | AnkerMake | Marketplace |  |  | service |  |
 | AnkerMake M5C | AnkerMake |  |  | disabled |  |
@@ -49,8 +49,8 @@ One row per device. Watching 346 of 553; 207 set aside (integrations and devices
 | APsystems EZ1 Community Enhanced | Marketplace |  |  | service |  |
 | Aqara Vibration & Gilt Sensor | Zigbee2MQTT | ✓ |  |  |  |
 | Aqmos R2D2-72 | Water Softener Refill Sensor |  |  | service |  |
-| Arrowhead plant | Planta | ✓ |  |  | 2 |
-| Arrowhead plant | Planta | ✓ |  |  | 2 |
+| Arrowhead plant | Planta |  |  | excluded (integration: Planta) |  |
+| Arrowhead plant | Planta |  |  | excluded (integration: Planta) |  |
 | Auto Backup | Marketplace |  |  | service |  |
 | Auto Backup | Auto Backup |  |  | service |  |
 | auto-entities | Marketplace |  |  | service |  |
@@ -66,9 +66,9 @@ One row per device. Watching 346 of 553; 207 set aside (integrations and devices
 | Battery 2 | ESPHome | ✓ |  |  |  |
 | Battery Charge From Solar Dynamic Energy Cost | Dynamic Energy Cost | ✓ |  |  |  |
 | Battery Notes | Marketplace |  |  | service |  |
-| Batwing Alocasia | Planta | ✓ |  |  |  |
-| Beetle Peperomia | Planta | ✓ |  |  |  |
-| Begonia Sinbad | Planta | ✓ |  |  |  |
+| Batwing Alocasia | Planta |  |  | excluded (integration: Planta) |  |
+| Beetle Peperomia | Planta |  |  | excluded (integration: Planta) |  |
+| Begonia Sinbad | Planta |  |  | excluded (integration: Planta) |  |
 | Beszel Agent Dev Branch | Home Assistant Supervisor |  |  | service |  |
 | Beszel API | Marketplace |  |  | service |  |
 | Bett Plug Left | Zigbee2MQTT | ✓ |  |  |  |
@@ -78,34 +78,34 @@ One row per device. Watching 346 of 553; 207 set aside (integrations and devices
 | Bewegung | Frigate |  |  | disabled |  |
 | Birdseye | Frigate | ✓ |  |  |  |
 | BKw | Tasmota | ✓ |  |  |  |
-| Blue Oil Fern | Planta | ✓ |  |  |  |
-| Blue Star Fern | Planta | ✓ |  |  |  |
-| Blue Vanda | Planta | ✓ |  |  |  |
+| Blue Oil Fern | Planta |  |  | excluded (integration: Planta) |  |
+| Blue Star Fern | Planta |  |  | excluded (integration: Planta) |  |
+| Blue Vanda | Planta |  |  | excluded (integration: Planta) |  |
 | Boiler | Zigbee2MQTT | ✓ |  |  |  |
 | Bookstack | Home Assistant Supervisor |  |  | service |  |
 | BookStack Sync | Marketplace |  |  | service |  |
 | BookStack: Homeassistant Sync | BookStack Sync | ✓ |  |  |  |
-| Brassidium orchid | Planta | ✓ |  |  |  |
+| Brassidium orchid | Planta |  |  | excluded (integration: Planta) |  |
 | Bubble Card | Marketplace |  |  | service |  |
 | Button ZigBee | Zigbee2MQTT | ✓ |  |  |  |
 | Calendar Card Pro | Marketplace |  |  | service |  |
-| Canna lily | Planta | ✓ |  |  |  |
+| Canna lily | Planta |  |  | excluded (integration: Planta) |  |
 | card-mod | Marketplace |  |  | service |  |
 | Chime TTS | Marketplace |  |  | service |  |
-| Chinese Evergreen | Planta | ✓ |  |  |  |
-| Chinese Hibiscus | Planta | ✓ |  |  |  |
-| Chinese Money Plant | Planta | ✓ |  |  |  |
+| Chinese Evergreen | Planta |  |  | excluded (integration: Planta) |  |
+| Chinese Hibiscus | Planta |  |  | excluded (integration: Planta) |  |
+| Chinese Money Plant | Planta |  |  | excluded (integration: Planta) |  |
 | chrony | Home Assistant Supervisor |  |  | service |  |
-| Claret Hoya | Planta | ✓ |  |  |  |
-| Coleus | Planta | ✓ |  |  | 4 |
-| Coleus | Planta | ✓ |  |  | 4 |
-| Coleus | Planta | ✓ |  |  | 4 |
-| Coleus | Planta | ✓ |  |  | 4 |
+| Claret Hoya | Planta |  |  | excluded (integration: Planta) |  |
+| Coleus | Planta |  |  | excluded (integration: Planta) |  |
+| Coleus | Planta |  |  | excluded (integration: Planta) |  |
+| Coleus | Planta |  |  | excluded (integration: Planta) |  |
+| Coleus | Planta |  |  | excluded (integration: Planta) |  |
 | Config Template Card | Marketplace |  |  | service |  |
-| Corn Plant | Planta | ✓ |  |  |  |
-| Croton | Planta | ✓ |  |  |  |
-| Cryptanthus Bivittatus | Planta | ✓ |  |  |  |
-| Cryptanthus Zonatus | Planta | ✓ |  |  |  |
+| Corn Plant | Planta |  |  | excluded (integration: Planta) |  |
+| Croton | Planta |  |  | excluded (integration: Planta) |  |
+| Cryptanthus Bivittatus | Planta |  |  | excluded (integration: Planta) |  |
+| Cryptanthus Zonatus | Planta |  |  | excluded (integration: Planta) |  |
 | Cudy Router | Marketplace |  |  | service |  |
 | Cupra Tavascan | VW Group Connect | ✓ |  |  |  |
 | CUPRA Tavascan | PyCupra |  |  | disabled |  |
@@ -114,8 +114,8 @@ One row per device. Watching 346 of 553; 207 set aside (integrations and devices
 | D9 Max Gen 2 | Dreame Vacuum | ✓ |  |  |  |
 | Dachfenster Wintergarten Links | Zigbee2MQTT | ✓ |  |  |  |
 | Dachfenster Wintergarten Rechts | Zigbee2MQTT | ✓ |  |  |  |
-| Dendrobium | Planta | ✓ |  |  |  |
-| Dendrobium Berry Oda | Planta | ✓ |  |  |  |
+| Dendrobium | Planta |  |  | excluded (integration: Planta) |  |
+| Dendrobium Berry Oda | Planta |  |  | excluded (integration: Planta) |  |
 | Desk Paludarium Links | Zigbee2MQTT | ✓ |  |  |  |
 | Desk Paludarium Turm Links | Zigbee2MQTT | ✓ | unavailable (device) |  |  |
 | Desk Paludarium Turm Rechts | Zigbee2MQTT | ✓ | unavailable (device) |  |  |
@@ -123,13 +123,13 @@ One row per device. Watching 346 of 553; 207 set aside (integrations and devices
 | Device Sentinel | Marketplace |  |  | service |  |
 | Device Sentinel | Device Sentinel |  |  | service |  |
 | Device Tools | Marketplace |  |  | service |  |
-| Dieffenbachia | Planta | ✓ |  |  | 3 |
-| Dieffenbachia | Planta | ✓ |  |  | 3 |
-| Dieffenbachia | Planta | ✓ |  |  | 3 |
+| Dieffenbachia | Planta |  |  | excluded (integration: Planta) |  |
+| Dieffenbachia | Planta |  |  | excluded (integration: Planta) |  |
+| Dieffenbachia | Planta |  |  | excluded (integration: Planta) |  |
 | Ding Dong Tapo | Frigate | ✓ |  |  |  |
-| Doritaenopsis orchid | Planta | ✓ |  |  |  |
-| Dove Orchid | Planta | ✓ |  |  |  |
-| Dracaena pinguicula | Planta | ✓ |  |  |  |
+| Doritaenopsis orchid | Planta |  |  | excluded (integration: Planta) |  |
+| Dove Orchid | Planta |  |  | excluded (integration: Planta) |  |
+| Dracaena pinguicula | Planta |  |  | excluded (integration: Planta) |  |
 | Dreame Vacuum | Marketplace |  |  | service |  |
 | Dreame Vacuum Card | Marketplace |  |  | service |  |
 | DreameBot D10 Plus | Dreame Vacuum |  |  | disabled |  |
@@ -137,17 +137,17 @@ One row per device. Watching 346 of 553; 207 set aside (integrations and devices
 | Duncan Fenster | Zigbee2MQTT | ✓ |  |  |  |
 | Duncan Lichtschalter | Zigbee2MQTT | ✓ |  |  |  |
 | Dunstabzugshaube | Zigbee2MQTT | ✓ |  |  |  |
-| Dwarf Elephant Ear | Planta | ✓ |  |  | 2 |
-| Dwarf Elephant Ear | Planta | ✓ |  |  | 2 |
+| Dwarf Elephant Ear | Planta |  |  | excluded (integration: Planta) |  |
+| Dwarf Elephant Ear | Planta |  |  | excluded (integration: Planta) |  |
 | DWD Pollenflug | Marketplace |  |  | service |  |
 | Dynamic Energy Cost | Marketplace |  |  | service |  |
 | Eaton UPS Card | Marketplace |  |  | service |  |
 | Electricity Meter (1LGZ0060637320) | Octopus Germany |  |  | disabled |  |
-| Elephant ear | Planta | ✓ |  |  | 3 |
-| Elephant ear | Planta | ✓ |  |  | 3 |
-| Elephant ear | Planta | ✓ |  |  | 3 |
+| Elephant ear | Planta |  |  | excluded (integration: Planta) |  |
+| Elephant ear | Planta |  |  | excluded (integration: Planta) |  |
+| Elephant ear | Planta |  |  | excluded (integration: Planta) |  |
 | Embedded View Card | Marketplace |  |  | service |  |
-| Emerald Gem Plant | Planta | ✓ |  |  |  |
+| Emerald Gem Plant | Planta |  |  | excluded (integration: Planta) |  |
 | EMQX | Home Assistant Supervisor |  |  | service |  |
 | EMQX Broker | MQTT | ✓ |  |  |  |
 | Entity Progress Card | Marketplace |  |  | service |  |
@@ -168,22 +168,22 @@ One row per device. Watching 346 of 553; 207 set aside (integrations and devices
 | Everything Presence Zone Configurator | Home Assistant Supervisor |  |  | service |  |
 | expander-card | Marketplace |  |  | service |  |
 | EZ1-M | APsystems (Community Enhanced) | ✓ |  |  |  |
-| False Christmas cactus | Planta | ✓ |  |  |  |
-| False Shamrock | Planta | ✓ |  |  |  |
+| False Christmas cactus | Planta |  |  | excluded (integration: Planta) |  |
+| False Shamrock | Planta |  |  | excluded (integration: Planta) |  |
 | Felicity LiFePO4 | ESPHome | ✓ |  |  |  |
 | Fenster Licht Hinten ZigBee | Zigbee2MQTT | ✓ |  |  |  |
 | Fenster Licht Keller | Zigbee2MQTT | ✓ |  |  |  |
 | Fenster Licht Vorne ZigBee | Zigbee2MQTT | ✓ |  |  |  |
-| Fernleaf philodendron | Planta | ✓ |  |  |  |
+| Fernleaf philodendron | Planta |  |  | excluded (integration: Planta) |  |
 | Fernseher | Zigbee2MQTT | ✓ |  |  |  |
-| Field maple | Planta | ✓ |  |  |  |
+| Field maple | Planta |  |  | excluded (integration: Planta) |  |
 | File editor | Home Assistant Supervisor |  |  | service |  |
-| Fishbone Cactus | Planta | ✓ |  |  |  |
-| Flamingo Lily | Planta | ✓ |  |  |  |
+| Fishbone Cactus | Planta |  |  | excluded (integration: Planta) |  |
+| Flamingo Lily | Planta |  |  | excluded (integration: Planta) |  |
 | Flex Cells Card | Marketplace |  |  | service |  |
 | Flexible Horseshoe Card for Lovelace | Marketplace |  |  | service |  |
 | FP4 | Mobile App |  |  | excluded (integration: Mobile App) |  |
-| Friendship Plant | Planta | ✓ |  |  |  |
+| Friendship Plant | Planta |  |  | excluded (integration: Planta) |  |
 | Frigate | Frigate | ✓ |  |  |  |
 | Frigate | Marketplace |  |  | service |  |
 | Frigate (Full Access) | Home Assistant Supervisor |  |  | service |  |
@@ -207,12 +207,12 @@ One row per device. Watching 346 of 553; 207 set aside (integrations and devices
 | go-eCharger 270862 | go-eCharger (MQTT) | ✓ |  |  |  |
 | go-eCharger integration for Home Assistant using the MQTT A… | Marketplace |  |  | service |  |
 | go2rtc | Home Assistant Supervisor |  |  | service |  |
-| Golden Pothos | Planta | ✓ |  |  |  |
+| Golden Pothos | Planta |  |  | excluded (integration: Planta) |  |
 | Google AI STT | Google Gemini |  |  | service |  |
 | Google AI Task | Google Gemini |  |  | service |  |
 | Google AI Task 3.6 flash | Google Gemini |  |  | service |  |
 | Google AI TTS | Google Gemini |  |  | service |  |
-| Grandis | Planta | ✓ |  |  |  |
+| Grandis | Planta |  |  | excluded (integration: Planta) |  |
 | Graphic Multitab Card | Marketplace |  |  | service |  |
 | GW1100A | Ecowitt | ✓ |  |  |  |
 | GX53 B1 | Tuya | ✓ |  |  |  |
@@ -259,9 +259,9 @@ One row per device. Watching 346 of 553; 207 set aside (integrations and devices
 | HomeAssistant | Beszel API | ✓ |  |  |  |
 | HomeCave | Marketplace |  |  | service |  |
 | HomeCave | HomeCave |  |  | service |  |
-| Hooker’s Pitcher Plant | Planta | ✓ |  |  |  |
-| Hoya | Planta | ✓ |  |  |  |
-| Hoya fitchii | Planta | ✓ |  |  |  |
+| Hooker’s Pitcher Plant | Planta |  |  | excluded (integration: Planta) |  |
+| Hoya | Planta |  |  | excluded (integration: Planta) |  |
+| Hoya fitchii | Planta |  |  | excluded (integration: Planta) |  |
 | HTML Jinja2 Template card (morph) | Marketplace |  |  | service |  |
 | iCloud3 | Marketplace |  |  | service |  |
 | iCloud3 Integration | iCloud3 | ✓ |  |  |  |
@@ -271,8 +271,8 @@ One row per device. Watching 346 of 553; 207 set aside (integrations and devices
 | IP Ban Manager | Marketplace |  |  | service |  |
 | iPhone von Enya | Mobile App |  |  | excluded (integration: Mobile App) |  |
 | Jellyfin NAS | Home Assistant Supervisor |  |  | service |  |
-| Jewel alocasia | Planta | ✓ |  |  | 2 |
-| Jewel alocasia | Planta | ✓ |  |  | 2 |
+| Jewel alocasia | Planta |  |  | excluded (integration: Planta) |  |
+| Jewel alocasia | Planta |  |  | excluded (integration: Planta) |  |
 | jk-bms-card | Marketplace |  |  | service |  |
 | Kaffeemaschine Philips | Tasmota | ✓ |  |  |  |
 | Kaffeemaschine Solis | Tasmota | ✓ |  |  |  |
@@ -281,14 +281,14 @@ One row per device. Watching 346 of 553; 207 set aside (integrations and devices
 | Keller Tapo | Frigate | ✓ |  |  |  |
 | Kinderbad | Tuya | ✓ |  |  |  |
 | Kinderbad Fenster | Zigbee2MQTT | ✓ |  |  |  |
-| Kirkii Silver Blue | Planta | ✓ |  |  |  |
+| Kirkii Silver Blue | Planta |  |  | excluded (integration: Planta) |  |
 | Küche | Tuya | ✓ |  |  |  |
 | Küche Wasser Sensor ZigBee | Zigbee2MQTT | ✓ |  |  |  |
 | Kühlschrank Draußen | Tasmota | ✓ |  |  |  |
 | Kühlschrank Drinnen | Tasmota | ✓ |  |  |  |
 | L10s Ultra Gen 3 | Dreame Vacuum | ✓ |  |  |  |
-| Laceleaf Japanese Maple | Planta | ✓ |  |  |  |
-| Lacy Rabbit's Foot Fern | Planta | ✓ |  |  |  |
+| Laceleaf Japanese Maple | Planta |  |  | excluded (integration: Planta) |  |
+| Lacy Rabbit's Foot Fern | Planta |  |  | excluded (integration: Planta) |  |
 | Latency Sentinel | Marketplace |  |  | service |  |
 | Latency Sentinel | Latency Sentinel |  |  | service |  |
 | LED Strip | Tuya |  |  | disabled |  |
@@ -309,67 +309,67 @@ One row per device. Watching 346 of 553; 207 set aside (integrations and devices
 | Midea AC LAN | Marketplace |  |  | service |  |
 | Mikrowelle | Zigbee2MQTT | ✓ |  |  |  |
 | mini-graph-card | Marketplace |  |  | service |  |
-| Mistletoe Cactus | Planta | ✓ |  |  |  |
-| Money Tree | Planta | ✓ |  |  |  |
-| Monstera | Planta | ✓ |  |  |  |
-| Moth orchid | Planta | ✓ |  |  |  |
-| Mother-in-law’s tongue | Planta | ✓ |  |  |  |
+| Mistletoe Cactus | Planta |  |  | excluded (integration: Planta) |  |
+| Money Tree | Planta |  |  | excluded (integration: Planta) |  |
+| Monstera | Planta |  |  | excluded (integration: Planta) |  |
+| Moth orchid | Planta |  |  | excluded (integration: Planta) |  |
+| Mother-in-law’s tongue | Planta |  |  | excluded (integration: Planta) |  |
 | MQTT Explorer | Home Assistant Supervisor |  |  | service |  |
 | Multiscrape | Marketplace |  |  | service |  |
-| Musa Dwarf Cavendish | Planta | ✓ |  |  |  |
+| Musa Dwarf Cavendish | Planta |  |  | excluded (integration: Planta) |  |
 | Mushroom | Marketplace |  |  | service |  |
 | Müllsteckdose | Zigbee2MQTT | ✓ |  |  |  |
 | NAS_Filme | Home Assistant Supervisor |  |  | service |  |
 | NAS_Share | Home Assistant Supervisor |  |  | service |  |
-| Neoregelia | Planta | ✓ |  |  |  |
+| Neoregelia | Planta |  |  | excluded (integration: Planta) |  |
 | Network UPS Tools | Home Assistant Supervisor |  |  | service |  |
 | NINA and DWD Warnings Card | Marketplace |  |  | service |  |
 | Nous Chair Sensor ZigBee | Zigbee2MQTT | ✓ |  |  |  |
 | O2 Router | Zigbee2MQTT | ✓ |  |  |  |
 | Octopus Energy Germany | Marketplace |  |  | service |  |
 | Octopus Energy Germany (A-10A76963) | Octopus Germany |  |  | service |  |
-| Oncidium Tiny Twinkle 'Fragrance Fantasy' | Planta | ✓ |  |  |  |
+| Oncidium Tiny Twinkle 'Fragrance Fantasy' | Planta |  |  | excluded (integration: Planta) |  |
 | OneDrive | OneDrive |  |  | service |  |
 | Orangina | Tuya Local | ✓ |  |  |  |
 | Orangina | Tuya |  |  | disabled |  |
 | Ortsnetz-Auslastung | Marketplace |  |  | service |  |
-| Parlor Palm | Planta | ✓ |  |  |  |
+| Parlor Palm | Planta |  |  | excluded (integration: Planta) |  |
 | Pelletpreise | Marketplace |  |  | service |  |
 | Pelletpreise Baden-Württemberg | Pelletpreise |  |  | service |  |
-| Phalenopsis 'Dora Blue' | Planta | ✓ |  |  |  |
-| Phalenopsis Biondora | Planta | ✓ |  |  |  |
-| Phalenopsis Hornglin Vicky 'variegata' | Planta | ✓ |  |  |  |
-| Phalenopsis Odorion | Planta | ✓ |  |  |  |
-| Phalenopsis Schilleriana x sib 'Prince' | Planta | ✓ |  |  |  |
-| Philodendron | Planta | ✓ |  |  | 3 |
-| Philodendron | Planta | ✓ |  |  | 3 |
-| Philodendron | Planta | ✓ |  |  | 3 |
-| Philodendron billietiae | Planta | ✓ |  |  |  |
-| Philodendron campii | Planta | ✓ |  |  |  |
-| Philodendron gigas | Planta | ✓ |  |  |  |
-| Philodendron plowmanii | Planta | ✓ |  |  |  |
-| Philodendron Subhastatum | Planta | ✓ |  |  |  |
-| Pink Quill | Planta | ✓ |  |  |  |
-| Pink Vanda | Planta | ✓ |  |  |  |
-| Pitcher Plant | Planta | ✓ |  |  | 2 |
-| Pitcher Plant | Planta | ✓ |  |  | 2 |
-| Pitcher Plant - Mixed varieties | Planta | ✓ |  |  | 2 |
-| Pitcher Plant - Mixed varieties | Planta | ✓ |  |  | 2 |
+| Phalenopsis 'Dora Blue' | Planta |  |  | excluded (integration: Planta) |  |
+| Phalenopsis Biondora | Planta |  |  | excluded (integration: Planta) |  |
+| Phalenopsis Hornglin Vicky 'variegata' | Planta |  |  | excluded (integration: Planta) |  |
+| Phalenopsis Odorion | Planta |  |  | excluded (integration: Planta) |  |
+| Phalenopsis Schilleriana x sib 'Prince' | Planta |  |  | excluded (integration: Planta) |  |
+| Philodendron | Planta |  |  | excluded (integration: Planta) |  |
+| Philodendron | Planta |  |  | excluded (integration: Planta) |  |
+| Philodendron | Planta |  |  | excluded (integration: Planta) |  |
+| Philodendron billietiae | Planta |  |  | excluded (integration: Planta) |  |
+| Philodendron campii | Planta |  |  | excluded (integration: Planta) |  |
+| Philodendron gigas | Planta |  |  | excluded (integration: Planta) |  |
+| Philodendron plowmanii | Planta |  |  | excluded (integration: Planta) |  |
+| Philodendron Subhastatum | Planta |  |  | excluded (integration: Planta) |  |
+| Pink Quill | Planta |  |  | excluded (integration: Planta) |  |
+| Pink Vanda | Planta |  |  | excluded (integration: Planta) |  |
+| Pitcher Plant | Planta |  |  | excluded (integration: Planta) |  |
+| Pitcher Plant | Planta |  |  | excluded (integration: Planta) |  |
+| Pitcher Plant - Mixed varieties | Planta |  |  | excluded (integration: Planta) |  |
+| Pitcher Plant - Mixed varieties | Planta |  |  | excluded (integration: Planta) |  |
 | Plant Tent | Zigbee2MQTT | ✓ |  |  |  |
 | Plant Tent Fan | Zigbee2MQTT | ✓ |  |  |  |
 | Planta | Marketplace |  |  | service |  |
-| Planta | Planta |  |  | service |  |
+| Planta | Planta |  |  | excluded (integration: Planta) |  |
 | Plex NAS | Home Assistant Supervisor |  |  | service |  |
 | Poco F7 | Mobile App |  |  | excluded (integration: Mobile App) |  |
-| Polka Dot Begonia | Planta | ✓ |  |  | 2 |
-| Polka dot begonia | Planta | ✓ |  |  |  |
-| Polka Dot Begonia | Planta | ✓ |  |  | 2 |
+| Polka Dot Begonia | Planta |  |  | excluded (integration: Planta) |  |
+| Polka dot begonia | Planta |  |  | excluded (integration: Planta) |  |
+| Polka Dot Begonia | Planta |  |  | excluded (integration: Planta) |  |
 | Pollenflug-Gefahrenindex | DWD Pollenflug |  |  | service |  |
-| Ponytail Palm | Planta | ✓ |  |  |  |
+| Ponytail Palm | Planta |  |  | excluded (integration: Planta) |  |
 | Pool Pumpe | Tasmota | ✓ |  |  |  |
 | Pool Temperature ZigBee | Zigbee2MQTT | ✓ |  |  |  |
 | Poolregenwasserpumpe | Tuya Local | ✓ |  |  |  |
-| Porcelain Flower | Planta | ✓ |  |  |  |
+| Porcelain Flower | Planta |  |  | excluded (integration: Planta) |  |
 | Power Flow Card Plus | Marketplace |  |  | service |  |
 | PV Forecast BKW | Machine-Learning-Based PV Forecast |  |  | service |  |
 | PV Forecast Card | Marketplace |  |  | service |  |
@@ -380,29 +380,29 @@ One row per device. Watching 346 of 553; 207 set aside (integrations and devices
 | Radar card | Marketplace |  |  | service |  |
 | Rain Sun Flower | Zigbee2MQTT | ✓ |  |  |  |
 | RaspberryPi | Beszel API | ✓ |  |  |  |
-| Raven ZZ | Planta | ✓ |  |  |  |
+| Raven ZZ | Planta |  |  | excluded (integration: Planta) |  |
 | Recorder Throttle | Marketplace |  |  | service |  |
-| Red Bristle Philodendron | Planta | ✓ |  |  |  |
+| Red Bristle Philodendron | Planta |  |  | excluded (integration: Planta) |  |
 | Regal_Planzen | MQTT | ✓ |  |  |  |
 | Regenwasserpumpe | Tasmota | ✓ |  |  |  |
 | Renault Zoe | Renault | ✓ |  |  |  |
 | Repairs | Spook |  |  | excluded (integration: Spook) |  |
-| Rex Begonia | Planta | ✓ |  |  |  |
-| Rice cactus | Planta | ✓ |  |  |  |
+| Rex Begonia | Planta |  |  | excluded (integration: Planta) |  |
+| Rice cactus | Planta |  |  | excluded (integration: Planta) |  |
 | rp2040-paludarium | ESPHome | ✓ | unavailable (device) |  |  |
-| Rubber Plant | Planta | ✓ |  |  | 3 |
-| Rubber Plant | Planta | ✓ |  |  | 3 |
-| Rubber Plant | Planta | ✓ |  |  | 3 |
+| Rubber Plant | Planta |  |  | excluded (integration: Planta) |  |
+| Rubber Plant | Planta |  |  | excluded (integration: Planta) |  |
+| Rubber Plant | Planta |  |  | excluded (integration: Planta) |  |
 | S3 Zero - Kallax Licht | ESPHome | ✓ |  |  |  |
 | s3-zero-lichtschranke | ESPHome | ✓ |  |  |  |
-| Sago Palm | Planta | ✓ |  |  |  |
+| Sago Palm | Planta |  |  | excluded (integration: Planta) |  |
 | SAIC MQTT Gateway (Python) (PreRelease) | Home Assistant Supervisor |  |  | service |  |
 | SAIC Python MQTT Gateway | MQTT |  |  | disabled |  |
 | Samba share | Home Assistant Supervisor |  |  | service |  |
-| Samurai dwarf | Planta | ✓ |  |  | 2 |
-| Samurai dwarf | Planta | ✓ |  |  | 2 |
+| Samurai dwarf | Planta |  |  | excluded (integration: Planta) |  |
+| Samurai dwarf | Planta |  |  | excluded (integration: Planta) |  |
 | Sankey Chart Card | Marketplace |  |  | service |  |
-| Satin Pothos | Planta | ✓ |  |  |  |
+| Satin Pothos | Planta |  |  | excluded (integration: Planta) |  |
 | Sauger | Tasmota | ✓ |  |  |  |
 | scb | Kostal Plenticore Solar Inverter | ✓ |  |  |  |
 | Schlafzimmer Fenster | Zigbee2MQTT | ✓ |  |  |  |
@@ -410,26 +410,26 @@ One row per device. Watching 346 of 553; 207 set aside (integrations and devices
 | Schreibtisch Links Power Strip | Zigbee2MQTT | ✓ |  |  |  |
 | Schreibtisch Rechts | Zigbee2MQTT | ✓ |  |  |  |
 | Schreibtisch Rechts Power Strip | Zigbee2MQTT | ✓ |  |  |  |
-| Scindapsus | Planta | ✓ |  |  |  |
-| Sensation peace lily | Planta | ✓ |  |  |  |
+| Scindapsus | Planta |  |  | excluded (integration: Planta) |  |
+| Sensation peace lily | Planta |  |  | excluded (integration: Planta) |  |
 | Server Plug | Zigbee2MQTT | ✓ |  |  |  |
 | Shawn | Sunseeker robotic mower | ✓ |  |  |  |
 | Shepherd | Marketplace |  |  | service |  |
 | Shepherd | Home Assistant Supervisor |  |  | service |  |
 | Shepherd | Shepherd |  |  | service |  |
-| Silver Squill | Planta | ✓ |  |  | 2 |
-| Silver Squill | Planta | ✓ |  |  | 2 |
+| Silver Squill | Planta |  |  | excluded (integration: Planta) |  |
+| Silver Squill | Planta |  |  | excluded (integration: Planta) |  |
 | Simple Swipe Card | Marketplace |  |  | service |  |
 | Smart Meter | MQTT | ✓ |  |  |  |
 | Smart plug | Tuya |  |  | disabled |  |
 | Smart Valve controller | Tuya | ✓ |  |  |  |
 | Smart Valve controller | Tuya Local |  |  | disabled |  |
-| Snake plant | Planta | ✓ |  |  | 5 |
-| Snake plant | Planta | ✓ |  |  | 5 |
-| Snake plant | Planta | ✓ |  |  | 5 |
-| Snake Plant | Planta | ✓ |  |  |  |
-| Snake plant | Planta | ✓ |  |  | 5 |
-| Snake plant | Planta | ✓ |  |  | 5 |
+| Snake plant | Planta |  |  | excluded (integration: Planta) |  |
+| Snake plant | Planta |  |  | excluded (integration: Planta) |  |
+| Snake plant | Planta |  |  | excluded (integration: Planta) |  |
+| Snake Plant | Planta |  |  | excluded (integration: Planta) |  |
+| Snake plant | Planta |  |  | excluded (integration: Planta) |  |
+| Snake plant | Planta |  |  | excluded (integration: Planta) |  |
 | Solar Forecast Energy AI | Solar Forecast Energy AI | ✓ |  |  |  |
 | Solar Forecast GPM | Solar Forecast GPM | ✓ |  |  |  |
 | Solar Forecast ML | Solar Forecast ML | ✓ |  |  |  |
@@ -443,26 +443,26 @@ One row per device. Watching 346 of 553; 207 set aside (integrations and devices
 | Sonne | Sun |  |  | service |  |
 | SONOFF Dongle Flasher | Home Assistant Supervisor |  |  | service |  |
 | Soundmaster NR850 | Universal Infrared (IR) Remotes | ✓ | freeze (device) |  |  |
-| Spider Plant | Planta | ✓ |  |  | 2 |
-| Spider Plant | Planta | ✓ |  |  | 2 |
+| Spider Plant | Planta |  |  | excluded (integration: Planta) |  |
+| Spider Plant | Planta |  |  | excluded (integration: Planta) |  |
 | Spook 👻 Your homie | Marketplace |  |  | service |  |
 | Spülmaschine | Tasmota | ✓ |  |  | 2 |
 | Spülmaschine | WashData | ✓ |  |  | 2 |
 | Stadt Rauenberg | Deutscher Wetterdienst (DWD) Weather Warnings |  |  | service |  |
-| Staghorn Fern | Planta | ✓ |  |  | 3 |
-| Staghorn Fern | Planta | ✓ |  |  | 3 |
-| Staghorn Fern | Planta | ✓ |  |  | 3 |
+| Staghorn Fern | Planta |  |  | excluded (integration: Planta) |  |
+| Staghorn Fern | Planta |  |  | excluded (integration: Planta) |  |
+| Staghorn Fern | Planta |  |  | excluded (integration: Planta) |  |
 | Stephan IPhone | Mobile App |  |  | excluded (integration: Mobile App) |  |
 | Stephans Iphone | iCloud3 | ✓ |  |  |  |
 | Storage Manager | Marketplace |  |  | service |  |
 | Storage Manager | Storage Manager |  |  | service |  |
 | Strimmer | ESPHome | ✓ |  |  |  |
 | Strimmer | Home Assistant Supervisor |  |  | service |  |
-| String of Hearts | Planta | ✓ |  |  |  |
-| String of Pearls | Planta | ✓ |  |  |  |
-| Striped Begonia | Planta | ✓ |  |  | 2 |
-| Striped Begonia | Planta | ✓ |  |  | 2 |
-| Sun Changing begonia | Planta | ✓ |  |  |  |
+| String of Hearts | Planta |  |  | excluded (integration: Planta) |  |
+| String of Pearls | Planta |  |  | excluded (integration: Planta) |  |
+| Striped Begonia | Planta |  |  | excluded (integration: Planta) |  |
+| Striped Begonia | Planta |  |  | excluded (integration: Planta) |  |
+| Sun Changing begonia | Planta |  |  | excluded (integration: Planta) |  |
 | Sunlight Intensity | Sunlight Intensity | ✓ |  |  |  |
 | Sunlight Intensity | Marketplace |  |  | service |  |
 | Sunseeker lawn mower | Marketplace |  |  | service |  |
@@ -504,7 +504,7 @@ One row per device. Watching 346 of 553; 207 set aside (integrations and devices
 | Trockner & Waschmaschine Button | Zigbee2MQTT | ✓ |  |  |  |
 | Tuya Local | Marketplace |  |  | service |  |
 | Ugreen Nas | Beszel API | ✓ |  |  |  |
-| Umbrella Tree | Planta | ✓ |  |  |  |
+| Umbrella Tree | Planta |  |  | excluded (integration: Planta) |  |
 | Universal Infrared (IR) Remotes | Marketplace |  |  | service |  |
 | Universal Remote Card | Marketplace |  |  | service |  |
 | Update Manager | Marketplace |  |  | service |  |
@@ -513,16 +513,16 @@ One row per device. Watching 346 of 553; 207 set aside (integrations and devices
 | Uptime | Uptime |  |  | service |  |
 | Uptime Card | Marketplace |  |  | service |  |
 | US2000 | Network UPS Tools (NUT) | ✓ |  |  |  |
-| Vanilla Plant | Planta | ✓ |  |  | 2 |
-| Vanilla Plant | Planta | ✓ |  |  | 2 |
-| Variegated Giant Pothos | Planta | ✓ |  |  |  |
-| Variegated ivy | Planta | ✓ |  |  |  |
-| Variegated lance leaf pothos | Planta | ✓ |  |  |  |
-| Variegated Peace Lily | Planta | ✓ |  |  |  |
+| Vanilla Plant | Planta |  |  | excluded (integration: Planta) |  |
+| Vanilla Plant | Planta |  |  | excluded (integration: Planta) |  |
+| Variegated Giant Pothos | Planta |  |  | excluded (integration: Planta) |  |
+| Variegated ivy | Planta |  |  | excluded (integration: Planta) |  |
+| Variegated lance leaf pothos | Planta |  |  | excluded (integration: Planta) |  |
+| Variegated Peace Lily | Planta |  |  | excluded (integration: Planta) |  |
 | Vehicle Status Card | Marketplace |  |  | service |  |
 | Velux WLR 160 | Universal Infrared (IR) Remotes | ✓ |  |  |  |
-| Velvet Cardboard Anthurium | Planta | ✓ |  |  |  |
-| Velvet Leaf Philodendron | Planta | ✓ |  |  |  |
+| Velvet Cardboard Anthurium | Planta |  |  | excluded (integration: Planta) |  |
+| Velvet Leaf Philodendron | Planta |  |  | excluded (integration: Planta) |  |
 | Vertical Stack In Card | Marketplace |  |  | service |  |
 | VW Group Connect | Marketplace |  |  | service |  |
 | VW Group Connect Settings | VW Group Connect |  |  | service |  |
@@ -540,11 +540,11 @@ One row per device. Watching 346 of 553; 207 set aside (integrations and devices
 | Weather Fusion AI (Home) | Weather Fusion AI |  |  | service |  |
 | Weather Radar Card | Marketplace |  |  | service |  |
 | WebRTC Camera | Marketplace |  |  | service |  |
-| Weeping Fig | Planta | ✓ |  |  |  |
+| Weeping Fig | Planta |  |  | excluded (integration: Planta) |  |
 | Weihnachtsbaum ZigBee | Zigbee2MQTT | ✓ |  |  |  |
 | Wetter | Wetter & Warnungen |  |  | service |  |
 | Wetter & Warnungen | Marketplace |  |  | service |  |
-| Whale fin snake plant | Planta | ✓ |  |  |  |
+| Whale fin snake plant | Planta |  |  | excluded (integration: Planta) |  |
 | White IR Sender | Zigbee2MQTT | ✓ |  |  |  |
 | Wintergarten Plant Light | Zigbee2MQTT | ✓ |  |  |  |
 | Wintergarten Tür | Zigbee2MQTT | ✓ |  |  |  |
@@ -558,8 +558,8 @@ One row per device. Watching 346 of 553; 207 set aside (integrations and devices
 | Zigporter | Marketplace |  |  | service |  |
 | Zirkulationspumpe ZigBee | Zigbee2MQTT | ✓ |  |  |  |
 | Zoe Insights | BEV Insights |  |  | service |  |
-| Zz Plant | Planta | ✓ |  |  |  |
-| Zz Zenzi | Planta | ✓ |  |  |  |
+| Zz Plant | Planta |  |  | excluded (integration: Planta) |  |
+| Zz Zenzi | Planta |  |  | excluded (integration: Planta) |  |
 
 Set aside, by reason:
 
