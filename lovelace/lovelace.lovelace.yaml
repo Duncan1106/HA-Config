@@ -4575,6 +4575,312 @@ config:
             - 4f7767cac0c342edb25e991662a2f56c
         loop_mode: loopback
         type: custom:simple-swipe-card
+      - auto_height: true
+        auto_hide_pagination: 5000
+        cards:
+        - content: "<style>.hx { display:grid; gap:10px; }\n.hx [data-entity] { cursor:pointer;\
+            \ }\n.hx .box { --c:var(--secondary-text-color); border:2px solid var(--divider-color);\
+            \ border-radius:12px; padding:0 14px 14px; overflow:hidden; container-type:inline-size;\
+            \ }\n.hx .heat { --c:#fb8c00; } .hx .run { --c:#43a047; } .hx .wait {\
+            \ --c:#fdd835; }\n.hx .bar { height:8px; margin:0 -14px 12px; background:var(--c);\
+            \ overflow:hidden; }\n.hx .heat .bar, .hx .run .bar { background:none;\
+            \ }\n.hx .heat .bar::before, .hx .run .bar::before { content:\"\"; display:block;\
+            \ height:8px; width:calc(100% + 24px); margin-left:-24px; background:radial-gradient(circle,var(--c)\
+            \ 4px,transparent 4.5px) 0 0/24px 8px; animation:hxflow 1s steps(24) infinite;\
+            \ }\n@keyframes hxflow { to { transform:translateX(24px); } }\n.hx .head\
+            \ { display:flex; justify-content:space-between; align-items:flex-start;\
+            \ gap:12px; }\n.hx .big { font-size:30px; font-weight:700; color:var(--c);\
+            \ }\n.hx .why { font-size:19px; font-weight:600; margin:2px 0; }\n.hx\
+            \ .meta { font-size:14px; color:var(--secondary-text-color); }\n.hx .num\
+            \ { font-size:34px; font-weight:700; text-align:right; white-space:nowrap;\
+            \ }\n.hx .num small { display:block; font-size:14px; font-weight:400;\
+            \ color:var(--secondary-text-color); }\n.hx .sec { font-size:16px; font-weight:600;\
+            \ margin:14px 0 6px; }\n.hx .prow { display:grid; grid-template-columns:minmax(120px,auto)\
+            \ 1fr auto; gap:10px; align-items:center; margin:6px 0; font-size:15px;\
+            \ }\n.hx .pbar { height:14px; background:var(--divider-color); border-radius:7px;\
+            \ overflow:hidden; }\n.hx .pbar i { display:block; height:100%; }\n.hx\
+            \ .tiles, .hx .chips { --n:2; display:grid; grid-template-columns:repeat(var(--n),minmax(0,1fr));\
+            \ gap:6px; }\n.hx .tiles > :nth-child(2n+1):last-child, .hx .chips > :nth-child(2n+1):last-child,\
+            \ .hx .tile.wide { grid-column:1/-1; }\n@container (min-width:480px) {\
+            \ .hx .tiles, .hx .chips { --n:3; } .hx .tiles > :nth-child(3n+1):last-child,\
+            \ .hx .chips > :nth-child(3n+1):last-child { grid-column:1/-1; } }\n@container\
+            \ (min-width:720px) { .hx .tiles, .hx .chips { --n:4; } .hx .tiles > :nth-child(4n+1):last-child,\
+            \ .hx .chips > :nth-child(4n+1):last-child { grid-column:1/-1; } }\n.hx\
+            \ .tile { background:var(--secondary-background-color); border-radius:8px;\
+            \ padding:8px; text-align:center; }\n.hx .tile.wide { font-size:17px;\
+            \ font-weight:600; }\n.hx .tile.bad { outline:2px solid #e53935; }\n.hx\
+            \ .tile b { display:block; font-size:19px; }\n.hx .tile span { font-size:13px;\
+            \ color:var(--secondary-text-color); }\n.hx .tile small { display:block;\
+            \ font-size:12px; color:var(--secondary-text-color); }\n.hx .rule { display:flex;\
+            \ flex-wrap:wrap; align-items:center; gap:2px 10px; padding:6px 8px; border-radius:8px;\
+            \ border-left:4px solid transparent; }\n.hx .rule.act { background:var(--secondary-background-color);\
+            \ border-left-color:var(--c); }\n.hx .rule b { min-width:110px; }\n.hx\
+            \ .chip { padding:6px 8px; border-radius:8px; background:var(--secondary-background-color);\
+            \ }\n.hx .chip.act { outline:2px solid var(--c); }\n.hx details { margin-top:12px;\
+            \ color:var(--secondary-text-color); font-size:14px; }\n.hx summary {\
+            \ cursor:pointer; font-size:15px; }</style>\n{% set e = 'binary_sensor.garden_house_heating_demand'\
+            \ %}\n{% set tm = 'timer.gartenhaus_heizlufter_timer' %}\n{% set on =\
+            \ is_state(e, 'on') %}\n{% set used = state_attr(e, 'energy_today_kwh')\
+            \ | float(0) %}\n{% set budget = state_attr(e, 'budget_kwh') | float(1)\
+            \ %}\n{% set pct = ((used / budget * 100) if budget > 0 else 0) | round(0)\
+            \ | int %}\n{% set branch = state_attr(e, 'branch') | string %}\n{% set\
+            \ fin_raw = state_attr(tm, 'finishes_at') %}\n{% set fin = as_datetime(fin_raw)\
+            \ if fin_raw else none %}\n{% set timer_on = is_state(tm, 'active') and\
+            \ fin is not none %}\n{% set left = ((fin - now()).total_seconds() / 60)\
+            \ | round(0) | int if timer_on else 0 %}\n{% set why = {\n  'hard_cutoff':\
+            \ 'Reached 10 \xB0C, heater cut off',\n  'latch_keep_on': 'Heating, stays\
+            \ on until the 10 \xB0C cutoff',\n  'freeze_current': 'Freeze risk, temperature\
+            \ at or below 2 \xB0C',\n  'freeze_24h_min': 'Freeze risk, 24 h minimum\
+            \ at or below 0.5 \xB0C',\n  'opportunistic_solar': 'Free heat from solar\
+            \ surplus',\n  'cheap_preheat': 'Pre-heating on cheap tariff (00-05 h)',\n\
+            \  'above_ceiling': 'Above 10 \xB0C, no heat needed',\n  'idle': 'Nothing\
+            \ to do'\n} %}\n{% set active = {'hard_cutoff':'hard_off', 'above_ceiling':'hard_off',\
+            \ 'freeze_current':'freeze_now', 'freeze_24h_min':'freeze_min', 'opportunistic_solar':'opp',\
+            \ 'cheap_preheat':'cheap'}.get(branch, '') %}\n{% set labels = {'temp':'\U0001F321\
+            \uFE0F Temperature', 'tmin':'\U0001F976 24 h min', 'solar':'\u2600\uFE0F\
+            \ Solar', 'batt':'\U0001F50B Battery', 'switch':'\U0001F50C Switch'} %}\n\
+            {% set meaning = {\n  'hard_off': 'Temp \u2265 10 \xB0C, hard cutoff',\n\
+            \  'freeze_now': 'Temp \u2264 2 \xB0C, emergency',\n  'freeze_min': '24\
+            \ h min \u2264 0.5 \xB0C while temp < 8 \xB0C',\n  'opp': 'Solar surplus\
+            \ heating',\n  'cheap': 'Cheap tariff pre-heat, 00-05 h'\n} %}\n{% set\
+            \ inputs = (state_attr(e, 'inputs') or '').split('\\n') %}\n{% set rules\
+            \ = (state_attr(e, 'rules') or '').split('\\n') %}\n{% set ns = namespace(temp='\u2013\
+            ') %}\n{% for l in inputs if l | trim != '' %}{% set h = l.split(' (')[0].split('\
+            \ ', 1) %}{% if h[0] == 'temp' and h | length > 1 %}{% set ns.temp = h[1]\
+            \ %}{% endif %}{% endfor %}\n{% set col = '#43a047' if pct < 80 else '#fb8c00'\
+            \ if pct < 100 else '#e53935' %}\n<div class=\"hx\"><div class=\"box {{\
+            \ 'heat' if on else '' }}\">\n  <div class=\"bar\"></div>\n  <div class=\"\
+            head\">\n    <div data-entity=\"{{ e }}\">\n      <div class=\"big\">{{\
+            \ '\U0001F525 HEATING' if on else '\u2744\uFE0F IDLE' }}</div>\n     \
+            \ <div class=\"why\">{{ why.get(branch, branch) }}</div>\n      <div class=\"\
+            meta\"><code>{{ branch }}</code> \xB7 changed {{ relative_time(states[e].last_changed)\
+            \ }} ago</div>\n    </div>\n    <div class=\"num\" data-entity=\"{{ e\
+            \ }}\">{{ ns.temp }}<small>inside</small></div>\n  </div>\n  {% if timer_on\
+            \ %}<div class=\"meta\" style=\"margin-top:6px\" data-entity=\"{{ tm }}\"\
+            >\u23F1\uFE0F Safety timer ends <b>{{ fin.astimezone().strftime('%H:%M')\
+            \ }}</b> \xB7 about {{ left }} min left</div>{% endif %}\n  <div class=\"\
+            sec\">\u26A1 Energy budget today</div>\n  <div class=\"prow\" data-entity=\"\
+            {{ e }}\"><span>{{ used | round(2) }} / {{ budget | round(2) }} kWh</span><div\
+            \ class=\"pbar\"><i style=\"width:{{ [pct, 100] | min }}%;background:{{\
+            \ col }}\"></i></div><b>{{ pct }} %</b></div>\n  <div class=\"meta\">Day\
+            \ started at {{ state_attr(e, 'energy_start_of_day') | float(0) | round(2)\
+            \ }} kWh</div>\n  <div class=\"sec\">\U0001F321\uFE0F Inputs</div>\n \
+            \ <div class=\"tiles\">\n  {% for l in inputs if l | trim != '' %}\n \
+            \   {% set p = l.split(' (') %}{% set h = p[0].split(' ', 1) %}\n    {%\
+            \ if h[0] != 'energy' %}\n    <div class=\"tile\" data-entity=\"{{ 'switch.gartenhaus_technik_1'\
+            \ if h[0] == 'switch' else e }}\"><b>{{ h[1] if h | length > 1 else '\u2013\
+            ' }}</b><span>{{ labels.get(h[0], h[0]) }}</span>{% if p | length > 1\
+            \ %}<small>{{ p[1].rstrip(')') }}</small>{% endif %}</div>\n    {% endif\
+            \ %}\n  {% endfor %}\n  </div>\n  <div class=\"sec\">\U0001F4CB Rules</div>\n\
+            \  {% for l in rules if l | trim != '' %}\n    {% set p = l.split('(')\
+            \ %}{% set h = p[0].split() %}\n    <div class=\"rule {{ 'act' if h[0]\
+            \ == active else '' }}\"><b>{{ '\U0001F449 ' if h[0] == active else ''\
+            \ }}{{ h[0] }}</b><span>{{ '\u2705' if h | length > 1 and h[1] == '\u2713\
+            ' else '\u274C' }}</span><span>{{ meaning.get(h[0], '') }}</span>{% if\
+            \ p | length > 1 %}<span class=\"meta\">{{ p[1].rstrip(')') | replace('\u2713\
+            ', '\u2705') | replace('\u2717', '\u274C') }}</span>{% endif %}</div>\n\
+            \  {% endfor %}\n  <details><summary>\u2139\uFE0F How it works</summary>\n\
+            \    <ul><li>490 W heater, normal draw 350-650 W</li><li>Safety timer\
+            \ per run: up to 60 min, trimmed to end at 05:00, otherwise 15 min</li><li>Latch:\
+            \ once on, stays on until 10 \xB0C or the timer ends</li><li>Snapshot\
+            \ refreshes every 5 min and on temperature or switch changes</li></ul>\n\
+            \  </details>\n  <div class=\"meta\" style=\"margin-top:10px\">\U0001F552\
+            \ {{ state_attr(e, 'trace') }} \xB7 updated {{ relative_time(states[e].last_updated)\
+            \ }} ago</div>\n</div></div>\n"
+          ignore_line_breaks: true
+          type: custom:html-template-card
+        - content: "<style>.hx { display:grid; gap:10px; }\n.hx [data-entity] { cursor:pointer;\
+            \ }\n.hx .box { --c:var(--secondary-text-color); border:2px solid var(--divider-color);\
+            \ border-radius:12px; padding:0 14px 14px; overflow:hidden; container-type:inline-size;\
+            \ }\n.hx .heat { --c:#fb8c00; } .hx .run { --c:#43a047; } .hx .wait {\
+            \ --c:#fdd835; }\n.hx .bar { height:8px; margin:0 -14px 12px; background:var(--c);\
+            \ overflow:hidden; }\n.hx .heat .bar, .hx .run .bar { background:none;\
+            \ }\n.hx .heat .bar::before, .hx .run .bar::before { content:\"\"; display:block;\
+            \ height:8px; width:calc(100% + 24px); margin-left:-24px; background:radial-gradient(circle,var(--c)\
+            \ 4px,transparent 4.5px) 0 0/24px 8px; animation:hxflow 1s steps(24) infinite;\
+            \ }\n@keyframes hxflow { to { transform:translateX(24px); } }\n.hx .head\
+            \ { display:flex; justify-content:space-between; align-items:flex-start;\
+            \ gap:12px; }\n.hx .big { font-size:30px; font-weight:700; color:var(--c);\
+            \ }\n.hx .why { font-size:19px; font-weight:600; margin:2px 0; }\n.hx\
+            \ .meta { font-size:14px; color:var(--secondary-text-color); }\n.hx .num\
+            \ { font-size:34px; font-weight:700; text-align:right; white-space:nowrap;\
+            \ }\n.hx .num small { display:block; font-size:14px; font-weight:400;\
+            \ color:var(--secondary-text-color); }\n.hx .sec { font-size:16px; font-weight:600;\
+            \ margin:14px 0 6px; }\n.hx .prow { display:grid; grid-template-columns:minmax(120px,auto)\
+            \ 1fr auto; gap:10px; align-items:center; margin:6px 0; font-size:15px;\
+            \ }\n.hx .pbar { height:14px; background:var(--divider-color); border-radius:7px;\
+            \ overflow:hidden; }\n.hx .pbar i { display:block; height:100%; }\n.hx\
+            \ .tiles, .hx .chips { --n:2; display:grid; grid-template-columns:repeat(var(--n),minmax(0,1fr));\
+            \ gap:6px; }\n.hx .tiles > :nth-child(2n+1):last-child, .hx .chips > :nth-child(2n+1):last-child,\
+            \ .hx .tile.wide { grid-column:1/-1; }\n@container (min-width:480px) {\
+            \ .hx .tiles, .hx .chips { --n:3; } .hx .tiles > :nth-child(3n+1):last-child,\
+            \ .hx .chips > :nth-child(3n+1):last-child { grid-column:1/-1; } }\n@container\
+            \ (min-width:720px) { .hx .tiles, .hx .chips { --n:4; } .hx .tiles > :nth-child(4n+1):last-child,\
+            \ .hx .chips > :nth-child(4n+1):last-child { grid-column:1/-1; } }\n.hx\
+            \ .tile { background:var(--secondary-background-color); border-radius:8px;\
+            \ padding:8px; text-align:center; }\n.hx .tile.wide { font-size:17px;\
+            \ font-weight:600; }\n.hx .tile.bad { outline:2px solid #e53935; }\n.hx\
+            \ .tile b { display:block; font-size:19px; }\n.hx .tile span { font-size:13px;\
+            \ color:var(--secondary-text-color); }\n.hx .tile small { display:block;\
+            \ font-size:12px; color:var(--secondary-text-color); }\n.hx .rule { display:flex;\
+            \ flex-wrap:wrap; align-items:center; gap:2px 10px; padding:6px 8px; border-radius:8px;\
+            \ border-left:4px solid transparent; }\n.hx .rule.act { background:var(--secondary-background-color);\
+            \ border-left-color:var(--c); }\n.hx .rule b { min-width:110px; }\n.hx\
+            \ .chip { padding:6px 8px; border-radius:8px; background:var(--secondary-background-color);\
+            \ }\n.hx .chip.act { outline:2px solid var(--c); }\n.hx details { margin-top:12px;\
+            \ color:var(--secondary-text-color); font-size:14px; }\n.hx summary {\
+            \ cursor:pointer; font-size:15px; }</style>\n{% set e = 'binary_sensor.pool_regenwasserpumpe_erforderlich'\
+            \ %}\n{% set sw = 'switch.garten_poolregenwasserpumpe' %}\n{% set pw =\
+            \ 'sensor.garten_poolregenwasserpumpe_leistung' %}\n{# hardcoded from\
+            \ the sensor/automation: update if they change #}\n{% set min_mm = 2.5\
+            \ %}{% set force_mm = 20 %}{% set max_s = 3600 %}{% set frost_temp = 1\
+            \ %}{% set ice_limit = 3 %}{% set grace_s = 660 %}{% set long_run_s =\
+            \ 90 %}\n{% set r = state_attr(e, 'block_reason') | string %}\n{% set\
+            \ on = is_state(e, 'on') %}\n{% set needed = state_attr(e, 'pumping_needed')\
+            \ | bool(false) %}\n{% set forced = state_attr(e, 'force_active') | bool(false)\
+            \ %}\n{% set rain = state_attr(e, 'rain_since_reset_mm') | float(0) %}\n\
+            {% set vol = state_attr(e, 'volume_l') | float(0) %}\n{% set rate = state_attr(e,\
+            \ 'rain_rate') | float(0) %}\n{% set rt = state_attr(e, 'runtime_seconds')\
+            \ | int(0) %}\n{% set cap = state_attr(e, 'runtime_capped_seconds') |\
+            \ int(0) %}\n{% set planned = state_attr(e, 'runtime_time') %}\n{% set\
+            \ exceeds = state_attr(e, 'exceeds_max') | bool(false) %}\n{% set frost\
+            \ = state_attr(e, 'frost_block') | bool(false) %}\n{% set temp = state_attr(e,\
+            \ 'temp_c') | float(none) %}\n{% set basin = state_attr(e, 'temp_basin')\
+            \ | float(none) %}\n{% set teff = state_attr(e, 't_eff') | float(none)\
+            \ %}\n{% set ice = state_attr(e, 'ice_index') | float(0) %}\n{% set solar\
+            \ = state_attr(e, 'solar_w') | float(0) %}\n{% set gain = state_attr(e,\
+            \ 'sun_gain') | float(0) %}\n{% set elev = state_attr(e, 'sun_elevation')\
+            \ | float(0) %}\n{% set day = state_attr(e, 'daytime') | bool(false) %}\n\
+            {% set wet = state_attr(e, 'wet_now') | bool(false) %}\n{% set mv = state_attr(e,\
+            \ 'conductivity_mv') | float(none) %}\n{% set thr = state_attr(e, 'wet_threshold_mv')\
+            \ | float(0) %}\n{% set dry = state_attr(e, 'dry_for_min') | float(0)\
+            \ %}\n{% set hold = state_attr(e, 'dry_hold_min') | float(0) %}\n{% set\
+            \ spm = state_attr(e, 'seconds_per_mm') | float(0) %}\n{% set nom = state_attr(e,\
+            \ 'nominal_seconds_per_mm') | float(0) %}\n{% set last_m = state_attr(e,\
+            \ 'last_measured_s_per_mm') | float(0) %}\n{% set cal = state_attr(e,\
+            \ 'calibration_runs') | int(0) %}\n{% set part = state_attr(e, 'partial_runs')\
+            \ | int(0) %}\n{% set basin_ok = basin is not none and basin >= frost_temp\
+            \ %}\n{% set ice_ok = ice <= ice_limit %}\n{% set pump_on = is_state(sw,\
+            \ 'on') %}\n{% set pump_w = states(pw) | float(0) %}\n{% set pump_s =\
+            \ ((now() - states[sw].last_changed).total_seconds()) | int(0) if pump_on\
+            \ else 0 %}\n{% set stop_after = cap + grace_s if cap >= long_run_s else\
+            \ cap %}\n{% set left = [((stop_after - pump_s) / 60) | round(0) | int,\
+            \ 0] | max %}\n{% macro pbar(p, col) %}{% set n = [[p, 0] | max, 100]\
+            \ | min %}<div class=\"pbar\"><i style=\"width:{{ n | round(0) | int }}%;background:{{\
+            \ col }}\"></i></div>{% endmacro %}\n{% macro ago(v) %}{% set t = v |\
+            \ int(0) %}{% if t > 0 %}{{ relative_time(as_datetime(t)) }} ago{% else\
+            \ %}never{% endif %}{% endmacro %}\n{% set reasons = {\n  'no pumping\
+            \ needed': 'Not enough rain collected',\n  'night': 'Night, pump only\
+            \ runs in daylight',\n  'temperature sensor unavailable': 'Temperature\
+            \ sensor unavailable',\n  'frost / ice': 'Frost or ice on the cover',\n\
+            \  'forced (rain above limit)': 'Forced, rain above the limit',\n  'conductivity\
+            \ sensor unavailable': 'Wetness sensor unavailable',\n  'sensor wet':\
+            \ 'Cover sensor is wet',\n  'rain rate above 0': 'It is raining right\
+            \ now',\n  'waiting for dry hold': 'Waiting for the dry hold time',\n\
+            \  'ok': 'All gates passed'\n} %}\n{% set rules = {\n  'no pumping needed':\
+            \ ['needed', 'At least 2.5 mm since reset'],\n  'night': ['daylight',\
+            \ 'Only pump while the sun is up'],\n  'temperature sensor unavailable':\
+            \ ['temp_valid', 'Outdoor temperature needed for the frost model'],\n\
+            \  'frost / ice': ['no_frost', 'Basin \u2265 1 \xB0C and ice index \u2264\
+            \ 3 \xB0C\xB7h'],\n  'forced (rain above limit)': ['force', 'At 20 mm\
+            \ skip wet, rain and dry-hold gates (frost still applies)'],\n  'conductivity\
+            \ sensor unavailable': ['sensor_valid', 'Wetness sensor must report'],\n\
+            \  'sensor wet': ['sensor_dry', 'Wait while the cover is wet'],\n  'rain\
+            \ rate above 0': ['no_rain', 'Wait while it rains'],\n  'waiting for dry\
+            \ hold': ['dry_hold', 'Dry for 10 min before pumping'],\n  'ok': ['release',\
+            \ 'All gates passed, pump on']\n} %}\n{% set checks = {\n  'no pumping\
+            \ needed': needed, 'night': day, 'temperature sensor unavailable': temp\
+            \ is not none,\n  'frost / ice': not frost, 'forced (rain above limit)':\
+            \ forced, 'conductivity sensor unavailable': mv is not none,\n  'sensor\
+            \ wet': not wet, 'rain rate above 0': rate <= 0, 'waiting for dry hold':\
+            \ dry >= hold, 'ok': on\n} %}\n{% set cls = 'run' if on else ('wait' if\
+            \ needed else '') %}\n<div class=\"hx\"><div class=\"box {{ cls }}\">\n\
+            \  <div class=\"bar\"></div>\n  <div class=\"head\">\n    <div data-entity=\"\
+            {{ e }}\">\n      <div class=\"big\">{{ '\U0001F534 PUMPING' if on else\
+            \ ('\U0001F7E1 BLOCKED' if needed else '\U0001F7E2 IDLE') }}</div>\n \
+            \     <div class=\"why\">{{ reasons.get(r, r) }}{{ ' (forced)' if forced\
+            \ else '' }}</div>\n      <div class=\"meta\"><code>{{ r }}</code> \xB7\
+            \ changed {{ relative_time(states[e].last_changed) }} ago</div>\n    </div>\n\
+            \    <div class=\"num\" data-entity=\"{{ e }}\">{{ rain | round(1) }}\
+            \ mm<small>{{ vol | round(0) | int }} L \xB7 reset {{ ago(state_attr(e,\
+            \ 'last_reset')) }}</small></div>\n  </div>\n  {% if pump_on %}<div class=\"\
+            meta\" style=\"margin-top:6px\" data-entity=\"{{ pw }}\">\u2699\uFE0F\
+            \ Pump running \xB7 <b>{{ pump_w | round(0) | int }} W</b> \xB7 {{ (pump_s\
+            \ / 60) | int }} min in \xB7 up to {{ left }} min left</div>{% endif %}\n\
+            \  <div class=\"sec\">\U0001F4A7 Rain budget</div>\n  <div class=\"prow\"\
+            ><span>\U0001F3AF Pump threshold</span>{{ pbar(rain / min_mm * 100, '#1e88e5')\
+            \ }}<b>{{ rain | round(1) }} / {{ min_mm }} mm</b></div>\n  <div class=\"\
+            prow\"><span>\U0001F6A8 Force limit</span>{{ pbar(rain / force_mm * 100,\
+            \ '#e53935') }}<b>{{ rain | round(1) }} / {{ force_mm }} mm</b></div>\n\
+            \  <div class=\"prow\"><span>\u23F1\uFE0F Runtime</span>{{ pbar(cap /\
+            \ max_s * 100, '#43a047') }}<b>{{ planned }} \xB7 {{ cap }} / {{ max_s\
+            \ }} s{{ ' \u26A0\uFE0F' if exceeds else '' }}</b></div>\n  <div class=\"\
+            prow\"><span>\U0001F3DC\uFE0F Dry hold</span>{{ pbar(dry / hold * 100\
+            \ if hold > 0 else 100, '#fb8c00') }}<b>{{ 'over 24 h' if dry >= 1440\
+            \ else (dry | round(0) | int ~ ' min') }} / {{ hold | round(0) | int }}\
+            \ min</b></div>\n  <div class=\"tiles\" style=\"margin-top:8px\"><div\
+            \ class=\"tile wide\" data-entity=\"script.pool_rain_counter_reset\">\U0001F504\
+            \ Reset rain counter<small>opens the script, tap Run to reset</small></div></div>\n\
+            \  <div class=\"meta\" style=\"margin-top:8px\">\U0001F4CA {{ spm | round(1)\
+            \ }} s/mm (nominal {{ nom | round(1) }}, last {{ last_m | round(1) }})\
+            \ \xB7 {{ cal }} runs \xB7 {{ part }} partial</div>\n  <div class=\"sec\"\
+            >\U0001F50C Inputs</div>\n  <div class=\"tiles\">\n    <div class=\"tile\"\
+            \ data-entity=\"{{ e }}\"><b>{{ temp | round(1) if temp is not none else\
+            \ '\u2013' }} \xB0C</b><span>\U0001F321\uFE0F Outside air</span></div>\n\
+            \    <div class=\"tile {{ '' if basin_ok else 'bad' }}\" data-entity=\"\
+            {{ e }}\"><b>{{ basin | round(1) if basin is not none else '\u2013' }}\
+            \ \xB0C</b><span>\U0001F9CA Basin</span><small>min {{ frost_temp }} \xB0\
+            C</small></div>\n    <div class=\"tile {{ '' if ice_ok else 'bad' }}\"\
+            \ data-entity=\"{{ e }}\"><b>{{ ice | round(1) }} \xB0C\xB7h</b><span>\u2744\
+            \uFE0F Ice</span><small>limit {{ ice_limit }} \xB7 eff. {{ teff | round(1)\
+            \ if teff is not none else '\u2013' }} \xB0C</small></div>\n    <div class=\"\
+            tile\" data-entity=\"{{ e }}\"><b>{{ solar | round(0) | int }} W/m\xB2\
+            </b><span>\u2600\uFE0F Solar</span><small>on cover {{ (gain * 100) | round(0)\
+            \ | int }} %</small></div>\n    <div class=\"tile {{ '' if day else 'bad'\
+            \ }}\" data-entity=\"{{ e }}\"><b>{{ elev | round(1) }}\xB0</b><span>\U0001F324\
+            \uFE0F Sun</span><small>{{ 'day' if day else 'night' }}</small></div>\n\
+            \    <div class=\"tile {{ '' if rate <= 0 else 'bad' }}\" data-entity=\"\
+            {{ e }}\"><b>{{ rate | round(1) }} mm/h</b><span>\U0001F327\uFE0F Rain\
+            \ rate</span><small>must be 0</small></div>\n    <div class=\"tile {{\
+            \ 'bad' if wet else '' }}\" data-entity=\"{{ e }}\"><b>{{ mv | round(0)\
+            \ | int if mv is not none else '\u2013' }} mV</b><span>\U0001F4A6 Wetness</span><small>max\
+            \ {{ thr | round(0) | int }} \xB7 wet {{ ago(state_attr(e, 'last_wet'))\
+            \ }}</small></div>\n  </div>\n  <div class=\"sec\">\U0001F4CB Gates</div>\n\
+            \  <div class=\"chips\">\n  {% for k, v in rules.items() %}<div class=\"\
+            chip {{ 'act' if k == r else '' }}\" title=\"{{ v[1] }}\">{{ '\u2705'\
+            \ if checks[k] else '\u274C' }} {{ v[0] }}</div>{% endfor %}\n  </div>\n\
+            \  {% if r in rules %}<div class=\"meta\" style=\"margin-top:6px\">\U0001F449\
+            \ {{ rules[r][0] }}: {{ rules[r][1] }}</div>{% endif %}\n  <details><summary>\u2139\
+            \uFE0F How it works</summary>\n    <ul>\n      <li><b>Sensor:</b> rain\
+            \ is the weather station total counter minus a stored baseline. Refreshes\
+            \ every 5 min and on wet/dry changes.</li>\n      <li><b>Runtime:</b>\
+            \ rain \xD7 s/mm + 10 s startup. Needs 2.5 mm, capped at 3600 s, daylight\
+            \ only.</li>\n      <li><b>Wet:</b> conductivity above 2500 mV, any rain\
+            \ rate, or a failed sensor. Then it must stay dry for 10 min.</li>\n \
+            \     <li><b>Frost:</b> basin temp is air temp minus up to 3 \xB0C at\
+            \ night, offset by sun. Blocked below 1 \xB0C or when the ice index passes\
+            \ 3 \xB0C\xB7h.</li>\n      <li><b>Force:</b> at 20 mm the wet, rain and\
+            \ dry-hold gates are skipped. Frost still blocks.</li>\n      <li><b>Pump\
+            \ automation:</b> starts when the sensor turns on, retries hourly. Runs\
+            \ of 90 s or more need over 32 W within 100 s, else off and notify. Runs\
+            \ up to 11 min past the calculated time, stops below 32 W.</li>\n    \
+            \  <li><b>Dry stop:</b> resets the counter. First run since reset with\
+            \ at least 4 mm learns s/mm (20 % weight).</li>\n      <li><b>Power sensor:</b>\
+            \ reports once a minute, so the live line lags.</li>\n      <li>Limits\
+            \ (2.5 mm, 20 mm, 3600 s, 1 \xB0C, 3 \xB0C\xB7h, 32 W, 10 min) are hardcoded\
+            \ in the card.</li>\n    </ul>\n  </details>\n  <div class=\"meta\" style=\"\
+            margin-top:10px\">{{ state_attr(e, 'area_m2') }} m\xB2 \xB7 {{ state_attr(e,\
+            \ 'flow_l_min') }} L/min start \xB7 factor {{ state_attr(e, 'collection_factor')\
+            \ }} \xB7 updated {{ relative_time(states[e].last_updated) }} ago</div>\n\
+            </div></div>\n"
+          ignore_line_breaks: true
+          type: custom:html-template-card
+          visibility:
+          - condition: user
+            users:
+            - 4f7767cac0c342edb25e991662a2f56c
+        loop_mode: loopback
+        type: custom:simple-swipe-card
       type: grid
     - cards:
       - center_latitude: 0.0
