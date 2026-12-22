@@ -1,6 +1,6 @@
 # Device Sentinel v0.31.12 Classification
 
-Written 22 December 2026 at 00:00 (manual)
+Written 22 December 2026 at 08:00 (daily brief)
 How to read this file: [The Diagnostic Reports](https://github.com/TheThinkingHome/device_sentinel/wiki/The-Diagnostic-Reports) on the Device Sentinel wiki.
 
 One row per device. Watching 347 of 553; 206 set aside (integrations and devices you asked to exclude, service devices, disabled devices, duplicate coordinators, hardware already watched through another device, a router's entries for its Wi-Fi clients, devices with nothing switched on that can report, and devices with no entities). Every watched device is recorded; MUTED only suppresses judgment and reporting, and names every mute and its source. COPIES above 1 is a name shared by more than one registry device (a network-tracker ghost or a multi-homed double).
