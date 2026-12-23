@@ -1,0 +1,211 @@
+substitutions:
+  name: esp32-c3-mini--dht22-sensor
+  friendly_name: ESP32 C3 mini - DHT22 Compact
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  min_version: 2024.6.0
+  name_add_mac_suffix: false
+  on_boot: 
+    then:
+      - button.press: status_led_btn
+      - deep_sleep.prevent: deep
+      - if: 
+          condition:
+            - switch.is_off: disable_deepsleep
+          then:
+            - delay: 60s
+            - if: 
+                condition:
+                  - switch.is_off: disable_deepsleep
+                then:
+                  - deep_sleep.allow: deep
+esp32:
+  board: esp32-c3-devkitm-1
+  framework:
+    type: arduino
+
+# Enable logging
+logger:
+  level: VERBOSE
+  initial_level: INFO
+
+select:
+  - platform: logger
+    name: Logger Level 
+    id: logger_select
+
+# Enable Home Assistant API
+api:
+  encryption:
+    key: "AXfsQvDFfThiaps/L9S07/t/2DHDBJ7U04cOm4pHEWY="
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+    on_state_change: 
+      then:
+        - deep_sleep.prevent: deep
+
+deep_sleep:
+  id: deep
+  sleep_duration: 
+    minutes: 9.5
+  run_duration: 
+    seconds: 30
+      
+wifi:
+  networks:
+    - ssid: !secret wifi_ssid
+      password: !secret wifi_password
+      priority: 10
+      manual_ip: 
+        gateway: 198.51.100.23
+        dns1: 198.51.100.23
+        static_ip: 198.51.100.12
+        subnet: 255.255.255.0
+    - ssid: !secret wifi_ssid2
+      password: !secret wifi_password
+      priority: 8
+      manual_ip: 
+        gateway: 198.51.100.23
+        dns1: 198.51.100.23
+        static_ip: 198.51.100.12
+        subnet: 255.255.255.0
+
+  # Enable fallback hotspot (captive portal) in case wifi connection fails
+  ap:
+    ssid: "DHT22 Compact Fallback Hotspot"
+    password: !secret ap_password
+
+captive_portal:
+
+text_sensor:
+  - platform: wifi_info
+    ip_address:
+      name: IP Address
+
+output:
+  - platform: ledc
+    frequency: 19531Hz
+    max_power: 1.0
+    min_power: 0
+    pin: 
+      number: GPIO8
+      ignore_strapping_warning: True
+      inverted: True
+    id: led_blue
+
+number:
+  - platform: template
+    name: Status Led Brightness
+    min_value: 0
+    max_value: 100
+    initial_value: 50
+    restore_value: True
+    id: led_blue_level
+    mode: BOX
+    step: 1
+    optimistic: True
+    unit_of_measurement: '%'
+
+light:
+  - platform: monochromatic
+    output: led_blue
+    id: light_led_blue
+    name: Status Light
+    default_transition_length: 100ms
+    restore_mode: RESTORE_INVERTED_DEFAULT_OFF
+    
+switch:
+  - platform: template
+    assumed_state: False
+    id: disable_deepsleep
+    restore_mode: RESTORE_DEFAULT_OFF
+    name: Disable Deepsleep
+    optimistic: True
+    on_turn_on: 
+      then:
+        - deep_sleep.prevent: deep
+    on_turn_off: 
+      then:
+        - deep_sleep.allow: deep
+
+button:
+  - platform: template
+    name: Status LED
+    id: status_led_btn
+    on_press: 
+      then:
+        - light.turn_on: 
+            id: light_led_blue
+            brightness: !lambda return id(led_blue_level).state / 100.0;
+        - delay: 500ms
+        - light.turn_off: light_led_blue
+
+  - platform: restart
+    name: Restart
+
+binary_sensor:
+  - platform: status
+    name: Status
+    id: status_bin
+    on_state: 
+      then:
+        - if: 
+            condition: 
+              - binary_sensor.is_on: status_bin
+            then: 
+              - button.press: status_led_btn
+
+sensor:  
+  - platform: dht
+    update_interval: 5s
+    pin:
+      number: GPIO4
+      mode:
+        input: true
+        pullup: true
+    model: DHT22
+    temperature: 
+      accuracy_decimals: 2
+      name: Temperature
+      id: temperature
+      on_value: 
+        then:
+          - button.press: status_led_btn
+      filters:
+        - or:
+          - throttle: 60s
+          - delta: 3%
+    humidity: 
+      accuracy_decimals: 2
+      name: Humidity
+      id: humidity
+      filters:
+        - or:
+          - throttle: 60s
+          - delta: 3%
+
+  - platform: wifi_signal
+    accuracy_decimals: 1
+    name: Wifi Signal
+    update_interval: 5s
+    filters: 
+      - or: 
+        - delta: 5%
+        - throttle: 120s
+  
+  - platform: uptime
+    name: Uptime
+    update_interval: 3s
+    device_class: duration
+    accuracy_decimals: 1
+    state_class: total
+    unit_of_measurement: min
+    filters:
+      - lambda: !lambda 'return x / 60;' 
+      - or:
+        - delta: 5%
+        - throttle: 120s
