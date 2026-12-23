@@ -192,7 +192,7 @@ Rows | 15.5 Mio Rows
   
   <li> Tailscale (0.26.1) – <a href="https://github.com/hassio-addons/addon-tailscale">[Repo]</a> </li>
   
-  <li> Tailscale with features (0.26.1.10) – <a href="https://github.com/search?q=Tailscale%20with%20features">[Repo]</a> </li>
+  <li> Tailscale with features (x.x.x.x) – <a href="https://github.com/search?q=Tailscale%20with%20features">[Repo]</a> </li>
   
   <li> Zigbee2MQTT (2.7.2-1) – <a href="https://github.com/zigbee2mqtt/hassio-zigbee2mqtt/tree/master/zigbee2mqtt">[Repo]</a> </li>
 </ul>

@@ -1,5 +1,5 @@
 # Solar Forecast ML - System Report
-> Generated: 2026-12-22 23:30 | System: 18.63 kWp
+> Generated: 2026-12-23 23:30 | System: 18.63 kWp
 
 ---
 
@@ -19,15 +19,15 @@
 
 **Record Peak:** 5.15 kW (2026-12-22)
 
-**Total Production:** 44.8 kWh
+**Total Production:** 50.5 kWh
 
-**Average Accuracy:** 77.5%
+**Average Accuracy:** 77.8%
 
 ### Seasonal Production
 
 | Season | Best Day | Avg Daily | Total |
 |--------|----------|-----------|-------|
-| Winter | 17.58 kWh | 8.96 kWh | 44.8 kWh |
+| Winter | 17.58 kWh | 8.42 kWh | 50.5 kWh |
 | Spring | - | - | - |
 | Summer | - | - | - |
 | Autumn | - | - | - |
@@ -50,7 +50,7 @@ Headline east/west k_p90 pools raw samples per (elevation, sector); it uses elev
 
 | Computed on | Hours | Bins | Overlapping elev | Max east/west k_p90 | Diagnosis |
 |-------------|-------|------|------------------|---------------------|-----------|
-| 2026-12-22 | 30 | 8 | 0 | n/a | insufficient_same_elevation_east_west |
+| 2026-12-23 | 37 | 8 | 0 | n/a | insufficient_same_elevation_east_west |
 
 | Elev | Sector | Hours | k_avg | k_p90 | k_max | Headline |
 |------|--------|-------|-------|-------|-------|----------|
@@ -65,14 +65,14 @@ Not yet available. Needs one physics-calibration end-of-day run.
 
 | Physics ref kind | Samples | Ratio clamp hits |
 |------------------|---------|------------------|
-| forecast_physics | 62 | 0 |
+| forecast_physics | 85 | 0 |
 
 
 ---
 
 ## Message from the Captain's Log
 
-> *"The needs of the many outweigh the needs of the few... use solar power. - Spock"*
+> *"Make it so! And by 'it', I mean maximum solar efficiency. - Captain Picard"*
 
 Live long and prosper!
 

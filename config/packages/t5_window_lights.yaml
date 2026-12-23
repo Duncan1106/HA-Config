@@ -42,6 +42,16 @@ template:
         below: 1650
         for: "00:15:00"
         id: sun_off
+      # TV override
+      - trigger: numeric_state
+        entity_id: sensor.fernseher_power
+        above: 40
+        id: tick
+      - trigger: numeric_state
+        entity_id: sensor.fernseher_power
+        below: 40
+        for: "00:01:00"
+        id: tick
     binary_sensor:
       - name: T5 Window Lights
         unique_id: t5_window_lights
@@ -110,6 +120,8 @@ template:
             {% endif %}
             {{ ns.l }}
           # Nur Lampen mit t5_fensterlicht UND einem besonnten Richtungs-Label
+          tv_min_w: 40
+          tv_on: "{{ states('sensor.fernseher_power') | float(0) > tv_min_w }}"
           skip_entities: >
             {% set t5 = label_entities('t5_fensterlicht') %}
             {% set ns = namespace(l=[]) %}
@@ -118,11 +130,17 @@ template:
                 {% set ns.l = ns.l + [e] %}
               {% endfor %}
             {% endfor %}
+            {% if tv_on | bool(false) %}
+              {% for e in label_entities('t5_fernseh') if e in t5 and e not in ns.l %}
+                {% set ns.l = ns.l + [e] %}
+              {% endfor %}
+            {% endif %}
             {{ ns.l }}
         state: "{{ plant_on or ambient_on }}"
         attributes:
           sr_ts: "{{ sr_ts | float }}"
           ss_ts: "{{ ss_ts | float }}"
+          tv_override: "{{ tv_on }}"
           plant_window: "{{ plant_on }}"
           ambient_window: "{{ ambient_on }}"
           plant_start: "{{ start_ts | float | timestamp_custom('%H:%M') }}"
