@@ -7,16 +7,16 @@ One row per device. Watching 201 of 553; 352 set aside (integrations and devices
 
 | DEVICE | INTEGRATION | WATCHED | MUTED | SET ASIDE | COPIES |
 |---|---|---|---|---|---|
-| x.x.x.x | Ping (ICMP) |  |  | excluded (integration: Ping (ICMP)) |  |
-| x.x.x.x | Ping (ICMP) |  |  | excluded (integration: Ping (ICMP)) |  |
-| x.x.x.x | Ping (ICMP) |  |  | excluded (integration: Ping (ICMP)) |  |
-| x.x.x.x | Ping (ICMP) |  |  | excluded (integration: Ping (ICMP)) |  |
-| x.x.x.x | Ping (ICMP) |  |  | excluded (integration: Ping (ICMP)) |  |
-| x.x.x.x | Ping (ICMP) |  |  | excluded (integration: Ping (ICMP)) |  |
-| x.x.x.x | Ping (ICMP) |  |  | excluded (integration: Ping (ICMP)) |  |
-| x.x.x.x | Ping (ICMP) |  |  | excluded (integration: Ping (ICMP)) |  |
-| x.x.x.x | Ping (ICMP) |  |  | excluded (integration: Ping (ICMP)) |  |
-| x.x.x.x | Ping (ICMP) |  |  | excluded (integration: Ping (ICMP)) |  |
+| 1.0.0.1 | Ping (ICMP) |  |  | excluded (integration: Ping (ICMP)) |  |
+| 1.1.1.1 | Ping (ICMP) |  |  | excluded (integration: Ping (ICMP)) |  |
+| 149.112.112.112 | Ping (ICMP) |  |  | excluded (integration: Ping (ICMP)) |  |
+| 192.0.2.145 | Ping (ICMP) |  |  | excluded (integration: Ping (ICMP)) |  |
+| 198.51.100.23 | Ping (ICMP) |  |  | excluded (integration: Ping (ICMP)) |  |
+| 203.0.113.142 | Ping (ICMP) |  |  | excluded (integration: Ping (ICMP)) |  |
+| 198.51.100.102 | Ping (ICMP) |  |  | excluded (integration: Ping (ICMP)) |  |
+| 8.8.4.4 | Ping (ICMP) |  |  | excluded (integration: Ping (ICMP)) |  |
+| 8.8.8.8 | Ping (ICMP) |  |  | excluded (integration: Ping (ICMP)) |  |
+| 9.9.9.9 | Ping (ICMP) |  |  | excluded (integration: Ping (ICMP)) |  |
 | AC Din Rail Switch | Tuya Local | ✓ |  |  |  |
 | AC Din Rail Switch | Tuya |  |  | disabled |  |
 | AdGuard Home | Home Assistant Supervisor |  |  | service |  |
