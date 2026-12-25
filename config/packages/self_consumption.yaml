@@ -1,0 +1,80 @@
+# Package: self consumption (daily, monthly, yearly)
+template:
+  # Daily: every 5 minutes
+  - triggers:
+      - trigger: time_pattern
+        minutes: "/5"
+        seconds: 30
+      - &sc_start
+        trigger: homeassistant
+        event: start
+      - &sc_reload
+        trigger: event
+        event_type: event_template_reloaded
+      - trigger: template
+        value_template: >
+          {{ has_value('sensor.daily_solar_production')
+             and has_value('sensor.daily_netzeinspeisung') }}
+    variables:
+      solar: "{{ states('sensor.daily_solar_production') | float(0) }}"
+      export: "{{ states('sensor.daily_netzeinspeisung') | float(-1) }}"
+    sensor:
+      - name: "Self Consumption"
+        unique_id: self_consumption_daily
+        default_entity_id: sensor.self_consumption
+        unit_of_measurement: "%"
+        state_class: measurement
+        icon: mdi:solar-power
+        availability: "{{ solar | float > 0 and export | float >= 0 }}"
+        state: >
+          {{ (100 * (1 - export | float / solar | float)) | clamp(0, 100) | round(2) }}
+
+  # Monthly: every 15 minutes
+  - triggers:
+      - trigger: time_pattern
+        minutes: "/15"
+        seconds: 40
+      - *sc_start
+      - *sc_reload
+      - trigger: template
+        value_template: >
+          {{ has_value('sensor.monthly_solar_production')
+             and has_value('sensor.monthly_netzeinspeisung') }}
+    variables:
+      solar: "{{ states('sensor.monthly_solar_production') | float(0) }}"
+      export: "{{ states('sensor.monthly_netzeinspeisung') | float(-1) }}"
+    sensor:
+      - name: "Monthly Self Consumption"
+        unique_id: self_consumption_monthly
+        default_entity_id: sensor.monthly_self_consumption
+        unit_of_measurement: "%"
+        state_class: measurement
+        icon: mdi:calendar-month
+        availability: "{{ solar | float > 0 and export | float >= 0 }}"
+        state: >
+          {{ (100 * (1 - export | float / solar | float)) | clamp(0, 100) | round(2) }}
+
+  # Yearly: hourly
+  - triggers:
+      - trigger: time_pattern
+        hours: "/1"
+        minutes: 1
+      - *sc_start
+      - *sc_reload
+      - trigger: template
+        value_template: >
+          {{ has_value('sensor.yearly_solar_production')
+             and has_value('sensor.yearly_netzeinspeisung') }}
+    variables:
+      solar: "{{ states('sensor.yearly_solar_production') | float(0) }}"
+      export: "{{ states('sensor.yearly_netzeinspeisung') | float(-1) }}"
+    sensor:
+      - name: "Yearly Self Consumption"
+        unique_id: self_consumption_yearly
+        default_entity_id: sensor.yearly_self_consumption
+        unit_of_measurement: "%"
+        state_class: measurement
+        icon: mdi:calendar
+        availability: "{{ solar | float > 0 and export | float >= 0 }}"
+        state: >
+          {{ (100 * (1 - export | float / solar | float)) | clamp(0, 100) | round(2) }}

@@ -1,0 +1,80 @@
+# Package: autarky (daily, monthly, yearly)
+template:
+  # Daily: every 5 minutes
+  - triggers:
+      - trigger: time_pattern
+        minutes: "/5"
+        seconds: 30
+      - &au_start
+        trigger: homeassistant
+        event: start
+      - &au_reload
+        trigger: event
+        event_type: event_template_reloaded
+      - trigger: template
+        value_template: >
+          {{ has_value('sensor.home_consumption_total_day')
+             and has_value('sensor.daily_netzbezug') }}
+    variables:
+      home: "{{ states('sensor.home_consumption_total_day') | float(0) }}"
+      grid: "{{ states('sensor.daily_netzbezug') | float(-1) }}"
+    sensor:
+      - name: "Autarky"
+        unique_id: autarky_daily
+        default_entity_id: sensor.autarky
+        unit_of_measurement: "%"
+        state_class: measurement
+        icon: mdi:home-lightning-bolt
+        availability: "{{ home | float > 0 and grid | float >= 0 }}"
+        state: >
+          {{ (100 * (1 - grid | float / home | float)) | clamp(0, 100) | round(2) }}
+
+  # Monthly: every 15 minutes
+  - triggers:
+      - trigger: time_pattern
+        minutes: "/15"
+        seconds: 40
+      - *au_start
+      - *au_reload
+      - trigger: template
+        value_template: >
+          {{ has_value('sensor.monthly_home_energy')
+             and has_value('sensor.monthly_netzbezug') }}
+    variables:
+      home: "{{ states('sensor.monthly_home_energy') | float(0) }}"
+      grid: "{{ states('sensor.monthly_netzbezug') | float(-1) }}"
+    sensor:
+      - name: "Monthly Autarky"
+        unique_id: autarky_monthly
+        default_entity_id: sensor.monthly_autarky
+        unit_of_measurement: "%"
+        state_class: measurement
+        icon: mdi:calendar-month
+        availability: "{{ home | float > 0 and grid | float >= 0 }}"
+        state: >
+          {{ (100 * (1 - grid | float / home | float)) | clamp(0, 100) | round(2) }}
+
+  # Yearly: hourly
+  - triggers:
+      - trigger: time_pattern
+        hours: "/1"
+        minutes: 1
+      - *au_start
+      - *au_reload
+      - trigger: template
+        value_template: >
+          {{ has_value('sensor.yearly_home_energy')
+             and has_value('sensor.yearly_netzbezug') }}
+    variables:
+      home: "{{ states('sensor.yearly_home_energy') | float(0) }}"
+      grid: "{{ states('sensor.yearly_netzbezug') | float(-1) }}"
+    sensor:
+      - name: "Yearly Autarky"
+        unique_id: autarky_yearly
+        default_entity_id: sensor.yearly_autarky
+        unit_of_measurement: "%"
+        state_class: measurement
+        icon: mdi:calendar
+        availability: "{{ home | float > 0 and grid | float >= 0 }}"
+        state: >
+          {{ (100 * (1 - grid | float / home | float)) | clamp(0, 100) | round(2) }}
