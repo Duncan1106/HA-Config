@@ -27,28 +27,31 @@ script:
           event_data:
             rain_mm: "{{ rain_mm | float(0) }}"
 
+  pool_rain_measurement_undo:
+      alias: Pool Fehlmessung entfernen
+      icon: mdi:undo
+      mode: single
+      fields:
+        measured:
+          name: Falsche Messung (s/mm)
+          description: Exakt der Wert aus last_measured_s_per_mm
+          required: true
+          selector:
+            number:
+              min: 0
+              max: 2000
+              step: 0.01
+              mode: box
+              unit_of_measurement: s/mm
+      sequence:
+        - event: pool_rain_pump_undo
+          event_data:
+            measured: "{{ measured | float(0) | round(2) }}"
+
 template:
   - triggers:
-      # conductivity: wet immediately, dry only after 10 min below
-      # (keep 2500 in sync with wet_mv, and the 10 min with dry_hold_s)
-      - trigger: numeric_state
-        entity_id: sensor.rain_sun_flower_rain_intensity
-        above: 2500
-        id: wet
-      - trigger: numeric_state
-        entity_id: sensor.rain_sun_flower_rain_intensity
-        below: 2500
-        for:
-          minutes: 10
-        id: dried
-      # sensor failure counts as wet (fail-safe)
-      - trigger: state
-        entity_id: sensor.rain_sun_flower_rain_intensity
-        to:
-          - unavailable
-          - unknown
-        id: wet
-      # rain rate: wet immediately, dry after 10 min below 0.1
+      # rain rate: wet immediately, dry only after 10 min below 0.1
+      # (keep the 10 min in sync with dry_hold_s)
       - trigger: numeric_state
         entity_id: sensor.gw1100a_rain_rate
         above: 0
@@ -59,6 +62,13 @@ template:
         for:
           minutes: 10
         id: dried
+      # sensor failure counts as wet (fail-safe)
+      - trigger: state
+        entity_id: sensor.gw1100a_rain_rate
+        to:
+          - unavailable
+          - unknown
+        id: wet
       - trigger: time_pattern
         minutes: "/5"
         id: tick
@@ -74,6 +84,9 @@ template:
       - trigger: event
         event_type: pool_rain_pump_adjust
         id: adjust
+      - trigger: event
+        event_type: pool_rain_pump_undo
+        id: undo
     variables:
       # ---- tuning ----
       me: binary_sensor.pool_regenwasserpumpe_erforderlich
@@ -83,7 +96,6 @@ template:
       startup_overhead_s: 10
       min_rain_mm: 2.5
       max_runtime_s: 3600
-      wet_mv: 2500              # conductivity above this = wet
       dry_hold_s: 600           # must stay dry this long before pump may run
       min_air_temp_c: 1         # no pumping below this temperature at the basin
       ice_block_dh: 3           # ice index (degree-hours) above which water counts as frozen
@@ -136,7 +148,19 @@ template:
       ev_adjust_mm: "{{ trigger.event.data.get('rain_mm', 0) | float(0) if trigger.id == 'adjust' else 0 }}"
       cal_reset: "{{ trigger.event.data.get('reset_calibration', false) if is_reset else false }}"
       learn: "{{ is_reset and not cal_reset and partial_runs == 0 and ev_actual_s >= startup_overhead_s + 20 and ev_rain_mm >= learn_min_mm }}"
-      spm_base: "{{ nominal_spm if (prev_spm <= 0 or cal_reset or nominal_changed) else prev_spm }}"
+      ev_undo: "{{ trigger.event.data.get('measured', 0) | float(0) | round(2) if trigger.id == 'undo' else 0 }}"
+      prev_measured: "{{ state_attr(me, 'last_measured_s_per_mm') | float(0) | round(2) }}"
+      undo: >-
+        {{ trigger.id == 'undo' and not nominal_changed and prev_measured | float(0) > 0
+           and (ev_undo | float(0) - prev_measured | float(0)) | abs < 0.005 }}
+      spm_base: >-
+        {%- if undo -%}
+          {{ (prev_spm - learn_alpha * ev_undo | float) / (1 - learn_alpha) }}
+        {%- elif prev_spm <= 0 or cal_reset or nominal_changed -%}
+          {{ nominal_spm }}
+        {%- else -%}
+          {{ prev_spm }}
+        {%- endif -%}
       measured_spm: "{{ ((ev_actual_s - startup_overhead_s) / ev_rain_mm) if learn else 0 }}"
       spm: >-
         {%- if learn -%}
@@ -182,12 +206,8 @@ template:
       runtime_capped_s: "{{ [runtime_s | float(0), max_runtime_s] | min | int }}"
       timer_s: "{{ (runtime_capped_s | int + timer_add | int) if runtime_capped_s | int > 0 else 0 }}"
       # ---- rain gate ----
-      mv: "{{ states('sensor.rain_sun_flower_rain_intensity') }}"
       rate: "{{ states('sensor.gw1100a_rain_rate') }}"
-      wet_now: >-
-        {{ not is_number(mv)
-           or (mv | float(0)) > wet_mv
-           or (is_number(rate) and (rate | float(0)) > 0) }}
+      wet_now: "{{ not is_number(rate) or (rate | float(0)) > 0 }}"
       last_wet: >-
         {%- set prev = state_attr(me, 'last_wet') | float(0) -%}
         {%- if wet_now -%}
@@ -218,9 +238,8 @@ template:
             {%- elif temp_c is none -%}temperature sensor unavailable
             {%- elif frost_block -%}frost / ice
             {%- elif force -%}forced (rain above limit)
-            {%- elif not is_number(mv) -%}conductivity sensor unavailable
-            {%- elif (mv | float(0)) > wet_mv -%}sensor wet
-            {%- elif is_number(rate) and (rate | float(0)) > 0 -%}rain rate above 0
+            {%- elif not is_number(rate) -%}rain rate sensor unavailable
+            {%- elif (rate | float(0)) > 0 -%}rain rate above 0
             {%- elif dry_s | int(0) < dry_hold_s -%}waiting for dry hold
             {%- else -%}ok
             {%- endif -%}
@@ -240,16 +259,14 @@ template:
           seconds_per_mm: "{{ spm | float(0) | round(2) }}"
           nominal_seconds_per_mm: "{{ nominal_spm | float(0) | round(2) }}"
           last_measured_s_per_mm: >-
-            {{ measured_spm | float(0) | round(2) if learn else state_attr(me, 'last_measured_s_per_mm') | float(0) }}
+            {{ measured_spm | float(0) | round(2) if learn else (0 if undo else prev_measured) }}
           calibration_runs: >-
-            {{ 0 if cal_reset else (state_attr(me, 'calibration_runs') | int(0)) + (1 if learn else 0) }}
+            {{ 0 if cal_reset else (state_attr(me, 'calibration_runs') | int(0)) + (1 if learn else 0) - (1 if undo else 0) }}
           partial_runs: "{{ 0 if (is_reset or trigger.id == 'adjust') else partial_runs + (1 if is_partial else 0) }}"
-          conductivity_mv: "{{ mv }}"
           rain_rate: "{{ rate }}"
           wet_now: "{{ wet_now }}"
           last_wet: "{{ last_wet }}"
           dry_for_min: "{{ ([dry_s | int(0), 99999] | min / 60) | round(1) }}"
-          wet_threshold_mv: "{{ wet_mv }}"
           dry_hold_min: "{{ (dry_hold_s / 60) | round(0) }}"
           baseline_mm: "{{ baseline_mm | float(0) | round(3) }}"
           total_rain_mm: "{{ total_mm | float(0) | round(3) }}"
