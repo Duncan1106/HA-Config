@@ -49,7 +49,6 @@ template:
           temp_outside: "{{ states('sensor.gw1100a_outdoor_temperature') | float(0) }}"
           temp_diff: "{{ (temp_outside|float - temp_inside|float) | round(2)}}"
           rain_rate: "{{states('sensor.gw1100a_rain_rate') | float(0) }}"
-          rain_sunflower: "{{ is_state('binary_sensor.rain_sun_flower_rain', 'on') }}"
           weather: "{{ states('weather.weather_fusion_ai_home') | lower | default('') }}"
           weather_says_rain: >
             {% set RAIN_KEYWORDS = ['rain', 'shower'] %}
@@ -70,13 +69,12 @@ template:
           not_raining: >
               {% set rain_conditions = [
                 rain_rate|float > rain_rate_threshold|float,
-                rain_sunflower|bool,
                 weather_says_rain|bool
               ] %}
             
               {% set count_true = rain_conditions | select('equalto', true) | list | count %}
             
-              {{ 1 if (count_true < 2) else 0 }}
+              {{ 1 if (count_true < 1) else 0 }}
           strong_uv_index: >
             {% if temp_outside|float <= temp_outside_threshold|float %}
               0.0
@@ -151,9 +149,9 @@ template:
             
                  {% if not_raining | int < 1 %}
                   {# Calculating the count for the string display #}
-                  {% set rain_conditions = [ rain_rate|float > rain_rate_threshold|float, rain_sunflower|bool, weather_says_rain|bool ] %}
+                  {% set rain_conditions = [ rain_rate|float > rain_rate_threshold|float, weather_says_rain|bool ] %}
                   {% set count_true = rain_conditions | select('equalto', true) | list | count %}
-                  {% set ns.reasons = ns.reasons + ['Raining detected (' ~ count_true ~ ' of 3)'] %}
+                  {% set ns.reasons = ns.reasons + ['Raining detected (' ~ count_true ~ ' of 2)'] %}
                 {% endif %}
             
                 {# 3. Heat Risk Scores (The decision criteria) #}
@@ -182,7 +180,6 @@ template:
           temp_outside: "{{ temp_outside | round(1) }} (> {{ extreme_temp_threshold }})"
           temp_diff: "{{ temp_diff| round(1) }} (> {{ temp_diff_threshold }})"
           rain_rate: "{{ rain_rate }} (> {{ rain_rate_threshold }})"
-          rain_sunflower: "{{ 'Wet' if rain_sunflower|bool else 'Dry' }} (== Wet)"
           weather: "{{ weather }}"
           uv_lux: "{{ uv_lux | round(0) }} (> {{ uv_threshold_strong }})"
           uv_index: "{{ uv_index | round(0) }} (> {{ uv_index_threshold_strong }})"
