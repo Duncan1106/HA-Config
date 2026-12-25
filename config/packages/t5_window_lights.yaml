@@ -46,12 +46,13 @@ template:
       - trigger: numeric_state
         entity_id: sensor.fernseher_power
         above: 40
-        id: tick
+        for: "00:00:30"
+        id: tv_on
       - trigger: numeric_state
         entity_id: sensor.fernseher_power
-        below: 40
+        below: 35
         for: "00:01:00"
-        id: tick
+        id: tv_off
     binary_sensor:
       - name: T5 Window Lights
         unique_id: t5_window_lights
@@ -120,8 +121,15 @@ template:
             {% endif %}
             {{ ns.l }}
           # Nur Lampen mit t5_fensterlicht UND einem besonnten Richtungs-Label
-          tv_min_w: 40
-          tv_on: "{{ states('sensor.fernseher_power') | float(0) > tv_min_w }}"
+          tv_on_w: 40            # for start/reload/midnight, keep in sync with triggers
+          tv_off_w: 35
+          tv_power: "{{ states('sensor.fernseher_power') | float(0) }}"
+          stored_tv: "{{ state_attr('binary_sensor.t5_window_lights', 'tv_override') }}"
+          tv_on: >
+            {% if trigger.id == 'tv_on' %}True
+            {% elif trigger.id == 'tv_off' %}False
+            {% elif trigger.id == 'refresh' or stored_tv is none %}{{ tv_power > tv_on_w or (stored_tv | bool(false) and tv_power >= tv_off_w) }}
+            {% else %}{{ stored_tv }}{% endif %}
           skip_entities: >
             {% set t5 = label_entities('t5_fensterlicht') %}
             {% set ns = namespace(l=[]) %}
