@@ -7024,47 +7024,136 @@ config:
     path: bkw
     sections:
     - cards:
-      - card:
-          align_header: center
-          align_state: center
-          animate: true
-          decimals: 0
-          entities:
-          - entity: sensor.solar_gesamtleistung
-            name: Gesamt
-          - entity: sensor.solar_leistung_von_p1
-            name: P1
-            show_state: false
-          - entity: sensor.solar_leistung_von_p2
-            name: P2
-            show_state: false
-          - entity: sensor.bkw_outlet_1_energy_power
-            name: AC Out
-            show_state: false
-          font_size: 75
-          font_size_header: 14
-          hour24: true
-          hours_to_show: 24
-          line_width: 2
-          name: BKW Leistung 24h
-          points_per_hour: 30
-          show:
-            extrema: true
-            fill: false
-            icon: false
-            labels: true
-            legend: true
-            name_adaptive_color: true
-            points: hover
-          show_graph: true
-          type: custom:mini-graph-card
-        conditions:
-        - condition: state
-          entity: sensor.solar_gesamtleistung
-          state_not:
-          - unavailable
-          - unknown
-        type: conditional
+      - content: "<style>\n.bk { display:grid; gap:14px; font-size:15px; }\n.bk [onclick]\
+          \ { cursor:pointer; }\n.bk .title { font-size:22px; font-weight:700; }\n\
+          .bk .sub { color:var(--secondary-text-color); font-size:14px; }\n.bk .hero\
+          \ { text-align:center; padding:8px 0; }\n.bk .hero b { display:block; font-size:54px;\
+          \ line-height:1.1; color:#fbc02d; }\n.bk .bar { height:14px; border-radius:7px;\
+          \ background:var(--divider-color); overflow:hidden; margin:6px 0 2px; }\n\
+          .bk .bar i { display:block; height:100%; background:#fbc02d; }\n.bk .grid\
+          \ { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px;\
+          \ }\n.bk .tile, .bk .box { background:var(--secondary-background-color);\
+          \ border-radius:12px; padding:12px; }\n.bk .tile { text-align:center; }\n\
+          .bk .grid > :nth-child(2n+1):last-child { grid-column:1/-1; }\n.bk .tile\
+          \ b { display:block; font-size:22px; }\n.bk .tile span, .bk .tile small\
+          \ { display:block; font-size:13px; color:var(--secondary-text-color); }\n\
+          .bk .row { display:flex; justify-content:space-between; gap:8px; margin-top:4px;\
+          \ }\n.bk .head { font-weight:600; margin-bottom:4px; }\n.bk .msg { border-radius:10px;\
+          \ padding:10px 12px; border-left:5px solid #43a047; background:var(--secondary-background-color);\
+          \ }\n.bk .msg.warn { border-color:#fb8c00; }\n.bk .msg.err { border-color:#e53935;\
+          \ }\n.bk .edge { position:relative; overflow:hidden; }\n.bk .edge em, .bk\
+          \ .edge em i { position:absolute; left:0; right:0; bottom:0; height:16px;\
+          \ box-sizing:border-box; border-bottom:4px solid var(--divider-color); border-radius:0\
+          \ 0 12px 12px; }\n.bk .edge em i { bottom:-4px; }\n.bk .three { display:grid;\
+          \ grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }\n.bk .three\
+          \ .tile { padding:8px 4px; }\n.bk .three .tile b { font-size:17px; }\n</style>\n\
+          {% macro info(e) %}onclick=\"this.dispatchEvent(new CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:'{{\
+          \ e }}'}}))\"{% endmacro %}\n{% macro tile(label, value, e, sub='') %}<div\
+          \ class=\"tile\" {{ info(e) }}><span>{{ label }}</span><b>{{ value }}</b><small>{{\
+          \ sub }}</small></div>{% endmacro %}\n{% macro bar(pct) %}<div class=\"\
+          bar\"><i style=\"width:{{ [[pct, 0] | max, 100] | min }}%\"></i></div>{%\
+          \ endmacro %}\n\n{% set main = 'sensor.solar_gesamtleistung' %}\n{% set\
+          \ gone = states(main) in ['unknown', 'unavailable'] %}\n{% set offline =\
+          \ gone or is_state('sun.sun', 'below_horizon') %}\n{% set fc_today = states('sensor.pv_forecast_bkw_heute')\
+          \ | float(none) %}\n{% set fc_tom = states('sensor.pv_forecast_bkw_morgen')\
+          \ | float(none) %}\n{% set life = 'sensor.solar_gesamterzeugung_uber_lebensdauer'\
+          \ %}\n\n<div class=\"bk\">\n{% if offline %}\n  {% set e_today = 'sensor.bkw_outlet_1_energy_today'\
+          \ %}\n  {% set today = states(e_today) | float(0) %}\n  {% set rise = state_attr('sun.sun',\
+          \ 'next_rising') %}\n  <div {{ info(main) }}>\n    <div class=\"title\"\
+          >\U0001F319 Wechselrichter offline</div>\n    {% if states[main] %}<div\
+          \ class=\"sub\">Seit {{ states[main].last_changed | as_timestamp | timestamp_custom('%H:%M')\
+          \ }} Uhr ({{ relative_time(states[main].last_changed) }})</div>{% endif\
+          \ %}\n  </div>\n  {% if gone and is_state('sun.sun', 'above_horizon') and\
+          \ 8 <= now().hour < 17 %}\n  <div class=\"msg err\">\u26A0\uFE0F <b>Tags\xFC\
+          ber offline!</b> Pr\xFCfe WLAN, DC-Eingang oder die EZ1-M-Integration.</div>\n\
+          \  {% endif %}\n  <div class=\"hero\" {{ info(e_today) }}><span class=\"\
+          sub\">\u2600\uFE0F Erzeugt heute</span><b>{{ today | round(2) }} kWh</b></div>\n\
+          \  {% if fc_today is not none and fc_today > 0 %}\n  <div class=\"box\"\
+          \ {{ info('sensor.pv_forecast_bkw_heute') }}>\n    <div class=\"row\"><span>\U0001F3AF\
+          \ Prognose war {{ fc_today | round(2) }} kWh</span><b>{{ (today / fc_today\
+          \ * 100) | round(0) | int }} %</b></div>\n    {{ bar(today / fc_today *\
+          \ 100) }}\n  </div>\n  {% endif %}\n  <div class=\"grid\">\n    {% if rise\
+          \ %}{{ tile('\U0001F305 Sonnenaufgang', (as_timestamp(rise) | timestamp_custom('%H:%M'))\
+          \ ~ ' Uhr', 'sun.sun') }}{% endif %}\n    {% if has_value(life) %}{{ tile('\U0001F3C6\
+          \ Gesamt', (states(life) | float(0) | round(1)) ~ ' kWh', life) }}{% endif\
+          \ %}\n  </div>\n{% else %}\n  {% set p = states(main) | float(0) %}\n  {%\
+          \ set p1 = states('sensor.solar_leistung_von_p1') | float(0) %}\n  {% set\
+          \ p2 = states('sensor.solar_leistung_von_p2') | float(0) %}\n  {% set ac\
+          \ = states('sensor.bkw_outlet_1_energy_power') | float(0) %}\n  {% set v1\
+          \ = states('sensor.ez1_m_dc_spannung_p1') | float(0) %}\n  {% set v2 = states('sensor.ez1_m_dc_spannung_p2')\
+          \ | float(0) %}\n  {% set i1 = states('sensor.ez1_m_dc_strom_p1') | float(0)\
+          \ %}\n  {% set i2 = states('sensor.ez1_m_dc_strom_p2') | float(0) %}\n \
+          \ {% set dc = v1 * i1 + v2 * i2 %}\n  {% set temp = states('sensor.ez1_m_wechselrichter_temperatur')\
+          \ | float(none) %}\n  {% set maxp = states('number.solar_maximale_leistung')\
+          \ | float(800) %}\n  {% set fc_now = states('sensor.pv_forecast_bkw_erzeugung_aktuell')\
+          \ | float(none) %}\n  {% set yield = states('sensor.solar_heutige_erzeugung')\
+          \ | float(0) %}\n  {% set ns = namespace(warn=[]) %}\n  {% for e, text in\
+          \ [('binary_sensor.solar_dc_1_kurzschlussfehlerstatus', 'Kurzschluss Eingang\
+          \ 1'), ('binary_sensor.solar_dc_2_kurzschlussfehlerstatus', 'Kurzschluss\
+          \ Eingang 2'), ('binary_sensor.solar_netzunabhangigkeit_status', 'Netzausfall'),\
+          \ ('binary_sensor.solar_fehlerstatus_des_ausgangs', 'Ausgangsfehler')] %}\n\
+          \    {% if is_state(e, 'on') %}{% set ns.warn = ns.warn + [('err', '\U0001F534\
+          \ ' ~ text)] %}{% endif %}\n  {% endfor %}\n  {% if temp is not none and\
+          \ temp > 60 %}{% set ns.warn = ns.warn + [('warn', '\U0001F7E0 Wechselrichter\
+          \ hei\xDF (' ~ (temp | round(0) | int) ~ ' \xB0C)')] %}{% endif %}\n  {%\
+          \ if p1 > 30 and p2 > 30 and (p1 / p2 < 0.6 or p2 / p1 < 0.6) %}{% set ns.warn\
+          \ = ns.warn + [('warn', '\U0001F7E0 Strings weichen stark ab (Verschattung/Schmutz?)')]\
+          \ %}{% endif %}\n  {% if p > 0 and ac < 1 %}{% set ns.warn = ns.warn + [('warn',\
+          \ '\U0001F7E0 Wechselrichter liefert, Steckdose zeigt 0 W (Tasmota-Plug\
+          \ pr\xFCfen)')] %}{% endif %}\n\n  <div class=\"title\">\u2600\uFE0F BKW\
+          \ Live-Analyse</div>\n  {% for level, text in ns.warn %}<div class=\"msg\
+          \ {{ level }}\">{{ text }}</div>{% else %}<div class=\"msg\">\u2705 <b>Alles\
+          \ in Ordnung</b></div>{% endfor %}\n\n  <div class=\"hero\" {{ info(main)\
+          \ }}>\n    <b>{{ p | round(0) | int }} W</b>\n    {{ bar(p / maxp * 100\
+          \ if maxp > 0 else 0) }}\n    <span class=\"sub\">\U0001F50C {{ (p / maxp\
+          \ * 100) | round(0) | int if maxp > 0 else 0 }} % von {{ maxp | round(0)\
+          \ | int }} W</span>\n  </div>\n\n  <div class=\"grid\">\n    {% for name,\
+          \ key, w, v, i in [('P1', 'p1', p1, v1, i1), ('P2', 'p2', p2, v2, i2)] %}\n\
+          \    <div class=\"box\" {{ info('sensor.solar_leistung_von_' ~ key) }}>\n\
+          \      <div class=\"head\">\U0001F506 {{ name }}</div>\n      <div class=\"\
+          row\"><span>AC</span><b>{{ w | round(0) | int }} W</b></div>\n      <div\
+          \ class=\"row\"><span>DC</span><b>{{ (v * i) | round(0) | int }} W</b></div>\n\
+          \      <div class=\"row\"><span>Spannung</span><b>{{ v | round(1) }} V</b></div>\n\
+          \      <div class=\"row\"><span>Strom</span><b>{{ i | round(2) }} A</b></div>\n\
+          \    </div>\n    {% endfor %}\n  </div>\n\n  {% if fc_today is not none\
+          \ and fc_today > 0 %}\n  <div class=\"box\" {{ info('sensor.solar_heutige_erzeugung')\
+          \ }}>\n    <div class=\"row\"><span>\U0001F4C8 Tagesziel: {{ yield | round(2)\
+          \ }} / {{ fc_today | round(2) }} kWh</span><b>{{ (yield / fc_today * 100)\
+          \ | round(0) | int }} %</b></div>\n    {{ bar(yield / fc_today * 100) }}\n\
+          \  </div>\n  {% endif %}\n\n  <div class=\"grid\">\n    {{ tile('DC gesamt',\
+          \ (dc | round(0) | int) ~ ' W', 'sensor.ez1_m_dc_strom_p1', ((i1 + i2) |\
+          \ round(2)) ~ ' A') }}\n    {% if dc > 20 %}{{ tile('\u2699\uFE0F Wirkungsgrad',\
+          \ ((p / dc * 100) | round(1)) ~ ' %', main) }}{% endif %}\n    {% if temp\
+          \ is not none %}\n    {% set tc, tt = ('#43a047', 'gut') if temp <= 45 else\
+          \ ('#fdd835', 'warm') if temp <= 60 else ('#e53935', 'hei\xDF') %}\n   \
+          \ <div class=\"tile edge\" {{ info('sensor.ez1_m_wechselrichter_temperatur')\
+          \ }}><span>\U0001F321\uFE0F Temperatur</span><b>{{ temp | round(0) | int\
+          \ }} \xB0C</b><small>{{ tt }}</small>\n      <em><i style=\"border-bottom-color:{{\
+          \ tc }};clip-path:inset(0 {{ 100 - ([[temp / 80 * 100, 0] | max, 100] |\
+          \ min) }}% 0 0)\"></i></em>\n    </div>\n    {% endif %}\n    {% if has_value('sensor.ez1_m_netzspannung')\
+          \ %}{{ tile('\u26A1 Netz', states('sensor.ez1_m_netzspannung') ~ ' V', 'sensor.ez1_m_netzspannung',\
+          \ states('sensor.ez1_m_netzfrequenz') ~ ' Hz') }}{% endif %}\n    {% if\
+          \ fc_now is not none and fc_now > 50 %}{{ tile('\U0001F52E Soll/Ist', ((p\
+          \ / fc_now * 100) | round(0) | int) ~ ' %', 'sensor.pv_forecast_bkw_erzeugung_aktuell',\
+          \ 'von ' ~ (fc_now | round(0) | int) ~ ' W') }}{% endif %}\n    {% if not\
+          \ (fc_today is not none and fc_today > 0) %}{{ tile('\U0001F4C8 Heute',\
+          \ (yield | round(2)) ~ ' kWh', 'sensor.solar_heutige_erzeugung') }}{% endif\
+          \ %}\n    {% if has_value(life) %}{{ tile('\U0001F3C6 Gesamt', (states(life)\
+          \ | float(0) | round(1)) ~ ' kWh', life) }}{% endif %}\n  </div>\n{% endif\
+          \ %}\n\n  <div class=\"head\">\U0001F52E Prognose</div>\n  <div class=\"\
+          three\">\n    {% for label, e in [('Heute \xFCbrig', 'sensor.pv_forecast_bkw_heute_verbleibend'),\
+          \ ('Heute', 'sensor.pv_forecast_bkw_heute'), ('Morgen', 'sensor.pv_forecast_bkw_morgen')]\
+          \ %}\n      {% set v = states(e) | float(none) %}\n      {{ tile(label,\
+          \ ((v | round(2)) ~ ' kWh') if v is not none else '\u2013', e) }}\n    {%\
+          \ endfor %}\n  </div>\n  <div class=\"head\">\U0001F4B6 Ersparnis</div>\n\
+          \  <div class=\"three\">\n    {% for label, p in [('Stunde', 'hourly'),\
+          \ ('Tag', 'daily'), ('Woche', 'weekly'), ('Monat', 'monthly'), ('Jahr',\
+          \ 'yearly'), ('Gesamt', 'manual')] %}\n      {% set e = 'sensor.bkw_outlet_1_total_'\
+          \ ~ p ~ '_energy_cost' %}\n      {% set v = states(e) | float(none) %}\n\
+          \      {{ tile(label, (('%.3f' if v < 0.1 else '%.2f') | format(v) ~ ' \u20AC\
+          ') if v is not none else '\u2013', e) }}\n    {% endfor %}\n  </div>\n</div>\n"
+        ignore_line_breaks: true
+        type: custom:html-template-card
       - card:
           base_decimals: 2
           clickable_entities: true
@@ -7112,86 +7201,44 @@ config:
           - unknown
         type: conditional
       - card:
-          content: "{% set p = states('sensor.solar_gesamtleistung') | float(0) %}\n\
-            {% set p1 = states('sensor.solar_leistung_von_p1') | float(0) %}\n{% set\
-            \ p2 = states('sensor.solar_leistung_von_p2') | float(0) %}\n{% set ac\
-            \ = states('sensor.bkw_outlet_1_energy_power') | float(0) %}\n{% set v1\
-            \ = states('sensor.ez1_m_dc_spannung_p1') | float(0) %}\n{% set v2 = states('sensor.ez1_m_dc_spannung_p2')\
-            \ | float(0) %}\n{% set i1 = states('sensor.ez1_m_dc_strom_p1') | float(0)\
-            \ %}\n{% set i2 = states('sensor.ez1_m_dc_strom_p2') | float(0) %}\n{%\
-            \ set dc = v1*i1 + v2*i2 %}\n{% set temp = states('sensor.ez1_m_wechselrichter_temperatur')\
-            \ | float(none) %}\n{% set maxp = states('number.solar_maximale_leistung')\
-            \ | float(800) %}\n{% set fc_now = states('sensor.pv_forecast_bkw_erzeugung_aktuell')\
-            \ | float(none) %}\n{% set fc_today = states('sensor.pv_forecast_bkw_heute')\
-            \ | float(none) %}\n{% set yield = states('sensor.solar_heutige_erzeugung')\
-            \ | float(0) %}\n{% set ns = namespace(warn=[]) %}\n{% if is_state('binary_sensor.solar_dc_1_kurzschlussfehlerstatus','on')\
-            \ %}{% set ns.warn = ns.warn + ['\U0001F534 Kurzschluss Eingang 1'] %}{%\
-            \ endif %}\n{% if is_state('binary_sensor.solar_dc_2_kurzschlussfehlerstatus','on')\
-            \ %}{% set ns.warn = ns.warn + ['\U0001F534 Kurzschluss Eingang 2'] %}{%\
-            \ endif %}\n{% if is_state('binary_sensor.solar_netzunabhangigkeit_status','on')\
-            \ %}{% set ns.warn = ns.warn + ['\U0001F534 Netzausfall'] %}{% endif %}\n\
-            {% if is_state('binary_sensor.solar_fehlerstatus_des_ausgangs','on') %}{%\
-            \ set ns.warn = ns.warn + ['\U0001F534 Ausgangsfehler'] %}{% endif %}\n\
-            {% if temp is not none and temp > 60 %}{% set ns.warn = ns.warn + ['\U0001F7E0\
-            \ Wechselrichter hei\xDF (' ~ (temp | round(0)) ~ ' \xB0C)'] %}{% endif\
-            \ %}\n{% if p1 > 30 and p2 > 30 and (p1 / p2 < 0.6 or p2 / p1 < 0.6) %}{%\
-            \ set ns.warn = ns.warn + ['\U0001F7E0 Strings weichen stark ab (Verschattung/Schmutz?)']\
-            \ %}{% endif %}\n{% if p > 0 and ac < 1 %}{% set ns.warn = ns.warn + ['\U0001F7E0\
-            \ Wechselrichter liefert, Steckdose zeigt 0 W (Tasmota-Plug pr\xFCfen)']\
-            \ %}{% endif %}\n\n{% if ns.warn | length == 0 %}\u2705 **Alles in Ordnung**{%\
-            \ else %}{% for w in ns.warn %}{{ w }}\n\n{% endfor %}{% endif %}\n\n\
-            {% set t1 = [\n  '| | P1 | P2 | Gesamt |',\n  '|---|---:|---:|---:|',\n\
-            \  '| AC | ' ~ (p1|round(0)) ~ ' W | ' ~ (p2|round(0)) ~ ' W | **' ~ (p|round(0))\
-            \ ~ ' W** |',\n  '| DC | ' ~ ((v1*i1)|round(0)) ~ ' W | ' ~ ((v2*i2)|round(0))\
-            \ ~ ' W | ' ~ (dc|round(0)) ~ ' W |',\n  '| Spannung | ' ~ (v1|round(1))\
-            \ ~ ' V | ' ~ (v2|round(1)) ~ ' V | |',\n  '| Strom | ' ~ (i1|round(2))\
-            \ ~ ' A | ' ~ (i2|round(2)) ~ ' A | ' ~ ((i1+i2)|round(2)) ~ ' A |'\n\
-            ] %}\n{{ '\\n' ~ (t1 | join('\\n')) ~ '\\n\\n<br>\\n\\n' }}\n\n  \n{%\
-            \ set t2 = [\n  '| Kennzahl | Wert |',\n  '|---|---:|',\n  '| \U0001F50C\
-            \ Auslastung | ' ~ ((p / maxp * 100)|round(0)) ~ ' % von ' ~ (maxp|round(0))\
-            \ ~ ' W |',\n  ('| \u2699\uFE0F Wirkungsgrad | ' ~ ((p / dc * 100)|round(1))\
-            \ ~ ' % |') if dc > 20 else '',\n  ('| \U0001F321\uFE0F Temperatur | '\
-            \ ~ (temp|round(0)) ~ ' \xB0C |') if temp is not none else '',\n  ('|\
-            \ \u26A1 Netz | ' ~ states('sensor.ez1_m_netzspannung') ~ ' V / ' ~ states('sensor.ez1_m_netzfrequenz')\
-            \ ~ ' Hz |') if has_value('sensor.ez1_m_netzspannung') else '',\n  ('|\
-            \ \U0001F52E Soll/Ist | ' ~ ((p / fc_now * 100)|round(0)) ~ ' % von '\
-            \ ~ (fc_now|round(0)) ~ ' W |') if fc_now is not none and fc_now > 50\
-            \ else '',\n  ('| \U0001F4C8 Tagesziel | ' ~ (yield|round(2)) ~ ' / '\
-            \ ~ (fc_today|round(2)) ~ ' kWh (' ~ ((yield / fc_today * 100)|round(0))\
-            \ ~ ' %) |') if fc_today is not none and fc_today > 0 else '',\n  ('|\
-            \ \U0001F3C6 Gesamt | ' ~ (states('sensor.solar_gesamterzeugung_uber_lebensdauer')|float(0)|round(1))\
-            \ ~ ' kWh |') if has_value('sensor.solar_gesamterzeugung_uber_lebensdauer')\
-            \ else ''\n] %}\n{{ '\\n' ~ (t2 | select | join('\\n')) ~ '\\n' }}\n"
-          title: "\u2600\uFE0F BKW Live-Analyse"
-          type: markdown
+          align_header: center
+          align_state: center
+          animate: true
+          decimals: 0
+          entities:
+          - entity: sensor.solar_gesamtleistung
+            name: Gesamt
+          - entity: sensor.solar_leistung_von_p1
+            name: P1
+            show_state: false
+          - entity: sensor.solar_leistung_von_p2
+            name: P2
+            show_state: false
+          - entity: sensor.bkw_outlet_1_energy_power
+            name: AC Out
+            show_state: false
+          font_size: 75
+          font_size_header: 14
+          hour24: true
+          hours_to_show: 24
+          line_width: 2
+          name: BKW Leistung 24h
+          points_per_hour: 30
+          show:
+            extrema: true
+            fill: false
+            icon: false
+            labels: true
+            legend: true
+            name_adaptive_color: true
+            points: hover
+          type: custom:mini-graph-card
         conditions:
-        - after: sunrise
-          before: sunset
-          condition: sun
-        type: conditional
-      - card:
-          content: "{% set today = states('sensor.bkw_outlet_1_energy_today') | float(0)\
-            \ %} {% set fc_today = states('sensor.pv_forecast_bkw_heute') | float(none)\
-            \ %} {% set fc_tom = states('sensor.pv_forecast_bkw_morgen') | float(none)\
-            \ %} {% set rise = state_attr('sun.sun','next_rising') %} Offline seit\
-            \ **{{ states.sensor.solar_gesamtleistung.last_changed | as_timestamp\
-            \ | timestamp_custom('%H:%M') }} Uhr** ({{ relative_time(states.sensor.solar_gesamtleistung.last_changed)\
-            \ }})\n\u2600\uFE0F **Erzeugt heute:** {{ today | round(2) }} kWh {% if\
-            \ fc_today is not none and fc_today > 0 %}    \n\U0001F3AF **Prognose\
-            \ war:** {{ fc_today | round(2) }} kWh \u2192 **{{ ((today / fc_today)\
-            \ * 100) | round(0) }} %** {% endif %} {% if fc_tom is not none %}   \
-            \ \n\U0001F52E **Morgen erwartet:** {{ fc_tom | round(2) }} kWh {% endif\
-            \ %} {% if rise %}    \n\U0001F305 **Sonnenaufgang:** {{ as_timestamp(rise)\
-            \ | timestamp_custom('%H:%M') }} Uhr {% endif %} {% if now().hour >= 8\
-            \ and now().hour < 17 and is_state('sun.sun','above_horizon') %}\n\u26A0\
-            \uFE0F **Tags\xFCber offline!** Pr\xFCfe WLAN, DC-Eingang oder die EZ1-M-Integration.\
-            \ {% endif %}\n"
-          title: "\U0001F319 Wechselrichter offline"
-          type: markdown
-        conditions:
-        - after: sunset
-          before: sunrise
-          condition: sun
+        - condition: state
+          entity: sensor.solar_gesamtleistung
+          state_not:
+          - unavailable
+          - unknown
         type: conditional
       - card:
           align_header: center
@@ -7215,7 +7262,6 @@ config:
             labels: true
             name_adaptive_color: true
             points: hover
-          show_graph: true
           type: custom:mini-graph-card
         conditions:
         - condition: state
@@ -7224,68 +7270,6 @@ config:
           - unavailable
           - unknown
         type: conditional
-      - entities:
-        - entity: sensor.pv_forecast_bkw_heute_verbleibend
-          name:
-            type: entity
-          secondary_info: last_changed
-        - entity: sensor.pv_forecast_bkw_heute
-          name:
-            type: entity
-          secondary_info: last_changed
-        - entity: sensor.pv_forecast_bkw_morgen
-          name:
-            type: entity
-          secondary_info: last_changed
-        type: entities
-      - cards:
-        - cards:
-          - cards:
-            - entity: sensor.bkw_outlet_1_total_hourly_energy_cost
-              fill_container: true
-              layout: vertical
-              name: Hourly
-              primary_info: state
-              secondary_info: name
-              type: custom:mushroom-entity-card
-            - entity: sensor.bkw_outlet_1_total_daily_energy_cost
-              fill_container: true
-              layout: vertical
-              name: Daily
-              primary_info: state
-              secondary_info: name
-              type: custom:mushroom-entity-card
-            - entity: sensor.bkw_outlet_1_total_weekly_energy_cost
-              fill_container: true
-              layout: vertical
-              name: Weekly
-              primary_info: state
-              secondary_info: name
-              type: custom:mushroom-entity-card
-            - entity: sensor.bkw_outlet_1_total_monthly_energy_cost
-              fill_container: true
-              layout: vertical
-              name: Monthly
-              primary_info: state
-              secondary_info: name
-              type: custom:mushroom-entity-card
-            - entity: sensor.bkw_outlet_1_total_yearly_energy_cost
-              fill_container: true
-              layout: vertical
-              name: Yearly
-              primary_info: state
-              secondary_info: name
-              type: custom:mushroom-entity-card
-            - entity: sensor.bkw_outlet_1_total_manual_energy_cost
-              fill_container: true
-              layout: vertical
-              name: Total
-              primary_info: state
-              secondary_info: name
-              type: custom:mushroom-entity-card
-            type: horizontal-stack
-          type: vertical-stack
-        type: horizontal-stack
       type: grid
     subview: true
     title: Bkw
