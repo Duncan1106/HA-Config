@@ -7758,25 +7758,56 @@ config:
             type: custom:entity-progress-card
             unit: '%'
           type: horizontal-stack
-        - cards:
-          - content: "{% set uptime_sec = states('sensor.frigate_uptime') | float(0)\
-              \ %} {% set days = (uptime_sec // 86400) | int %} {% set hours = ((uptime_sec\
-              \ % 86400) // 3600) | int %} {% set minutes = ((uptime_sec % 3600) //\
-              \ 60) | int %}\n### \U0001F6E1\uFE0F Status & Info\n\n| Property | State\
-              \ |\n| :--- | :--- |\n| **Update** | `{{ states('update.frigate_full_access_update')\
-              \ }}` |\n| **Uptime** | `{% if days > 0 %}{{ days }}d {% endif %}{{\
-              \ hours }}h {{ minutes }}m` |\n| **Inference Time** | `{{ states('sensor.frigate_ov_inference_speed')\
-              \ }} ms` |\n| **GPU Load** | `{{ states('sensor.server_frigate_n150_igpu_gpu_load')\
-              \ }}%` |\n"
-            type: markdown
-          - content: "### \U0001F4CA Performance\n| Metric | Value |\n| :--- | :---\
-              \ |\n| **Camera FPS** | `{{ states('sensor.frigate_camera_fps') }} FPS`\
-              \ | \n| **Detection FPS** | `{{ states('sensor.frigate_detection_fps')\
-              \ }} FPS` |\n| **Process FPS** | `{{ states('sensor.frigate_process_fps')\
-              \ }} FPS` |\n| **Skipped FPS** | `{{ states('sensor.frigate_skipped_fps')\
-              \ }} FPS` |\n"
-            type: markdown
-          type: horizontal-stack
+        - content: "<style>\n.fr { display:grid; gap:10px; font-size:15px; line-height:1.35;\
+            \ }\n.fr .title { display:flex; justify-content:space-between; align-items:center;\
+            \ font-size:20px; font-weight:700; margin-bottom:2px; }\n.fr .title small\
+            \ { font-size:13px; font-weight:400; cursor:pointer; }\n.fr .grid { display:grid;\
+            \ grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }\n.fr .grid.four\
+            \ { grid-template-columns:repeat(2,minmax(0,1fr)); }\n.fr .tile { background:var(--secondary-background-color);\
+            \ border-radius:10px; padding:10px 6px 12px; text-align:center; cursor:pointer;\
+            \ }\n.fr .tile b { display:block; font-size:19px; margin:3px 0; white-space:nowrap;\
+            \ }\n.fr .tile span, .fr .tile small { display:block; font-size:13px;\
+            \ color:var(--secondary-text-color); }\n.fr .msg { border-radius:10px;\
+            \ padding:8px 10px; border-left:4px solid #fb8c00; background:var(--secondary-background-color);\
+            \ cursor:pointer; }\n.fr .edge { position:relative; overflow:hidden; }\n\
+            .fr .edge em, .fr .edge em i { position:absolute; left:0; right:0; bottom:0;\
+            \ height:10px; box-sizing:border-box; border-bottom:3px solid var(--divider-color);\
+            \ border-radius:0 0 10px 10px; }\n.fr .edge em i { bottom:-3px; border-bottom-color:var(--c);\
+            \ clip-path:inset(0 calc(100% - var(--p)) 0 0); }\n</style>\n{% macro\
+            \ info(e) %}onclick=\"this.dispatchEvent(new CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:'{{\
+            \ e }}'}}))\"{% endmacro %}\n{% macro tile(label, e, unit, d=0) %}{% set\
+            \ v = states(e) | float(none) %}<div class=\"tile\" {{ info(e) }}><span>{{\
+            \ label }}</span><b>{{ ((v | round(d) | int) if d == 0 else (v | round(d)))\
+            \ ~ unit if v is not none else '\u2013' }}</b></div>{% endmacro %}\n{%\
+            \ macro gauge(label, e, unit, top, warm, bad) %}\n  {% set v = states(e)\
+            \ | float(none) %}\n  {% set col, word = ('var(--divider-color)', 'no\
+            \ data') if v is none else ('#43a047', 'good') if v < warm else ('#fdd835',\
+            \ 'busy') if v < bad else ('#e53935', 'high') %}\n  <div class=\"tile\
+            \ edge\" {{ info(e) }}><span>{{ label }}</span><b>{{ (v | round(1)) ~\
+            \ unit if v is not none else '\u2013' }}</b><small>{{ word }}</small>\n\
+            \  <em><i style=\"--c:{{ col }};--p:{{ [[(v or 0) / top * 100, 0] | max,\
+            \ 100] | min }}%\"></i></em></div>\n{% endmacro %}\n\n{% set up = 'update.frigate_full_access_update'\
+            \ %}\n{% set sec = states('sensor.frigate_uptime') | float(none) %}\n\
+            {% set skipped = states('sensor.frigate_skipped_fps') | float(0) %}\n\n\
+            <div class=\"fr\">\n  <div class=\"title\"><span>\U0001F6E1\uFE0F Frigate</span><small\
+            \ {{ info(up) }}>{{ '\u2B06\uFE0F Update available' if is_state(up, 'on')\
+            \ else '\u2705 Up to date' if is_state(up, 'off') else '\u2754 Update\
+            \ unknown' }}</small></div>\n  {% if skipped >= 2 %}<div class=\"msg\"\
+            \ {{ info('sensor.frigate_skipped_fps') }}>\U0001F7E0 <b>Frames are being\
+            \ skipped</b></div>{% endif %}\n\n  <div class=\"grid\">\n    <div class=\"\
+            tile\" {{ info('sensor.frigate_uptime') }}><span>\u23F1\uFE0F Uptime</span><b>{%\
+            \ if sec is not none %}{% set t = sec | int %}{% if t >= 86400 %}{{ t\
+            \ // 86400 }}d {% endif %}{{ (t % 86400) // 3600 }}h {{ (t % 3600) //\
+            \ 60 }}m{% else %}\u2013{% endif %}</b></div>\n    {{ gauge('\U0001F9E0\
+            \ Inference', 'sensor.frigate_ov_inference_speed', ' ms', 50, 20, 35)\
+            \ }}\n    {{ gauge('\U0001F3AE GPU load', 'sensor.server_frigate_n150_igpu_gpu_load',\
+            \ ' %', 100, 70, 90) }}\n  </div>\n\n  <div class=\"grid four\">\n   \
+            \ {{ tile('Camera FPS', 'sensor.frigate_camera_fps', '') }}\n    {{ tile('Detect\
+            \ FPS', 'sensor.frigate_detection_fps', '') }}\n    {{ tile('Process FPS',\
+            \ 'sensor.frigate_process_fps', '') }}\n    {{ tile('Skipped FPS', 'sensor.frigate_skipped_fps',\
+            \ '') }}\n  </div>\n</div>\n"
+          ignore_line_breaks: true
+          type: custom:html-template-card
         type: vertical-stack
       type: grid
     subview: true
