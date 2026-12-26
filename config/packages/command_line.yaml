@@ -49,3 +49,26 @@ command_line:
       value_template: "OK"
       json_attributes:
         - config
+        
+  - sensor:
+      unique_id: recorder_exclude_configuration
+      name: Recorder Exclude Configuration
+      scan_interval: 86400
+      command: |
+        python3 -c '
+        import json, fnmatch
+        from pathlib import Path
+        from homeassistant.util.yaml import load_yaml, Secrets
+        path = "/config/configuration.yaml"
+        c = load_yaml(path, Secrets(Path("/config")))
+        ex = c.get("recorder", c).get("exclude", {})
+        globs = "|".join(fnmatch.translate(g) for g in ex.get("entity_globs", []))
+        print(json.dumps({
+          "domains": list(ex.get("domains", [])),
+          "entities": list(ex.get("entities", [])),
+          "glob_regex": globs or "(?!)"}))'
+      value_template: "OK"
+      json_attributes:
+        - domains
+        - entities
+        - glob_regex

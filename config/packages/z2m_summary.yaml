@@ -1,0 +1,18 @@
+template:
+  - triggers:
+      - trigger: time_pattern
+        minutes: "/5"
+      - trigger: homeassistant
+        event: start
+      - trigger: event
+        event_type: event_template_reloaded
+    sensor:
+      - name: Z2M Summary
+        unique_id: z2m_summary
+        state: >
+          {% set lqi = states.sensor
+             | selectattr('entity_id', 'search', '_linkquality$')
+             | map(attribute='state')
+             | reject('in', ['unavailable', 'unknown'])
+             | map('int', -1) | list %}
+          Devices: {{ lqi | count }} | Low LQI: {{ lqi | select('ge', 0) | select('lt', 50) | list | count }}
