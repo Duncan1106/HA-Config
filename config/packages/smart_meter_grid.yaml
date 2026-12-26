@@ -1,0 +1,49 @@
+template:
+  - triggers:
+      - trigger: time_pattern
+        minutes: "/1"
+      - trigger: homeassistant
+        event: start
+      - trigger: event
+        event_type: event_template_reloaded
+    conditions:
+      - condition: template
+        value_template: >
+          {% set s = 'binary_sensor.smart_meter_mqtt_data' %}
+          {{ has_value(s)
+             and is_number(state_attr(s, 'voltage_L1'))
+             and is_number(state_attr(s, 'voltage_L2'))
+             and is_number(state_attr(s, 'voltage_L3'))
+             and is_number(state_attr(s, 'supply_frequency')) }}
+    sensor:
+      - name: "Smart Meter Voltage L1"
+        unique_id: smart_meter_voltage_l1
+        unit_of_measurement: "V"
+        device_class: voltage
+        state_class: measurement
+        state: >
+          {{ (state_attr('binary_sensor.smart_meter_mqtt_data', 'voltage_L1') | float / 1000) | round(1) }}
+
+      - name: "Smart Meter Voltage L2"
+        unique_id: smart_meter_voltage_l2
+        unit_of_measurement: "V"
+        device_class: voltage
+        state_class: measurement
+        state: >
+          {{ (state_attr('binary_sensor.smart_meter_mqtt_data', 'voltage_L2') | float / 1000) | round(1) }}
+
+      - name: "Smart Meter Voltage L3"
+        unique_id: smart_meter_voltage_l3
+        unit_of_measurement: "V"
+        device_class: voltage
+        state_class: measurement
+        state: >
+          {{ (state_attr('binary_sensor.smart_meter_mqtt_data', 'voltage_L3') | float / 1000) | round(1) }}
+
+      - name: "Smart Meter Frequency"
+        unique_id: smart_meter_frequency
+        unit_of_measurement: "Hz"
+        device_class: frequency
+        state_class: measurement
+        state: >
+          {{ (state_attr('binary_sensor.smart_meter_mqtt_data', 'supply_frequency') | float / 1000) | round(2) }}

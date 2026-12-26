@@ -4488,76 +4488,68 @@ config:
             \ = state_attr(e, 'solar_w') | float(0) %}\n{% set gain = state_attr(e,\
             \ 'sun_gain') | float(0) %}\n{% set elev = state_attr(e, 'sun_elevation')\
             \ | float(0) %}\n{% set day = state_attr(e, 'daytime') | bool(false) %}\n\
-            {% set wet = state_attr(e, 'wet_now') | bool(false) %}\n{% set mv = state_attr(e,\
-            \ 'conductivity_mv') | float(none) %}\n{% set thr = state_attr(e, 'wet_threshold_mv')\
-            \ | float(0) %}\n{% set dry = state_attr(e, 'dry_for_min') | float(0)\
-            \ %}\n{% set hold = state_attr(e, 'dry_hold_min') | float(0) %}\n{% set\
-            \ spm = state_attr(e, 'seconds_per_mm') | float(0) %}\n{% set nom = state_attr(e,\
-            \ 'nominal_seconds_per_mm') | float(0) %}\n{% set last_m = state_attr(e,\
-            \ 'last_measured_s_per_mm') | float(0) %}\n{% set cal = state_attr(e,\
-            \ 'calibration_runs') | int(0) %}\n{% set part = state_attr(e, 'partial_runs')\
-            \ | int(0) %}\n{% set basin_ok = basin is not none and basin >= frost_temp\
-            \ %}\n{% set ice_ok = ice <= ice_limit %}\n{% set pump_on = is_state(sw,\
-            \ 'on') %}\n{% set pump_w = states(pw) | float(0) %}\n{% set pump_s =\
-            \ ((now() - states[sw].last_changed).total_seconds()) | int(0) if pump_on\
-            \ else 0 %}\n{% set stop_after = cap + grace_s if cap >= long_run_s else\
-            \ cap %}\n{% set left = [((stop_after - pump_s) / 60) | round(0) | int,\
-            \ 0] | max %}\n{% macro pbar(p, col) %}{% set n = [[p, 0] | max, 100]\
-            \ | min %}<div class=\"pbar\"><i style=\"width:{{ n | round(0) | int }}%;background:{{\
-            \ col }}\"></i></div>{% endmacro %}\n{% macro ago(v) %}{% set t = v |\
-            \ int(0) %}{% if t > 0 %}{{ relative_time(as_datetime(t)) }} ago{% else\
-            \ %}never{% endif %}{% endmacro %}\n{% set reasons = {\n  'no pumping\
-            \ needed': 'Not enough rain collected',\n  'night': 'Night, pump only\
-            \ runs in daylight',\n  'temperature sensor unavailable': 'Temperature\
+            {% set dry = state_attr(e, 'dry_for_min') | float(0) %}\n{% set hold =\
+            \ state_attr(e, 'dry_hold_min') | float(0) %}\n{% set spm = state_attr(e,\
+            \ 'seconds_per_mm') | float(0) %}\n{% set nom = state_attr(e, 'nominal_seconds_per_mm')\
+            \ | float(0) %}\n{% set last_m = state_attr(e, 'last_measured_s_per_mm')\
+            \ | float(0) %}\n{% set cal = state_attr(e, 'calibration_runs') | int(0)\
+            \ %}\n{% set part = state_attr(e, 'partial_runs') | int(0) %}\n{% set\
+            \ basin_ok = basin is not none and basin >= frost_temp %}\n{% set ice_ok\
+            \ = ice <= ice_limit %}\n{% set pump_on = is_state(sw, 'on') %}\n{% set\
+            \ pump_w = states(pw) | float(0) %}\n{% set pump_s = ((now() - states[sw].last_changed).total_seconds())\
+            \ | int(0) if pump_on else 0 %}\n{% set stop_after = cap + grace_s if\
+            \ cap >= long_run_s else cap %}\n{% set left = [((stop_after - pump_s)\
+            \ / 60) | round(0) | int, 0] | max %}\n{% macro pbar(p, col) %}{% set\
+            \ n = [[p, 0] | max, 100] | min %}<div class=\"pbar\"><i style=\"width:{{\
+            \ n | round(0) | int }}%;background:{{ col }}\"></i></div>{% endmacro\
+            \ %}\n{% macro ago(v) %}{% set t = v | int(0) %}{% if t > 0 %}{{ relative_time(as_datetime(t))\
+            \ }} ago{% else %}never{% endif %}{% endmacro %}\n{% set reasons = {\n\
+            \  'no pumping needed': 'Not enough rain collected',\n  'night': 'Night,\
+            \ pump only runs in daylight',\n  'temperature sensor unavailable': 'Temperature\
             \ sensor unavailable',\n  'frost / ice': 'Frost or ice on the cover',\n\
-            \  'forced (rain above limit)': 'Forced, rain above the limit',\n  'conductivity\
-            \ sensor unavailable': 'Wetness sensor unavailable',\n  'sensor wet':\
-            \ 'Cover sensor is wet',\n  'rain rate above 0': 'It is raining right\
-            \ now',\n  'waiting for dry hold': 'Waiting for the dry hold time',\n\
-            \  'ok': 'All gates passed'\n} %}\n{% set rules = {\n  'no pumping needed':\
-            \ ['needed', 'At least 2.5 mm since reset'],\n  'night': ['daylight',\
-            \ 'Only pump while the sun is up'],\n  'temperature sensor unavailable':\
-            \ ['temp_valid', 'Outdoor temperature needed for the frost model'],\n\
-            \  'frost / ice': ['no_frost', 'Basin \u2265 1 \xB0C and ice index \u2264\
-            \ 3 \xB0C\xB7h'],\n  'forced (rain above limit)': ['force', 'At 20 mm\
-            \ skip wet, rain and dry-hold gates (frost still applies)'],\n  'conductivity\
-            \ sensor unavailable': ['sensor_valid', 'Wetness sensor must report'],\n\
-            \  'sensor wet': ['sensor_dry', 'Wait while the cover is wet'],\n  'rain\
-            \ rate above 0': ['no_rain', 'Wait while it rains'],\n  'waiting for dry\
-            \ hold': ['dry_hold', 'Dry for 10 min before pumping'],\n  'ok': ['release',\
-            \ 'All gates passed, pump on']\n} %}\n{% set checks = {\n  'no pumping\
-            \ needed': needed, 'night': day, 'temperature sensor unavailable': temp\
-            \ is not none,\n  'frost / ice': not frost, 'forced (rain above limit)':\
-            \ forced, 'conductivity sensor unavailable': mv is not none,\n  'sensor\
-            \ wet': not wet, 'rain rate above 0': rate <= 0, 'waiting for dry hold':\
-            \ dry >= hold, 'ok': on\n} %}\n{% set cls = 'run' if on else ('wait' if\
-            \ needed else '') %}\n<div class=\"hx\"><div class=\"box {{ cls }}\">\n\
-            \  <div class=\"bar\"></div>\n  <div class=\"head\">\n    <div data-entity=\"\
-            {{ e }}\">\n      <div class=\"big\">{{ '\U0001F534 PUMPING' if on else\
-            \ ('\U0001F7E1 BLOCKED' if needed else '\U0001F7E2 IDLE') }}</div>\n \
-            \     <div class=\"why\">{{ reasons.get(r, r) }}{{ ' (forced)' if forced\
-            \ else '' }}</div>\n      <div class=\"meta\"><code>{{ r }}</code> \xB7\
-            \ changed {{ relative_time(states[e].last_changed) }} ago</div>\n    </div>\n\
-            \    <div class=\"num\" data-entity=\"{{ e }}\">{{ rain | round(1) }}\
-            \ mm<small>{{ vol | round(0) | int }} L \xB7 reset {{ ago(state_attr(e,\
-            \ 'last_reset')) }}</small></div>\n  </div>\n  {% if pump_on %}<div class=\"\
-            meta\" style=\"margin-top:6px\" data-entity=\"{{ pw }}\">\u2699\uFE0F\
-            \ Pump running \xB7 <b>{{ pump_w | round(0) | int }} W</b> \xB7 {{ (pump_s\
-            \ / 60) | int }} min in \xB7 up to {{ left }} min left</div>{% endif %}\n\
-            \  <div class=\"sec\">\U0001F4A7 Rain budget</div>\n  <div class=\"prow\"\
-            ><span>\U0001F3AF Pump threshold</span>{{ pbar(rain / min_mm * 100, '#1e88e5')\
-            \ }}<b>{{ rain | round(1) }} / {{ min_mm }} mm</b></div>\n  <div class=\"\
-            prow\"><span>\U0001F6A8 Force limit</span>{{ pbar(rain / force_mm * 100,\
-            \ '#e53935') }}<b>{{ rain | round(1) }} / {{ force_mm }} mm</b></div>\n\
-            \  <div class=\"prow\"><span>\u23F1\uFE0F Runtime</span>{{ pbar(cap /\
-            \ max_s * 100, '#43a047') }}<b>{{ planned }} \xB7 {{ cap }} / {{ max_s\
-            \ }} s{{ ' \u26A0\uFE0F' if exceeds else '' }}</b></div>\n  <div class=\"\
-            prow\"><span>\U0001F3DC\uFE0F Dry hold</span>{{ pbar(dry / hold * 100\
-            \ if hold > 0 else 100, '#fb8c00') }}<b>{{ 'over 24 h' if dry >= 1440\
-            \ else (dry | round(0) | int ~ ' min') }} / {{ hold | round(0) | int }}\
-            \ min</b></div>\n  <div class=\"tiles\" style=\"margin-top:8px\"><div\
-            \ class=\"tile wide\" data-entity=\"script.pool_rain_counter_reset\">\U0001F504\
-            \ Reset rain counter<small>opens the script, tap Run to reset</small></div></div>\n\
+            \  'forced (rain above limit)': 'Forced, rain above the limit',\n  'rain\
+            \ rate above 0': 'It is raining right now',\n  'waiting for dry hold':\
+            \ 'Waiting for the dry hold time',\n  'ok': 'All gates passed'\n} %}\n\
+            {% set rules = {\n  'no pumping needed': ['needed', 'At least 2.5 mm since\
+            \ reset'],\n  'night': ['daylight', 'Only pump while the sun is up'],\n\
+            \  'temperature sensor unavailable': ['temp_valid', 'Outdoor temperature\
+            \ needed for the frost model'],\n  'frost / ice': ['no_frost', 'Basin\
+            \ \u2265 1 \xB0C and ice index \u2264 3 \xB0C\xB7h'],\n  'forced (rain\
+            \ above limit)': ['force', 'At 20 mm skip rain and dry-hold gates (frost\
+            \ still applies)'],\n  'rain rate above 0': ['no_rain', 'Wait while it\
+            \ rains'],\n  'waiting for dry hold': ['dry_hold', 'Dry for 10 min before\
+            \ pumping'],\n  'ok': ['release', 'All gates passed, pump on']\n} %}\n\
+            {% set checks = {\n  'no pumping needed': needed, 'night': day, 'temperature\
+            \ sensor unavailable': temp is not none,\n  'frost / ice': not frost,\
+            \ 'forced (rain above limit)': forced,\n  'rain rate above 0': rate <=\
+            \ 0, 'waiting for dry hold': dry >= hold, 'ok': on\n} %}\n{% set cls =\
+            \ 'run' if on else ('wait' if needed else '') %}\n<div class=\"hx\"><div\
+            \ class=\"box {{ cls }}\">\n  <div class=\"bar\"></div>\n  <div class=\"\
+            head\">\n    <div data-entity=\"{{ e }}\">\n      <div class=\"big\">{{\
+            \ '\U0001F534 PUMPING' if on else ('\U0001F7E1 BLOCKED' if needed else\
+            \ '\U0001F7E2 IDLE') }}</div>\n      <div class=\"why\">{{ reasons.get(r,\
+            \ r) }}{{ ' (forced)' if forced else '' }}</div>\n      <div class=\"\
+            meta\"><code>{{ r }}</code> \xB7 changed {{ relative_time(states[e].last_changed)\
+            \ }} ago</div>\n    </div>\n    <div class=\"num\" data-entity=\"{{ e\
+            \ }}\">{{ rain | round(1) }} mm<small>{{ vol | round(0) | int }} L \xB7\
+            \ reset {{ ago(state_attr(e, 'last_reset')) }}</small></div>\n  </div>\n\
+            \  {% if pump_on %}<div class=\"meta\" style=\"margin-top:6px\" data-entity=\"\
+            {{ pw }}\">\u2699\uFE0F Pump running \xB7 <b>{{ pump_w | round(0) | int\
+            \ }} W</b> \xB7 {{ (pump_s / 60) | int }} min in \xB7 up to {{ left }}\
+            \ min left</div>{% endif %}\n  <div class=\"sec\">\U0001F4A7 Rain budget</div>\n\
+            \  <div class=\"prow\"><span>\U0001F3AF Pump threshold</span>{{ pbar(rain\
+            \ / min_mm * 100, '#1e88e5') }}<b>{{ rain | round(1) }} / {{ min_mm }}\
+            \ mm</b></div>\n  <div class=\"prow\"><span>\U0001F6A8 Force limit</span>{{\
+            \ pbar(rain / force_mm * 100, '#e53935') }}<b>{{ rain | round(1) }} /\
+            \ {{ force_mm }} mm</b></div>\n  <div class=\"prow\"><span>\u23F1\uFE0F\
+            \ Runtime</span>{{ pbar(cap / max_s * 100, '#43a047') }}<b>{{ planned\
+            \ }} \xB7 {{ cap }} / {{ max_s }} s{{ ' \u26A0\uFE0F' if exceeds else\
+            \ '' }}</b></div>\n  <div class=\"prow\"><span>\U0001F3DC\uFE0F Dry hold</span>{{\
+            \ pbar(dry / hold * 100 if hold > 0 else 100, '#fb8c00') }}<b>{{ 'over\
+            \ 24 h' if dry >= 1440 else (dry | round(0) | int ~ ' min') }} / {{ hold\
+            \ | round(0) | int }} min</b></div>\n  <div class=\"tiles\" style=\"margin-top:8px\"\
+            ><div class=\"tile wide\" data-entity=\"script.pool_rain_counter_reset\"\
+            >\U0001F504 Reset rain counter<small>opens the script, tap Run to reset</small></div></div>\n\
             \  <div class=\"meta\" style=\"margin-top:8px\">\U0001F4CA {{ spm | round(1)\
             \ }} s/mm (nominal {{ nom | round(1) }}, last {{ last_m | round(1) }})\
             \ \xB7 {{ cal }} runs \xB7 {{ part }} partial</div>\n  <div class=\"sec\"\
@@ -4578,46 +4570,38 @@ config:
             \uFE0F Sun</span><small>{{ 'day' if day else 'night' }}</small></div>\n\
             \    <div class=\"tile {{ '' if rate <= 0 else 'bad' }}\" data-entity=\"\
             {{ e }}\"><b>{{ rate | round(1) }} mm/h</b><span>\U0001F327\uFE0F Rain\
-            \ rate</span><small>must be 0</small></div>\n    <div class=\"tile {{\
-            \ 'bad' if wet else '' }}\" data-entity=\"{{ e }}\"><b>{{ mv | round(0)\
-            \ | int if mv is not none else '\u2013' }} mV</b><span>\U0001F4A6 Wetness</span><small>max\
-            \ {{ thr | round(0) | int }} \xB7 wet {{ ago(state_attr(e, 'last_wet'))\
-            \ }}</small></div>\n  </div>\n  <div class=\"sec\">\U0001F4CB Gates</div>\n\
-            \  <div class=\"chips\">\n  {% for k, v in rules.items() %}<div class=\"\
-            chip {{ 'act' if k == r else '' }}\" title=\"{{ v[1] }}\">{{ '\u2705'\
-            \ if checks[k] else '\u274C' }} {{ v[0] }}</div>{% endfor %}\n  </div>\n\
-            \  {% if r in rules %}<div class=\"meta\" style=\"margin-top:6px\">\U0001F449\
-            \ {{ rules[r][0] }}: {{ rules[r][1] }}</div>{% endif %}\n  <details><summary>\u2139\
-            \uFE0F How it works</summary>\n    <ul>\n      <li><b>Sensor:</b> rain\
-            \ is the weather station total counter minus a stored baseline. Refreshes\
-            \ every 5 min and on wet/dry changes.</li>\n      <li><b>Runtime:</b>\
-            \ rain \xD7 s/mm + 10 s startup. Needs 2.5 mm, capped at 3600 s, daylight\
-            \ only.</li>\n      <li><b>Wet:</b> conductivity above 2500 mV, any rain\
-            \ rate, or a failed sensor. Then it must stay dry for 10 min.</li>\n \
-            \     <li><b>Frost:</b> basin temp is air temp minus up to 3 \xB0C at\
-            \ night, offset by sun. Blocked below 1 \xB0C or when the ice index passes\
-            \ 3 \xB0C\xB7h.</li>\n      <li><b>Force:</b> at 20 mm the wet, rain and\
-            \ dry-hold gates are skipped. Frost still blocks.</li>\n      <li><b>Pump\
-            \ automation:</b> starts when the sensor turns on, retries hourly. Runs\
-            \ of 90 s or more need over 32 W within 100 s, else off and notify. Runs\
-            \ up to 11 min past the calculated time, stops below 32 W.</li>\n    \
-            \  <li><b>Dry stop:</b> resets the counter. First run since reset with\
-            \ at least 4 mm learns s/mm (20 % weight).</li>\n      <li><b>Power sensor:</b>\
-            \ reports once a minute, so the live line lags.</li>\n      <li>Limits\
-            \ (2.5 mm, 20 mm, 3600 s, 1 \xB0C, 3 \xB0C\xB7h, 32 W, 10 min) are hardcoded\
-            \ in the card.</li>\n    </ul>\n  </details>\n  <div class=\"meta\" style=\"\
-            margin-top:10px\">{{ state_attr(e, 'area_m2') }} m\xB2 \xB7 {{ state_attr(e,\
-            \ 'flow_l_min') }} L/min start \xB7 factor {{ state_attr(e, 'collection_factor')\
-            \ }} \xB7 updated {{ relative_time(states[e].last_updated) }} ago</div>\n\
+            \ rate</span><small>must be 0</small></div>\n  </div>\n  <div class=\"\
+            sec\">\U0001F4CB Gates</div>\n  <div class=\"chips\">\n  {% for k, v in\
+            \ rules.items() %}<div class=\"chip {{ 'act' if k == r else '' }}\" title=\"\
+            {{ v[1] }}\">{{ '\u2705' if checks[k] else '\u274C' }} {{ v[0] }}</div>{%\
+            \ endfor %}\n  </div>\n  {% if r in rules %}<div class=\"meta\" style=\"\
+            margin-top:6px\">\U0001F449 {{ rules[r][0] }}: {{ rules[r][1] }}</div>{%\
+            \ endif %}\n  <details><summary>\u2139\uFE0F How it works</summary>\n\
+            \    <ul>\n      <li><b>Sensor:</b> rain is the weather station total\
+            \ counter minus a stored baseline. Refreshes every 5 min.</li>\n     \
+            \ <li><b>Runtime:</b> rain \xD7 s/mm + 10 s startup. Needs 2.5 mm, capped\
+            \ at 3600 s, daylight only.</li>\n      <li><b>Rain:</b> any rain rate\
+            \ blocks. Then it must stay dry for 10 min.</li>\n      <li><b>Frost:</b>\
+            \ basin temp is air temp minus up to 3 \xB0C at night, offset by sun.\
+            \ Blocked below 1 \xB0C or when the ice index passes 3 \xB0C\xB7h.</li>\n\
+            \      <li><b>Force:</b> at 20 mm the rain and dry-hold gates are skipped.\
+            \ Frost still blocks.</li>\n      <li><b>Pump automation:</b> starts when\
+            \ the sensor turns on, retries hourly. Runs of 90 s or more need over\
+            \ 32 W within 100 s, else off and notify. Runs up to 11 min past the calculated\
+            \ time, stops below 32 W.</li>\n      <li><b>Dry stop:</b> resets the\
+            \ counter. First run since reset with at least 4 mm learns s/mm (20 %\
+            \ weight).</li>\n      <li><b>Power sensor:</b> reports once a minute,\
+            \ so the live line lags.</li>\n      <li>Limits (2.5 mm, 20 mm, 3600 s,\
+            \ 1 \xB0C, 3 \xB0C\xB7h, 32 W, 10 min) are hardcoded in the card.</li>\n\
+            \    </ul>\n  </details>\n  <div class=\"meta\" style=\"margin-top:10px\"\
+            >{{ state_attr(e, 'area_m2') }} m\xB2 \xB7 {{ state_attr(e, 'flow_l_min')\
+            \ }} L/min start \xB7 factor {{ state_attr(e, 'collection_factor') }}\
+            \ \xB7 updated {{ relative_time(states[e].last_updated) }} ago</div>\n\
             </div></div>\n"
           ignore_line_breaks: true
           type: custom:html-template-card
         loop_mode: loopback
         type: custom:simple-swipe-card
-        visibility:
-        - condition: user
-          users:
-          - 4f7767cac0c342edb25e991662a2f56c
       type: grid
     - cards:
       - center_latitude: 0.0
@@ -8028,80 +8012,153 @@ config:
         loop_mode: loopback
         show_pagination: false
         type: custom:simple-swipe-card
-      - auto_height: false
-        auto_hide_pagination: 0
-        cards:
-        - content: "## {{ '\u26A1' if is_state('binary_sensor.charge_battery_at_night','on')\
-            \ else '\u274C' }} Night Battery Charging Decision\n**\U0001F50B Battery\
-            \ status:**  \n- **State of charge:** {{ (state_attr('binary_sensor.charge_battery_at_night','soc_percent')\
-            \ | default(states('sensor.felicity_ess_soc_avg'), true) | float(0)) |\
-            \ round(1)}}%  \n- **Usable energy:** {{ (state_attr('binary_sensor.charge_battery_at_night','usable_kwh')\
-            \ | default(0, true) | float(0)) | round(2) }} kWh\n\n**\U0001F31E PV\
-            \ Forecast {{ 'Tomorrow' if now().hour > 5 else 'Today' }}:** {{ state_attr('binary_sensor.charge_battery_at_night','forecast_selected_kwh')\
-            \ | default(0, true) | float(0) | round(2)\n}} kWh\n\n## \U0001F6E1\uFE0F\
-            \ Buffer (Safety Margin)\n- **\U0001F4C8 Dynamic Margin ({{ states('input_number.night_charge_dynamic_margin_percent')\
-            \ }}% of forecast):** {{ (state_attr('binary_sensor.charge_battery_at_night','dynamic_margin_kwh')\
-            \ | default(0,true) | float(0)) | round(2) }} kWh\n- **\U0001F6E1\uFE0F\
-            \ Minimum SoC Margin ({{ states('input_number.night_charge_minimum_soc_percent')\
-            \ }}%):** {{ (state_attr('binary_sensor.charge_battery_at_night','minimum_soc_kwh')\
-            \ | default(0,true) | float(0)) | round(2) }} kWh\n- **\U0001F9F0 Applied\
-            \ Buffer (PV/SoC):** {{ (state_attr('binary_sensor.charge_battery_at_night','applied_buffer_kwh')\
-            \ | default(0,true) | float(0)) | round(2) }} kWh\n\n**\u2705 Available\
-            \ (usable + forecast \u2212 buffer):** {{ (state_attr('binary_sensor.charge_battery_at_night','total_energy_kwh')\
-            \ | default(0, true) | float(0)) | round(2) }} kWh\n\n## \U0001F3AF Targets\n\
-            - **Base Target (planner):** {{ (state_attr('binary_sensor.charge_battery_at_night','target_kwh')\
-            \ | default(0, true) | float(0)) | round(2) }} kWh  \n- **\u2795 Offset\
-            \ Margin:** {{ (state_attr('binary_sensor.charge_battery_at_night','charge_offset_kwh')\
-            \ | default(0, true) | float(0)) | round(2) }} kWh\n- **\U0001F3C1 Effective\
-            \ Stop Target (base + offset):** {{ (state_attr('binary_sensor.charge_battery_at_night','effective_target_kwh')\
-            \ | default(0, true) | float(0)) | round(2) }} kWh\n\n\n\n{% if (state_attr('binary_sensor.charge_battery_at_night','effective_missing_kwh')\n\
-            \   | default(0, true) | float(0)) > 0\n   or is_state('switch.esp32_s3_zero_deye8k_battery_charge_grid','on')\
-            \ %}\n\n**Remaining charge needed:** {{ (state_attr('binary_sensor.charge_battery_at_night','effective_missing_kwh')\
-            \ | default(0, true) | float(0)) | round(2) }} kWh\n**Charge Target (SoC):**\
-            \ {{ (state_attr('binary_sensor.charge_battery_at_night','charge_target_percent')\
-            \ | default(0, true) | float(0)) | round(0) }}% + {{ (state_attr('binary_sensor.charge_battery_at_night','battery_charge_percent_offset')\
-            \ | default(states('input_number.battery_charge_percent_offset'), true)\
-            \ | float(0)) | round(0) }}% -> {{ (state_attr('binary_sensor.charge_battery_at_night','offset_charge_target_percent')\
-            \ | default(0, true) | float(0)) | round(0) }}%\n\n**Required charge current:**\
-            \ {{ state_attr('binary_sensor.charge_battery_at_night','required_charge_amps')\
-            \ | default(0, true) | int(0) }} A ({{ state_attr('binary_sensor.charge_battery_at_night','required_charge_amps_raw')\
-            \ | default(0, true) | float(0) }}A, real: {{ (states('sensor.inverter_battery_current')\
-            \ | default(0, true) | float(0) | round(1)) * -1}}A)\n**Remaining charge\
-            \ window:** {{ time_until(now() + timedelta(hours=state_attr('binary_sensor.charge_battery_at_night','remaining_hours')\
-            \ | default(4.83, true) | float), 2)}}\n{% endif %}\n\n## \U0001F4B8 Cost\
-            \ Savings\n- **\U0001F4B6 Savings Tonight:** {{ '%.2f' | format(state_attr('binary_sensor.charge_battery_at_night','saved_cost_eur')\
-            \ | default(0, true) | float(0))}} \u20AC\n- **\U0001F4B0 Total Savings:**\
-            \ {{ '%.2f' | format(states('input_number.save_through_night_battery_charging')|\
-            \ default(0, true) | float(0))}} \u20AC\n\n**\U0001F3E0 Home needs:**\
-            \ {{ state_attr('binary_sensor.charge_battery_at_night','potential_target')\
-            \ | default(0, true) | float(0) }} kWh"
-          type: markdown
-        - entities:
-          - entity: switch.esp32_s3_zero_deye8k_battery_charge_grid
-            name: 'Automation: Charge Grid'
-          - entity: switch.esp32_s3_zero_deye8k_battery_charge_external_amp_control
-            name:
-              type: entity
-          - entity: binary_sensor.charge_battery_at_night
-            name:
-              type: entity
-          - entity: input_number.night_charge_target
-            name:
-              type: entity
-          - entity: input_number.battery_charge_percent_offset
-            name: Charge Offset
-          - entity: input_number.night_charge_minimum_soc_percent
-            name: Min SoC
-          - entity: input_number.night_charge_dynamic_margin_percent
-            name: Forecast Margin
-          - entity: number.esp32_s3_zero_deye8k_battery_charge_from_grid_upto
-            name: 'Charge Battery from Grid:'
-          - entity: number.esp32_s3_zero_deye8k_maximum_battery_grid_charge_current
-            name: Actual Grid Charge Current
-          type: entities
-        enable_backdrop_filter: true
-        loop_mode: infinite
-        type: custom:simple-swipe-card
+      - content: "<style>\n.nc { display:grid; gap:8px; padding:14px; font-size:15px;\
+          \ }\n.nc .sec { font-weight:600; margin-top:6px; }\n.nc .row { display:flex;\
+          \ justify-content:space-between; align-items:center; gap:8px; }\n.nc .row\
+          \ > span:first-child { cursor:pointer; }\n.nc button { font:inherit; font-size:18px;\
+          \ min-width:40px; height:36px; border:0; border-radius:8px; cursor:pointer;\
+          \ background:var(--secondary-background-color); color:var(--primary-text-color);\
+          \ }\n.nc button.on { background:var(--primary-color); color:var(--text-primary-color);\
+          \ }\n.nc .val { display:inline-block; min-width:72px; text-align:center;\
+          \ font-weight:600; }\n.nc .big { font-size:22px; font-weight:700; }\n.nc\
+          \ .box { border:1px solid var(--divider-color); border-radius:12px; padding:10px\
+          \ 12px; display:grid; gap:6px; }\n.nc .sec { margin:0; }\n.nc .hl { background:var(--secondary-background-color);\
+          \ border-radius:8px; padding:8px 10px; }\n.nc .bar { height:12px; border-radius:6px;\
+          \ background:var(--divider-color); overflow:hidden; }\n.nc .bar i { display:block;\
+          \ height:100%; background:#43a047; }\n.nc summary { cursor:pointer; font-weight:600;\
+          \ }\n.nc details[open] summary { margin-bottom:8px; }\n.nc details .row\
+          \ { margin-top:6px; }\n.nc { gap:4px; padding:0; margin:-8px; font-size:14px;\
+          \ line-height:1.25; }\n.nc .big { font-size:18px; }\n.nc .t { display:grid;\
+          \ grid-template-columns:repeat(6,minmax(0,1fr)); gap:4px; }\n.nc .t > div\
+          \ { grid-column:span 2; background:var(--secondary-background-color); border-radius:8px;\
+          \ padding:3px 4px; text-align:center; }\n.nc .t > div.half { grid-column:span\
+          \ 3; }\n.nc .t b { display:block; font-size:15px; white-space:nowrap; }\n\
+          .nc .t small { display:block; font-size:11px; color:var(--secondary-text-color);\
+          \ }\n.nc .t > div.hl { outline:1px solid var(--primary-color); }\n.nc .cap\
+          \ { font-size:12px; font-weight:600; margin-top:2px; }\n.nc .bar { height:5px;\
+          \ }\n.nc .ctl { border:1px solid var(--divider-color); border-radius:8px;\
+          \ padding:5px 8px; }\n.nc button { height:32px; }\n.nc .soc { position:relative;\
+          \ display:grid; grid-template-columns:repeat(20,minmax(0,1fr)); gap:2px;\
+          \ height:18px; margin:2px 0; }\n.nc .soc i { position:relative; display:block;\
+          \ border-radius:4px; overflow:hidden; }\n.nc .soc.chg i.go::after { content:\"\
+          \"; position:absolute; inset:0; background:#fff; opacity:0; animation:ncw\
+          \ 1.6s ease-in-out infinite; animation-delay:inherit; }\n.nc .soc .lim {\
+          \ position:absolute; top:-3px; bottom:-3px; width:3px; margin-left:-1.5px;\
+          \ border-radius:2px; background:#2196f3; }\n@keyframes ncw { 50% { opacity:.45;\
+          \ } }\n.nc ul { margin:2px 0 6px; padding-left:18px; font-size:13px; }\n\
+          </style>\n{% set b = 'binary_sensor.charge_battery_at_night' %}\n{% set\
+          \ h = \"document.querySelector('home-assistant').hass\" %}\n{% macro n(a,\
+          \ d=2) %}{{ state_attr(b, a) | float(0) | round(d) }}{% endmacro %}\n{%\
+          \ macro info(e) %}onclick=\"this.dispatchEvent(new CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:'{{\
+          \ e }}'}}))\"{% endmacro %}\n{% macro line(label, value) %}<div class=\"\
+          row\"><span>{{ label }}</span><b>{{ value }}</b></div>{% endmacro %}\n{%\
+          \ macro toggle(e, label) %}<div class=\"row\"><span {{ info(e) }}>{{ label\
+          \ }}</span><button class=\"{{ 'on' if is_state(e, 'on') else '' }}\" onclick=\"\
+          {{ h }}.callService('switch','toggle',{entity_id:'{{ e }}'})\">{{ 'ON' if\
+          \ is_state(e, 'on') else 'OFF' }}</button></div>{% endmacro %}\n{% macro\
+          \ step(e, label) %}\n  {% set d = e.split('.')[0] %}\n  {% set v = states(e)\
+          \ | float(0) %}\n  {% set s = state_attr(e, 'step') | float(1) %}\n  {%\
+          \ set lo = state_attr(e, 'min') | float(0) %}\n  {% set hi = state_attr(e,\
+          \ 'max') | float(100) %}\n  <div class=\"row\"><span {{ info(e) }}>{{ label\
+          \ }}</span><span>\n  <button onclick=\"{{ h }}.callService('{{ d }}','set_value',{entity_id:'{{\
+          \ e }}',value:{{ [v - s, lo] | max | round(2) }}})\">\u2212</button>\n \
+          \ <span class=\"val\">{{ states(e) }} {{ state_attr(e, 'unit_of_measurement')\
+          \ or '' }}</span>\n  <button onclick=\"{{ h }}.callService('{{ d }}','set_value',{entity_id:'{{\
+          \ e }}',value:{{ [v + s, hi] | min | round(2) }}})\">+</button>\n  </span></div>\n\
+          {% endmacro %}\n\n{% set soc = state_attr(b, 'soc_percent') | default(states('sensor.felicity_ess_soc_avg'),\
+          \ true) | float(0) %}\n{% macro tile(label, value, cls='') %}<div class=\"\
+          {{ cls }}\"><b>{{ value }}</b><small>{{ label }}</small></div>{% endmacro\
+          \ %}\n<div class=\"nc\">\n  <div class=\"big\" {{ info(b) }}>{{ '\u26A1\
+          ' if is_state(b, 'on') else '\u274C' }} Night Battery Charging</div>\n \
+          \ {% set chg = states('sensor.inverter_battery_current') | float(0) < -0.5\
+          \ %}\n  {% set night = now().hour < 5 %}\n  {% set lim = states('number.esp32_s3_zero_deye8k_battery_charge_from_grid_upto')\
+          \ | float(0) %}\n  {# SoC % : hue. Deep red, reserve orange, amber, green,\
+          \ teal #}\n  {% set stops = [(0,0),(10,4),(20,28),(35,46),(55,85),(75,122),(100,165)]\
+          \ %}\n  {% set p = [[soc, 0] | max, 100] | min %}{% set c = namespace(h=0)\
+          \ %}{% for j in range(stops | count - 1) %}{% set x0, h0 = stops[j] %}{%\
+          \ set x1, h1 = stops[j + 1] %}{% if x0 <= p <= x1 %}{% set c.h = (h0 + (h1\
+          \ - h0) * (p - x0) / (x1 - x0)) | round(0) | int %}{% endif %}{% endfor\
+          \ %}{% set col = 'hsl(' ~ c.h ~ ',72%,47%)' %}\n  <div class=\"soc {{ 'chg'\
+          \ if chg else '' }}\">\n    {% for k in range(20) %}{% set f = [[(soc -\
+          \ k * 5) * 20, 0] | max, 100] | min %}<i class=\"{{ 'go' if k * 5 < (lim\
+          \ if night else 100) else '' }}\" style=\"background:linear-gradient(90deg,{{\
+          \ col }} {{ f }}%,var(--divider-color) {{ f }}%);animation-delay:{{ (k *\
+          \ 0.08) | round(2) }}s\"></i>{% endfor %}\n    {% if chg and night and lim\
+          \ > 0 %}<span class=\"lim\" style=\"left:{{ [lim, 100] | min }}%\"></span>{%\
+          \ endif %}\n  </div>\n  <div class=\"t\">\n    {{ tile('\U0001F50B SoC',\
+          \ (soc | round(1)) ~ ' %') }}\n    {{ tile('Usable', n('usable_kwh') ~ '\
+          \ kWh') }}\n    {{ tile('\U0001F31E PV ' ~ ('tomorrow' if now().hour >=\
+          \ 5 else 'today'), n('forecast_selected_kwh') ~ ' kWh') }}\n  </div>\n\n\
+          \  <div class=\"ctl\">\n    {% set o = is_state('input_boolean.night_charge_controls_open',\
+          \ 'on') %}\n    <div style=\"cursor:pointer;font-weight:600\" onclick=\"\
+          {{ h }}.callService('input_boolean','toggle',{entity_id:'input_boolean.night_charge_controls_open'})\"\
+          >{{ '\u25BC' if o else '\u25B6' }} \U0001F39B\uFE0F Controls</div>\n   \
+          \ {% if o %}\n  {{ toggle('switch.esp32_s3_zero_deye8k_battery_charge_grid',\
+          \ 'Automation: Charge Grid') }}\n  {{ toggle('switch.esp32_s3_zero_deye8k_battery_charge_external_amp_control',\
+          \ 'External Amp Control') }}\n  {{ step('input_number.night_charge_target',\
+          \ 'Night Charge Target') }}\n  {{ step('input_number.battery_charge_percent_offset',\
+          \ 'Charge Offset') }}\n  {{ step('input_number.night_charge_minimum_soc_percent',\
+          \ 'Min SoC') }}\n  {{ step('input_number.night_charge_dynamic_margin_percent',\
+          \ 'Forecast Margin') }}\n  {{ step('number.esp32_s3_zero_deye8k_maximum_battery_grid_charge_current',\
+          \ 'Grid Charge Current') }}\n    {% endif %}\n  </div>\n\n  <div class=\"\
+          cap\">\U0001F6E1\uFE0F Buffer</div>\n  <div class=\"t\">\n    {{ tile('\U0001F4C8\
+          \ Dynamic ' ~ (states('input_number.night_charge_dynamic_margin_percent')\
+          \ | float(0) | round(0) | int) ~ ' %', n('dynamic_margin_kwh') ~ ' kWh')\
+          \ }}\n    {{ tile('Min SoC ' ~ (states('input_number.night_charge_minimum_soc_percent')\
+          \ | float(0) | round(0) | int) ~ ' %', n('minimum_soc_kwh') ~ ' kWh') }}\n\
+          \    {{ tile('\U0001F9F0 Applied', n('applied_buffer_kwh') ~ ' kWh') }}\n\
+          \  </div>\n\n  <div class=\"cap\">\U0001F3AF Targets</div>\n  <div class=\"\
+          t\">\n    {{ tile('Base', n('target_kwh') ~ ' kWh') }}\n    {{ tile('\u2795\
+          \ Offset', n('charge_offset_kwh') ~ ' kWh') }}\n    {{ tile('\U0001F3C1\
+          \ Stop at', n('effective_target_kwh') ~ ' kWh', 'hl') }}\n    {{ tile('\u2705\
+          \ Available', n('total_energy_kwh') ~ ' kWh', 'half') }}\n    {{ tile('\U0001F3E0\
+          \ Home needs', n('potential_target') ~ ' kWh', 'half') }}\n  </div>\n\n\
+          \  {% if state_attr(b, 'effective_missing_kwh') | float(0) > 0 or is_state('switch.esp32_s3_zero_deye8k_battery_charge_grid',\
+          \ 'on') %}\n  <div class=\"cap\">\U0001F50C Charging</div>\n  <div class=\"\
+          t\">\n    {{ tile('Remaining', n('effective_missing_kwh') ~ ' kWh') }}\n\
+          \    {{ tile('Needed (raw ' ~ n('required_charge_amps_raw', 1) ~ ' A)',\
+          \ (state_attr(b, 'required_charge_amps') | int(0)) ~ ' A') }}\n    {{ tile('Real\
+          \ current', ((states('sensor.inverter_battery_current') | float(0) * -1)\
+          \ | round(1)) ~ ' A') }}\n    {{ tile('Target SoC', n('charge_target_percent',\
+          \ 0) ~ ' + ' ~ (state_attr(b, 'battery_charge_percent_offset') | default(states('input_number.battery_charge_percent_offset'),\
+          \ true) | float(0) | round(0)) ~ ' \u2192 ' ~ n('offset_charge_target_percent',\
+          \ 0) ~ ' %', 'half') }}\n    {{ tile('Window left', time_until(now() + timedelta(hours=state_attr(b,\
+          \ 'remaining_hours') | float(4.83)), 2), 'half') }}\n  </div>\n  {% endif\
+          \ %}\n\n  <div class=\"t\">\n    {{ tile('\U0001F4B6 Saved tonight', '%.2f'\
+          \ | format(state_attr(b, 'saved_cost_eur') | float(0)) ~ ' \u20AC', 'half')\
+          \ }}\n    {{ tile('\U0001F4B0 Total saved', '%.2f' | format(states('input_number.save_through_night_battery_charging')\
+          \ | float(0)) ~ ' \u20AC', 'half') }}\n  </div>\n\n  <div class=\"ctl\"\
+          >\n    {% set io = is_state('input_boolean.night_charge_info_open', 'on')\
+          \ %}\n    <div style=\"cursor:pointer;font-weight:600\" onclick=\"{{ h }}.callService('input_boolean','toggle',{entity_id:'input_boolean.night_charge_info_open'})\"\
+          >{{ '\u25BC' if io else '\u25B6' }} \u2139\uFE0F How it works</div>\n  \
+          \  {% if io %}\n    <div class=\"cap\">\U0001F9EE Decision</div>\n    <ul>\n\
+          \      <li><b>Available</b> = usable battery + PV forecast \u2212 buffer\
+          \ (shown as at least 0).</li>\n      <li><b>Buffer</b> = the larger of the\
+          \ forecast margin and the minimum SoC.</li>\n      <li><b>PV forecast:</b>\
+          \ today before 05:00, otherwise tomorrow.</li>\n      <li><b>Stop at</b>\
+          \ = night target + charge offset (% of capacity).</li>\n      <li>The sensor\
+          \ is on while available energy is below <b>Stop at</b>.</li>\n    </ul>\n\
+          \    <div class=\"cap\">\U0001F50C Charging</div>\n    <ul>\n      <li><b>Remaining</b>\
+          \ = Stop at \u2212 available.</li>\n      <li><b>Current</b> = remaining\
+          \ energy \xF7 (51.2 V \xD7 hours left until 04:55 \xD7 0.95), raised to\
+          \ the next 10 A step, max 120 A.</li>\n      <li><b>Target SoC</b> = (usable\
+          \ + remaining) \xF7 capacity, rounded up, max 100 %.</li>\n    </ul>\n \
+          \   <div class=\"cap\">\U0001F916 Automation</div>\n    <ul>\n      <li><b>Start:</b>\
+          \ between 00:05 and 04:59, if the sensor is on and grid charging is off.\
+          \ Sends a notification, enables grid charging and amp control, sets target\
+          \ SoC and current, sets time point 1 power to 0 and adds tonight\u2019s\
+          \ saving to the total.</li>\n      <li><b>Live updates:</b> changes to the\
+          \ required current or target SoC are sent to the inverter.</li>\n      <li><b>Stop:</b>\
+          \ at 04:59 and 05:00, grid charging, amp control and Bett strip L1 go off,\
+          \ time point 1 power returns to 7000 W.</li>\n    </ul>\n    <div class=\"\
+          cap\">\U0001F4B6 Other values</div>\n    <ul>\n      <li><b>Saved tonight</b>\
+          \ = grid energy needed \xD7 (30.24 \u2212 18.74 ct/kWh).</li>\n      <li><b>Home\
+          \ needs</b> = today\u2019s consumption \u2212 EV charging + 1.25 kWh, at\
+          \ least 15 kWh. It is a suggestion and does not change the target.</li>\n\
+          \      <li>The sensor refreshes every 5 min and when the SoC or a setting\
+          \ changes.</li>\n    </ul>\n    {% endif %}\n  </div>\n</div>\n"
+        ignore_line_breaks: true
+        type: custom:html-template-card
       - double_tap_action:
           action: none
         entity: sensor.break_even_time_solar
@@ -8881,6 +8938,96 @@ config:
           name: 1 Year
           type: custom:mushroom-entity-card
         type: horizontal-stack
+      type: grid
+    - cards:
+      - heading: Costs & Time
+        heading_style: title
+        type: heading
+      - content: "<style>\n.cs { margin:-8px; display:grid; gap:4px; font-size:14px;\
+          \ line-height:1.25; }\n.cs .t { display:grid; grid-template-columns:repeat(2,minmax(0,1fr));\
+          \ gap:4px; }\n.cs .t.four { grid-template-columns:repeat(4,minmax(0,1fr));\
+          \ }\n.cs .t > div, .cs .hero { background:var(--secondary-background-color);\
+          \ border-radius:8px; padding:4px; text-align:center; cursor:pointer; }\n\
+          .cs b { display:block; font-size:15px; }\n.cs .hero b { font-size:28px;\
+          \ }\n.cs small { font-size:11px; color:var(--secondary-text-color); }\n\
+          .cs .cap { font-size:12px; font-weight:600; margin-top:2px; }\n.cs table\
+          \ { width:100%; border-collapse:collapse; }\n.cs th { font-size:12px; font-weight:600;\
+          \ text-align:right; padding:2px 4px; }\n.cs td { text-align:right; padding:3px\
+          \ 4px; border-top:1px solid var(--divider-color); cursor:pointer; white-space:nowrap;\
+          \ }\n.cs tr > :first-child { text-align:left; color:var(--secondary-text-color);\
+          \ }\n.cs tr.sum td { font-weight:700; }\n</style>\n{% macro info(e) %}onclick=\"\
+          this.dispatchEvent(new CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:'{{\
+          \ e }}'}}))\"{% endmacro %}\n{% macro eur(e) %}{% set v = states(e) | float(none)\
+          \ %}{{ '%.2f \u20AC' | format(v) if v is not none else '\u2013' }}{% endmacro\
+          \ %}\n{% macro tile(label, e) %}<div {{ info(e) }}><b>{{ states(e, rounded=True,\
+          \ with_unit=True) }}</b><small>{{ label }}</small></div>{% endmacro %}\n\
+          {% set k = 'sensor.gesamt_kosten_pv_active_moving' %}\n<div class=\"cs\"\
+          >\n  <div class=\"hero\" {{ info(k) }}><b>{{ eur(k) }}</b><small>Gesamt\
+          \ Kosten</small></div>\n  <div class=\"t\">\n    <div {{ info(k) }}><b>{{\
+          \ state_attr(k, 'daily_change') }}</b><small>Heute</small></div>\n    <div\
+          \ {{ info('sensor.gesamt_kosten_change') }}><b>{{ eur('sensor.gesamt_kosten_change')\
+          \ }}</b><small>Gestern</small></div>\n  </div>\n  <div class=\"cap\">\u23F3\
+          \ Break Even</div>\n  <div class=\"t four\">\n    {{ tile('Realtime', 'sensor.break_even_time_solar')\
+          \ }}\n    {{ tile('1 Week', 'sensor.break_even_avg_1_week') }}\n    {{ tile('6\
+          \ Months', 'sensor.break_even_avg') }}\n    {{ tile('1 Year', 'sensor.break_even_avg_1_year')\
+          \ }}\n  </div>\n</div>\n"
+        grid_options:
+          columns: full
+        ignore_line_breaks: true
+        type: custom:html-template-card
+      - content: "<style>\n.cs { margin:-8px; display:grid; gap:4px; font-size:14px;\
+          \ line-height:1.25; }\n.cs .t { display:grid; grid-template-columns:repeat(2,minmax(0,1fr));\
+          \ gap:4px; }\n.cs .t.four { grid-template-columns:repeat(4,minmax(0,1fr));\
+          \ }\n.cs .t > div, .cs .hero { background:var(--secondary-background-color);\
+          \ border-radius:8px; padding:4px; text-align:center; cursor:pointer; }\n\
+          .cs b { display:block; font-size:15px; }\n.cs .hero b { font-size:28px;\
+          \ }\n.cs small { font-size:11px; color:var(--secondary-text-color); }\n\
+          .cs .cap { font-size:12px; font-weight:600; margin-top:2px; }\n.cs table\
+          \ { width:100%; border-collapse:collapse; }\n.cs th { font-size:12px; font-weight:600;\
+          \ text-align:right; padding:2px 4px; }\n.cs td { text-align:right; padding:3px\
+          \ 4px; border-top:1px solid var(--divider-color); cursor:pointer; white-space:nowrap;\
+          \ }\n.cs tr > :first-child { text-align:left; color:var(--secondary-text-color);\
+          \ }\n.cs tr.sum td { font-weight:700; }\n</style>\n{% macro info(e) %}onclick=\"\
+          this.dispatchEvent(new CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:'{{\
+          \ e }}'}}))\"{% endmacro %}\n{% macro eur(e) %}{% set v = states(e) | float(none)\
+          \ %}{{ '%.2f \u20AC' | format(v) if v is not none else '\u2013' }}{% endmacro\
+          \ %}\n{% set periods = [('Hourly','hourly'), ('Daily','daily'), ('Weekly','weekly'),\
+          \ ('Monthly','monthly'), ('Yearly','yearly'), ('Total','manual')] %}\n{%\
+          \ set src = ['inverter_total_battery_discharge', 'solar_to_home', 'battery_charge_from_solar']\
+          \ %}\n<div class=\"cs\">\n  <div class=\"cap\">\U0001F4B0 Savings</div>\n\
+          \  <table>\n    <tr><th></th><th>\U0001F50B Battery</th><th>\u2600\uFE0F\
+          \ Solar</th><th>\u26A1 Solar charge</th></tr>\n    {% for label, p in periods\
+          \ %}<tr class=\"{{ 'sum' if p == 'manual' else '' }}\"><td>{{ label }}</td>{%\
+          \ for x in src %}{% set e = 'sensor.' ~ x ~ '_' ~ p ~ '_energy_cost' %}<td\
+          \ {{ info(e) }}>{{ eur(e) }}</td>{% endfor %}</tr>{% endfor %}\n  </table>\n\
+          </div>\n"
+        grid_options:
+          columns: full
+        ignore_line_breaks: true
+        type: custom:html-template-card
+        visibility:
+        - condition: user
+          users:
+          - 4f7767cac0c342edb25e991662a2f56c
+      - animate: true
+        cache: true
+        entities:
+        - sensor.gesamt_kosten_pv_active_moving
+        grid_options:
+          columns: full
+        height: 100
+        hour24: true
+        hours_to_show: 24
+        line_width: 2
+        name: Kosten
+        points_per_hour: 10
+        show:
+          fill: true
+          icon: false
+          labels: false
+          points: hover
+          state: false
+        type: custom:mini-graph-card
       type: grid
     subview: true
     title: Savings
