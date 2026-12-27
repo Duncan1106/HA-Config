@@ -66,23 +66,47 @@ uart:
 
 modbus:
   send_wait_time: 500ms
+  turnaround_time: 200ms
   uart_id: mod_uart
   id: mod_bus
 
 modbus_controller:
-- id: m1
-  address: 1
-  modbus_id: mod_bus
-  command_throttle: 200ms
-  setup_priority: -10
-  update_interval: 10s
-
-- id: m2
-  address: 2
-  modbus_id: mod_bus
-  command_throttle: 200ms
-  setup_priority: -10
-  update_interval: 10s
+  # Battery 1: live values
+  - id: m1
+    address: 1
+    modbus_id: mod_bus
+    setup_priority: -10
+    update_interval: 10s
+  # Battery 1: cells and temperatures
+  - id: m1_slow
+    address: 1
+    modbus_id: mod_bus
+    setup_priority: -10
+    update_interval: 30s
+  # Battery 1: version, cycles, health
+  - id: m1_static
+    address: 1
+    modbus_id: mod_bus
+    setup_priority: -10
+    update_interval: 15min
+  # Battery 2: live values
+  - id: m2
+    address: 2
+    modbus_id: mod_bus
+    setup_priority: -10
+    update_interval: 10s
+  # Battery 2: cells and temperatures
+  - id: m2_slow
+    address: 2
+    modbus_id: mod_bus
+    setup_priority: -10
+    update_interval: 30s
+  # Battery 2: version, cycles, health
+  - id: m2_static
+    address: 2
+    modbus_id: mod_bus
+    setup_priority: -10
+    update_interval: 15min
 
 binary_sensor:
   - platform: template
@@ -176,7 +200,7 @@ text_sensor:
     device_id: bms_bat1
     filters:
       - lambda: |-
-          uint16_t status = std::stoul(x, nullptr, 16);  // Wandelt den Hex-String in eine Ganzzahl um
+          uint16_t status = strtoul(x.c_str(), nullptr, 16);  // Wandelt den Hex-String in eine Ganzzahl um
 
           // Prüft die einzelnen Bits und gibt den Text als std::string zurück
           if (status & 0b00000001) return std::string("Charge Enabled");
@@ -194,7 +218,7 @@ text_sensor:
     device_id: bms_bat1
     filters:
       - lambda: |-
-          uint16_t status = std::stoul(x, nullptr, 16);  // Wandelt den Hex-String in eine Ganzzahl um
+          uint16_t status = strtoul(x.c_str(), nullptr, 16);  // Wandelt den Hex-String in eine Ganzzahl um
 
           // Fehlerprüfung basierend auf den einzelnen Bits
           if (status & 0b0000001000000000) return std::string("Cell Temperature High Fault");
@@ -216,7 +240,7 @@ text_sensor:
     device_id: bms_bat2
     filters:
       - lambda: |-
-          uint16_t status = std::stoul(x, nullptr, 16);  // Wandelt den Hex-String in eine Ganzzahl um
+          uint16_t status = strtoul(x.c_str(), nullptr, 16);  // Wandelt den Hex-String in eine Ganzzahl um
 
           // Prüft die einzelnen Bits und gibt den Text als std::string zurück
           if (status & 0b00000001) return std::string("Charge Enabled");
@@ -234,7 +258,7 @@ text_sensor:
     device_id: bms_bat2
     filters:
       - lambda: |-
-          uint16_t status = std::stoul(x, nullptr, 16);  // Wandelt den Hex-String in eine Ganzzahl um
+          uint16_t status = strtoul(x.c_str(), nullptr, 16);  // Wandelt den Hex-String in eine Ganzzahl um
 
           // Fehlerprüfung basierend auf den einzelnen Bits
           if (status & 0b0000001000000000) return std::string("Cell Temperature High Fault");
@@ -276,12 +300,160 @@ number:
     entity_category: diagnostic
 
 sensor:
-# Battery Module 1
+# Highest and lowest cell, reported by the BMS
   - platform: modbus_controller
     modbus_controller_id: m1
+    name: "Bat1 Max Cell Voltage"
+    id: b1_max_v
+    register_type: holding
+    address: 0x1320
+    value_type: U_WORD
+    unit_of_measurement: "V"
+    device_class: voltage
+    accuracy_decimals: 3
+    device_id: bms_bat1
+    filters:
+      - multiply: 0.001
+      - clamp:
+          min_value: 1.5
+          max_value: 4.5
+          ignore_out_of_range: true
+      - or:
+          - throttle: 60s
+          - delta: 0.002
+
+  - platform: modbus_controller
+    modbus_controller_id: m1
+    name: "Bat1 Max Cell Number"
+    id: b1_max_n
+    register_type: holding
+    address: 0x1321
+    value_type: U_WORD
+    accuracy_decimals: 0
+    entity_category: diagnostic
+    device_id: bms_bat1
+    filters:
+      - offset: 1
+      - or:
+          - throttle: 60s
+          - delta: 0.5
+
+  - platform: modbus_controller
+    modbus_controller_id: m1
+    name: "Bat1 Min Cell Voltage"
+    id: b1_min_v
+    register_type: holding
+    address: 0x1322
+    value_type: U_WORD
+    unit_of_measurement: "V"
+    device_class: voltage
+    accuracy_decimals: 3
+    device_id: bms_bat1
+    filters:
+      - multiply: 0.001
+      - clamp:
+          min_value: 1.5
+          max_value: 4.5
+          ignore_out_of_range: true
+      - or:
+          - throttle: 60s
+          - delta: 0.002
+
+  - platform: modbus_controller
+    modbus_controller_id: m1
+    name: "Bat1 Min Cell Number"
+    id: b1_min_n
+    register_type: holding
+    address: 0x1323
+    value_type: U_WORD
+    accuracy_decimals: 0
+    entity_category: diagnostic
+    device_id: bms_bat1
+    filters:
+      - offset: 1
+      - or:
+          - throttle: 60s
+          - delta: 0.5
+
+  - platform: modbus_controller
+    modbus_controller_id: m2
+    name: "Bat2 Max Cell Voltage"
+    id: b2_max_v
+    register_type: holding
+    address: 0x1320
+    value_type: U_WORD
+    unit_of_measurement: "V"
+    device_class: voltage
+    accuracy_decimals: 3
+    device_id: bms_bat2
+    filters:
+      - multiply: 0.001
+      - clamp:
+          min_value: 1.5
+          max_value: 4.5
+          ignore_out_of_range: true
+      - or:
+          - throttle: 60s
+          - delta: 0.002
+
+  - platform: modbus_controller
+    modbus_controller_id: m2
+    name: "Bat2 Max Cell Number"
+    id: b2_max_n
+    register_type: holding
+    address: 0x1321
+    value_type: U_WORD
+    accuracy_decimals: 0
+    entity_category: diagnostic
+    device_id: bms_bat2
+    filters:
+      - offset: 1
+      - or:
+          - throttle: 60s
+          - delta: 0.5
+
+  - platform: modbus_controller
+    modbus_controller_id: m2
+    name: "Bat2 Min Cell Voltage"
+    id: b2_min_v
+    register_type: holding
+    address: 0x1322
+    value_type: U_WORD
+    unit_of_measurement: "V"
+    device_class: voltage
+    accuracy_decimals: 3
+    device_id: bms_bat2
+    filters:
+      - multiply: 0.001
+      - clamp:
+          min_value: 1.5
+          max_value: 4.5
+          ignore_out_of_range: true
+      - or:
+          - throttle: 60s
+          - delta: 0.002
+
+  - platform: modbus_controller
+    modbus_controller_id: m2
+    name: "Bat2 Min Cell Number"
+    id: b2_min_n
+    register_type: holding
+    address: 0x1323
+    value_type: U_WORD
+    accuracy_decimals: 0
+    entity_category: diagnostic
+    device_id: bms_bat2
+    filters:
+      - offset: 1
+      - or:
+          - throttle: 60s
+          - delta: 0.5
+
+# Battery Module 1
+  - platform: modbus_controller
+    modbus_controller_id: m1_static
     name: "Bat1 BMS Version"
     register_type: holding
-    skip_updates: 100
     address: 0xF80B
     value_type: U_WORD
     entity_category: diagnostic
@@ -292,7 +464,6 @@ sensor:
     name: "Bat1 Voltage"
     id: bat1_volt
     register_type: holding
-    skip_updates: 1
     address: 0x1306  # 0x1302 + 8/2
     unit_of_measurement: "V"
     device_class: voltage
@@ -301,13 +472,15 @@ sensor:
     device_id: bms_bat1
     filters:
       - multiply: 0.01
+      - or:
+          - throttle: 60s
+          - delta: 0.02
 
   - platform: modbus_controller
     modbus_controller_id: m1
     name: "Bat1 Current"
     id: bat1_curr
     register_type: holding
-    skip_updates: 1
     address: 0x1307  # 0x1302 + 10/2
     unit_of_measurement: "A"
     device_class: current
@@ -316,24 +489,30 @@ sensor:
     device_id: bms_bat1
     filters:
       - multiply: 0.1
+      - or:
+          - throttle: 60s
+          - delta: 0.05
 
   # BMS Temperatur für Bat1
   - platform: modbus_controller
-    modbus_controller_id: m1
+    modbus_controller_id: m1_slow
     name: "Bat1 BMS Temperature"
     register_type: holding
     address: 0x130A  # Beispieladresse für die BMS-Temperatur
     unit_of_measurement: "°C"
     accuracy_decimals: 2
-    value_type: U_WORD
+    value_type: S_WORD
     device_id: bms_bat1
+    filters:
+      - or:
+          - throttle: 60s
+          - delta: 0.5
 
   - platform: modbus_controller
     modbus_controller_id: m1
     name: "Bat1 SOC"
     id: bat1_soc
     register_type: holding
-    skip_updates: 2
     device_class: battery
     address: 0x130B  # 0x1302 + 18/2
     unit_of_measurement: "%"
@@ -344,6 +523,9 @@ sensor:
           min_value: 0
           max_value: 100
           ignore_out_of_range: true
+      - or:
+          - throttle: 60s
+          - delta: 0.5
 
   - platform: template
     accuracy_decimals: 2
@@ -354,8 +536,12 @@ sensor:
       float cap = id(bat1_cap_original).state;
       float soc = id(bat1_soc).state;
       return (cap > 0 && !isnan(soc)) ? soc/100.0 * cap : NAN;
-    update_interval: 5s
+    update_interval: 10s
     device_id: bms_bat1
+    filters:
+      - or:
+          - throttle: 60s
+          - delta: 0.5
 
   - platform: template
     accuracy_decimals: 2
@@ -364,22 +550,20 @@ sensor:
     unit_of_measurement: W
     id: bat1_power
     name: "Bat1 Power"
-    lambda: !lambda |-
-      return id(bat1_curr).state * id(bat1_volt).state;
-    update_interval: 5s
+    lambda: !lambda return id(bat1_curr).state * id(bat1_volt).state;
+    update_interval: 10s
     device_id: bms_bat1
     filters: 
       - round: 2
       - or:
           - throttle: 30s
-          - delta: 5%            
+          - delta: 5%
 
   - platform: modbus_controller
-    modbus_controller_id: m1
+    modbus_controller_id: m1_static
     name: "Bat1 Cycle Count"
     register_type: holding
     address: 0x130D
-    skip_updates: 100
     unit_of_measurement: "cycles"
     state_class: total_increasing
     value_type: U_WORD
@@ -387,11 +571,10 @@ sensor:
     device_id: bms_bat1
 
   - platform: modbus_controller
-    modbus_controller_id: m1
+    modbus_controller_id: m1_static
     name: "Bat1 State of Health"
     address: 0x130C
     register_type: holding
-    skip_updates: 100
     value_type: U_WORD
     unit_of_measurement: "%"
     state_class: measurement
@@ -405,10 +588,9 @@ sensor:
 
 # Battery Module 2
   - platform: modbus_controller
-    modbus_controller_id: m2
+    modbus_controller_id: m2_static
     name: "Bat2 BMS Version"
     register_type: holding
-    skip_updates: 100
     address: 0xF80B
     value_type: U_WORD
     entity_category: diagnostic
@@ -419,7 +601,6 @@ sensor:
     name: "Bat2 Voltage"
     id: bat2_volt
     register_type: holding
-    skip_updates: 1
     address: 0x1306  # 0x1302 + 8/2
     unit_of_measurement: "V"
     device_class: voltage
@@ -428,13 +609,15 @@ sensor:
     device_id: bms_bat2
     filters:
       - multiply: 0.01
+      - or:
+          - throttle: 60s
+          - delta: 0.02
 
   - platform: modbus_controller
     modbus_controller_id: m2
     name: "Bat2 Current"
     id: bat2_curr
     register_type: holding
-    skip_updates: 1
     address: 0x1307  # 0x1302 + 10/2
     unit_of_measurement: "A"
     device_class: current
@@ -444,24 +627,30 @@ sensor:
     filters:
       - multiply: 0.1
       - round: 3
+      - or:
+          - throttle: 60s
+          - delta: 0.05
 
   # BMS Temperatur für Bat1
   - platform: modbus_controller
-    modbus_controller_id: m2
+    modbus_controller_id: m2_slow
     name: "Bat2 BMS Temperature"
     register_type: holding
     address: 0x130A  # Beispieladresse für die BMS-Temperatur
     unit_of_measurement: "°C"
     accuracy_decimals: 2
-    value_type: U_WORD
+    value_type: S_WORD
     device_id: bms_bat2
+    filters:
+      - or:
+          - throttle: 60s
+          - delta: 0.5
 
   - platform: modbus_controller
     modbus_controller_id: m2
     name: "Bat2 SOC"
     id: bat2_soc
     register_type: holding
-    skip_updates: 2
     address: 0x130B  # 0x1302 + 18/2
     unit_of_measurement: "%"
     value_type: U_WORD
@@ -472,6 +661,9 @@ sensor:
           min_value: 0
           max_value: 100
           ignore_out_of_range: true
+      - or:
+          - throttle: 60s
+          - delta: 0.5
 
   - platform: template
     accuracy_decimals: 2
@@ -482,8 +674,12 @@ sensor:
       float cap = id(bat2_cap_original).state;
       float soc = id(bat2_soc).state;
       return (cap > 0 && !isnan(soc)) ? soc/100.0 * cap : NAN;
-    update_interval: 5s
+    update_interval: 10s
     device_id: bms_bat2
+    filters:
+      - or:
+          - throttle: 60s
+          - delta: 0.5
 
   - platform: template
     accuracy_decimals: 2
@@ -494,7 +690,7 @@ sensor:
     name: "Bat2 Power"
     lambda: !lambda return id(bat2_curr).state * id(bat2_volt).state;
     device_id: bms_bat2
-    update_interval: 5s
+    update_interval: 10s
     filters: 
       - round: 2
       - or:
@@ -502,11 +698,10 @@ sensor:
         - delta: 5%
 
   - platform: modbus_controller
-    modbus_controller_id: m2
+    modbus_controller_id: m2_static
     name: "Bat2 Cycle Count"
     register_type: holding
     address: 0x130D
-    skip_updates: 100
     unit_of_measurement: "cycles"
     state_class: total_increasing
     value_type: U_WORD
@@ -514,10 +709,9 @@ sensor:
     device_id: bms_bat2
 
   - platform: modbus_controller
-    modbus_controller_id: m2
+    modbus_controller_id: m2_static
     name: "Bat2 State of Health"
     address: 0x130C
-    skip_updates: 100
     register_type: holding
     value_type: U_WORD
     unit_of_measurement: "%"
@@ -532,28 +726,9 @@ sensor:
 
 # Cell Voltages of first Battery
   - platform: modbus_controller
-    modbus_controller_id: m1
+    modbus_controller_id: m1_slow
     name: "Bat1 Cell 01"
     id: b1_c1
-    register_type: holding
-    address: 0x1320
-    unit_of_measurement: "V"
-    device_class: voltage
-    accuracy_decimals: 3
-    value_type: U_WORD
-    device_id: bms_bat1
-    filters: 
-      - multiply: 0.001
-      - clamp:
-          min_value: 1.5
-          max_value: 4.5
-          ignore_out_of_range: true
-
-
-  - platform: modbus_controller
-    modbus_controller_id: m1
-    name: "Bat1 Cell 02"
-    id: b1_c2
     register_type: holding
     address: 0x132A
     unit_of_measurement: "V"
@@ -567,12 +742,15 @@ sensor:
           min_value: 1.5
           max_value: 4.5
           ignore_out_of_range: true
+      - or:
+          - throttle: 60s
+          - delta: 0.004
 
-  
+
   - platform: modbus_controller
-    modbus_controller_id: m1
-    name: "Bat1 Cell 03"
-    id: b1_c3
+    modbus_controller_id: m1_slow
+    name: "Bat1 Cell 02"
+    id: b1_c2
     register_type: holding
     address: 0x132B
     unit_of_measurement: "V"
@@ -586,11 +764,15 @@ sensor:
           min_value: 1.5
           max_value: 4.5
           ignore_out_of_range: true
+      - or:
+          - throttle: 60s
+          - delta: 0.004
 
+  
   - platform: modbus_controller
-    modbus_controller_id: m1
-    name: "Bat1 Cell 04"
-    id: b1_c4
+    modbus_controller_id: m1_slow
+    name: "Bat1 Cell 03"
+    id: b1_c3
     register_type: holding
     address: 0x132C
     unit_of_measurement: "V"
@@ -604,11 +786,14 @@ sensor:
           min_value: 1.5
           max_value: 4.5
           ignore_out_of_range: true
+      - or:
+          - throttle: 60s
+          - delta: 0.004
 
   - platform: modbus_controller
-    modbus_controller_id: m1
-    name: "Bat1 Cell 05"
-    id: b1_c5
+    modbus_controller_id: m1_slow
+    name: "Bat1 Cell 04"
+    id: b1_c4
     register_type: holding
     address: 0x132D
     unit_of_measurement: "V"
@@ -622,11 +807,14 @@ sensor:
           min_value: 1.5
           max_value: 4.5
           ignore_out_of_range: true
+      - or:
+          - throttle: 60s
+          - delta: 0.004
 
   - platform: modbus_controller
-    modbus_controller_id: m1
-    name: "Bat1 Cell 06"
-    id: b1_c6
+    modbus_controller_id: m1_slow
+    name: "Bat1 Cell 05"
+    id: b1_c5
     register_type: holding
     address: 0x132E
     unit_of_measurement: "V"
@@ -640,11 +828,14 @@ sensor:
           min_value: 1.5
           max_value: 4.5
           ignore_out_of_range: true
+      - or:
+          - throttle: 60s
+          - delta: 0.004
 
   - platform: modbus_controller
-    modbus_controller_id: m1
-    name: "Bat1 Cell 07"
-    id: b1_c7
+    modbus_controller_id: m1_slow
+    name: "Bat1 Cell 06"
+    id: b1_c6
     register_type: holding
     address: 0x132F
     unit_of_measurement: "V"
@@ -658,9 +849,33 @@ sensor:
           min_value: 1.5
           max_value: 4.5
           ignore_out_of_range: true
+      - or:
+          - throttle: 60s
+          - delta: 0.004
 
   - platform: modbus_controller
-    modbus_controller_id: m1
+    modbus_controller_id: m1_slow
+    name: "Bat1 Cell 07"
+    id: b1_c7
+    register_type: holding
+    address: 0x1330
+    unit_of_measurement: "V"
+    device_class: voltage
+    accuracy_decimals: 3
+    value_type: U_WORD
+    device_id: bms_bat1
+    filters: 
+      - multiply: 0.001
+      - clamp:
+          min_value: 1.5
+          max_value: 4.5
+          ignore_out_of_range: true
+      - or:
+          - throttle: 60s
+          - delta: 0.004
+
+  - platform: modbus_controller
+    modbus_controller_id: m1_slow
     name: "Bat1 Cell 08"
     id: b1_c8
     register_type: holding
@@ -676,10 +891,13 @@ sensor:
           min_value: 1.5
           max_value: 4.5
           ignore_out_of_range: true
+      - or:
+          - throttle: 60s
+          - delta: 0.004
 
 
   - platform: modbus_controller
-    modbus_controller_id: m1
+    modbus_controller_id: m1_slow
     name: "Bat1 Cell 09"
     id: b1_c9
     register_type: holding
@@ -695,10 +913,13 @@ sensor:
           min_value: 1.5
           max_value: 4.5
           ignore_out_of_range: true
+      - or:
+          - throttle: 60s
+          - delta: 0.004
 
 
   - platform: modbus_controller
-    modbus_controller_id: m1
+    modbus_controller_id: m1_slow
     name: "Bat1 Cell 10"
     id: b1_c10
     register_type: holding
@@ -714,10 +935,13 @@ sensor:
           min_value: 1.5
           max_value: 4.5
           ignore_out_of_range: true
+      - or:
+          - throttle: 60s
+          - delta: 0.004
 
 
   - platform: modbus_controller
-    modbus_controller_id: m1
+    modbus_controller_id: m1_slow
     name: "Bat1 Cell 11"
     id: b1_c11
     register_type: holding
@@ -733,10 +957,13 @@ sensor:
           min_value: 1.5
           max_value: 4.5
           ignore_out_of_range: true
+      - or:
+          - throttle: 60s
+          - delta: 0.004
 
 
   - platform: modbus_controller
-    modbus_controller_id: m1
+    modbus_controller_id: m1_slow
     name: "Bat1 Cell 12"
     id: b1_c12
     register_type: holding
@@ -752,10 +979,13 @@ sensor:
           min_value: 1.5
           max_value: 4.5
           ignore_out_of_range: true
+      - or:
+          - throttle: 60s
+          - delta: 0.004
 
 
   - platform: modbus_controller
-    modbus_controller_id: m1
+    modbus_controller_id: m1_slow
     name: "Bat1 Cell 13"
     id: b1_c13
     register_type: holding
@@ -771,10 +1001,13 @@ sensor:
           min_value: 1.5
           max_value: 4.5
           ignore_out_of_range: true
+      - or:
+          - throttle: 60s
+          - delta: 0.004
 
 
   - platform: modbus_controller
-    modbus_controller_id: m1
+    modbus_controller_id: m1_slow
     name: "Bat1 Cell 14"
     id: b1_c14
     register_type: holding
@@ -790,10 +1023,13 @@ sensor:
           min_value: 1.5
           max_value: 4.5
           ignore_out_of_range: true
+      - or:
+          - throttle: 60s
+          - delta: 0.004
 
 
   - platform: modbus_controller
-    modbus_controller_id: m1
+    modbus_controller_id: m1_slow
     name: "Bat1 Cell 15"
     id: b1_c15
     register_type: holding
@@ -809,10 +1045,13 @@ sensor:
           min_value: 1.5
           max_value: 4.5
           ignore_out_of_range: true
+      - or:
+          - throttle: 60s
+          - delta: 0.004
 
 
   - platform: modbus_controller
-    modbus_controller_id: m1
+    modbus_controller_id: m1_slow
     name: "Bat1 Cell 16"
     id: b1_c16
     register_type: holding
@@ -828,12 +1067,15 @@ sensor:
           min_value: 1.5
           max_value: 4.5
           ignore_out_of_range: true
+      - or:
+          - throttle: 60s
+          - delta: 0.004
 
   - platform: template
     name: "Bat1 Average Cell Voltage"
     id: b1_average_voltage
     unit_of_measurement: "V"
-    update_interval: 5s
+    update_interval: 30s
     device_class: voltage
     accuracy_decimals: 3
     entity_category: diagnostic
@@ -861,106 +1103,89 @@ sensor:
       } else {
         return NAN;
       }
+    filters:
+      - or:
+          - throttle: 60s
+          - delta: 0.002
 
   - platform: template
     name: "Bat1 Cell Voltage Difference"
     id: b1_cell_diff
     unit_of_measurement: "V"
     device_class: voltage
-    update_interval: 5s
+    update_interval: 30s
     accuracy_decimals: 3
     entity_category: diagnostic
     device_id: bms_bat1
     lambda: |-
-      float min_v = 999.0;
-      float max_v = -1.0;
-      int valid_cells = 0;
+      return id(b1_max_v).state - id(b1_min_v).state;
+    filters:
+      - or:
+          - throttle: 60s
+          - delta: 0.002
 
-      float cells[] = {
-        id(b1_c1).state, id(b1_c2).state, id(b1_c3).state, id(b1_c4).state,
-        id(b1_c5).state, id(b1_c6).state, id(b1_c7).state, id(b1_c8).state,
-        id(b1_c9).state, id(b1_c10).state, id(b1_c11).state, id(b1_c12).state,
-        id(b1_c13).state, id(b1_c14).state, id(b1_c15).state, id(b1_c16).state
-      };
-
-      for (int i = 0; i < 16; i++) {
-        float v = cells[i];
-        if (!isnan(v) && v > 1.5 && v < 4.5) {
-          if (v < min_v) min_v = v;
-          if (v > max_v) max_v = v;
-          valid_cells += 1;
-        }
-      }
-
-      if (valid_cells >= 10) {
-        return max_v - min_v;
-      } else {
-        return NAN;
-      }
 
   # Temp Sensor 1 für Bat1 (Adresse 0x133A)
   - platform: modbus_controller
-    modbus_controller_id: m1
+    modbus_controller_id: m1_slow
     name: "Bat1 Temp Sensor 1"
     register_type: holding
     address: 0x133A  # Berechnete Adresse für Temp 1
     unit_of_measurement: "°C"
-    value_type: U_WORD
+    value_type: S_WORD
     device_id: bms_bat1
+    filters:
+      - or:
+          - throttle: 60s
+          - delta: 0.5
 
   # Temp Sensor 2 für Bat1 (Adresse 0x133C)
   - platform: modbus_controller
-    modbus_controller_id: m1
+    modbus_controller_id: m1_slow
     name: "Bat1 Temp Sensor 2"
     register_type: holding
     address: 0x133B  # Berechnete Adresse für Temp 2
     unit_of_measurement: "°C"
-    value_type: U_WORD
+    value_type: S_WORD
     device_id: bms_bat1
+    filters:
+      - or:
+          - throttle: 60s
+          - delta: 0.5
 
   # Temp Sensor 3 für Bat1 (Adresse 0x133D)
   - platform: modbus_controller
-    modbus_controller_id: m1
+    modbus_controller_id: m1_slow
     name: "Bat1 Temp Sensor 3"
     register_type: holding
     address: 0x133C  # Berechnete Adresse für Temp 3
     unit_of_measurement: "°C"
-    value_type: U_WORD
+    value_type: S_WORD
     device_id: bms_bat1
+    filters:
+      - or:
+          - throttle: 60s
+          - delta: 0.5
 
   # Temp Sensor 4 für Bat1 (Adresse 0x133D)
   - platform: modbus_controller
-    modbus_controller_id: m1
+    modbus_controller_id: m1_slow
     name: "Bat1 Temp Sensor 4"
     register_type: holding
     address: 0x133D  # Berechnete Adresse für Temp 4
     unit_of_measurement: "°C"
-    value_type: U_WORD
+    value_type: S_WORD
     device_id: bms_bat1
+    filters:
+      - or:
+          - throttle: 60s
+          - delta: 0.5
 
 # Cell Voltages of second Battery
   - platform: modbus_controller
-    modbus_controller_id: m2
+    modbus_controller_id: m2_slow
     name: "Bat2 Cell 01"
     id: b2_c1
-    register_type: holding
-    address: 0x1320
-    unit_of_measurement: "V"
-    device_class: voltage
-    accuracy_decimals: 3
-    value_type: U_WORD
-    device_id: bms_bat2
-    filters: 
-      - multiply: 0.001
-      - clamp:
-          min_value: 1.5
-          max_value: 4.5
-          ignore_out_of_range: true
-
-  - platform: modbus_controller
-    modbus_controller_id: m2
-    name: "Bat2 Cell 02"
-    id: b2_c2
     register_type: holding
     address: 0x132A
     unit_of_measurement: "V"
@@ -974,11 +1199,14 @@ sensor:
           min_value: 1.5
           max_value: 4.5
           ignore_out_of_range: true
-  
+      - or:
+          - throttle: 60s
+          - delta: 0.004
+
   - platform: modbus_controller
-    modbus_controller_id: m2
-    name: "Bat2 Cell 03"
-    id: b2_c3
+    modbus_controller_id: m2_slow
+    name: "Bat2 Cell 02"
+    id: b2_c2
     register_type: holding
     address: 0x132B
     unit_of_measurement: "V"
@@ -992,11 +1220,14 @@ sensor:
           min_value: 1.5
           max_value: 4.5
           ignore_out_of_range: true
-
+      - or:
+          - throttle: 60s
+          - delta: 0.004
+  
   - platform: modbus_controller
-    modbus_controller_id: m2
-    name: "Bat2 Cell 04"
-    id: b2_c4
+    modbus_controller_id: m2_slow
+    name: "Bat2 Cell 03"
+    id: b2_c3
     register_type: holding
     address: 0x132C
     unit_of_measurement: "V"
@@ -1010,11 +1241,14 @@ sensor:
           min_value: 1.5
           max_value: 4.5
           ignore_out_of_range: true
+      - or:
+          - throttle: 60s
+          - delta: 0.004
 
   - platform: modbus_controller
-    modbus_controller_id: m2
-    name: "Bat2 Cell 05"
-    id: b2_c5
+    modbus_controller_id: m2_slow
+    name: "Bat2 Cell 04"
+    id: b2_c4
     register_type: holding
     address: 0x132D
     unit_of_measurement: "V"
@@ -1028,11 +1262,14 @@ sensor:
           min_value: 1.5
           max_value: 4.5
           ignore_out_of_range: true
+      - or:
+          - throttle: 60s
+          - delta: 0.004
 
   - platform: modbus_controller
-    modbus_controller_id: m2
-    name: "Bat2 Cell 06"
-    id: b2_c6
+    modbus_controller_id: m2_slow
+    name: "Bat2 Cell 05"
+    id: b2_c5
     register_type: holding
     address: 0x132E
     unit_of_measurement: "V"
@@ -1046,11 +1283,14 @@ sensor:
           min_value: 1.5
           max_value: 4.5
           ignore_out_of_range: true
+      - or:
+          - throttle: 60s
+          - delta: 0.004
 
   - platform: modbus_controller
-    modbus_controller_id: m2
-    name: "Bat2 Cell 07"
-    id: b2_c7
+    modbus_controller_id: m2_slow
+    name: "Bat2 Cell 06"
+    id: b2_c6
     register_type: holding
     address: 0x132F
     unit_of_measurement: "V"
@@ -1064,9 +1304,33 @@ sensor:
           min_value: 1.5
           max_value: 4.5
           ignore_out_of_range: true
+      - or:
+          - throttle: 60s
+          - delta: 0.004
 
   - platform: modbus_controller
-    modbus_controller_id: m2
+    modbus_controller_id: m2_slow
+    name: "Bat2 Cell 07"
+    id: b2_c7
+    register_type: holding
+    address: 0x1330
+    unit_of_measurement: "V"
+    device_class: voltage
+    accuracy_decimals: 3
+    value_type: U_WORD
+    device_id: bms_bat2
+    filters: 
+      - multiply: 0.001
+      - clamp:
+          min_value: 1.5
+          max_value: 4.5
+          ignore_out_of_range: true
+      - or:
+          - throttle: 60s
+          - delta: 0.004
+
+  - platform: modbus_controller
+    modbus_controller_id: m2_slow
     name: "Bat2 Cell 08"
     id: b2_c8
     register_type: holding
@@ -1082,9 +1346,12 @@ sensor:
           min_value: 1.5
           max_value: 4.5
           ignore_out_of_range: true
+      - or:
+          - throttle: 60s
+          - delta: 0.004
 
   - platform: modbus_controller
-    modbus_controller_id: m2
+    modbus_controller_id: m2_slow
     name: "Bat2 Cell 09"
     id: b2_c9
     register_type: holding
@@ -1100,9 +1367,12 @@ sensor:
           min_value: 1.5
           max_value: 4.5
           ignore_out_of_range: true
+      - or:
+          - throttle: 60s
+          - delta: 0.004
 
   - platform: modbus_controller
-    modbus_controller_id: m2
+    modbus_controller_id: m2_slow
     name: "Bat2 Cell 10"
     id: b2_c10
     register_type: holding
@@ -1118,9 +1388,12 @@ sensor:
           min_value: 1.5
           max_value: 4.5
           ignore_out_of_range: true
+      - or:
+          - throttle: 60s
+          - delta: 0.004
 
   - platform: modbus_controller
-    modbus_controller_id: m2
+    modbus_controller_id: m2_slow
     name: "Bat2 Cell 11"
     id: b2_c11
     register_type: holding
@@ -1136,9 +1409,12 @@ sensor:
           min_value: 1.5
           max_value: 4.5
           ignore_out_of_range: true
+      - or:
+          - throttle: 60s
+          - delta: 0.004
 
   - platform: modbus_controller
-    modbus_controller_id: m2
+    modbus_controller_id: m2_slow
     name: "Bat2 Cell 12"
     id: b2_c12
     register_type: holding
@@ -1154,9 +1430,12 @@ sensor:
           min_value: 1.5
           max_value: 4.5
           ignore_out_of_range: true
+      - or:
+          - throttle: 60s
+          - delta: 0.004
 
   - platform: modbus_controller
-    modbus_controller_id: m2
+    modbus_controller_id: m2_slow
     name: "Bat2 Cell 13"
     id: b2_c13
     register_type: holding
@@ -1172,9 +1451,12 @@ sensor:
           min_value: 1.5
           max_value: 4.5
           ignore_out_of_range: true
+      - or:
+          - throttle: 60s
+          - delta: 0.004
 
   - platform: modbus_controller
-    modbus_controller_id: m2
+    modbus_controller_id: m2_slow
     name: "Bat2 Cell 14"
     id: b2_c14
     register_type: holding
@@ -1190,9 +1472,12 @@ sensor:
           min_value: 1.5
           max_value: 4.5
           ignore_out_of_range: true
+      - or:
+          - throttle: 60s
+          - delta: 0.004
 
   - platform: modbus_controller
-    modbus_controller_id: m2
+    modbus_controller_id: m2_slow
     name: "Bat2 Cell 15"
     id: b2_c15
     register_type: holding
@@ -1208,9 +1493,12 @@ sensor:
           min_value: 1.5
           max_value: 4.5
           ignore_out_of_range: true
+      - or:
+          - throttle: 60s
+          - delta: 0.004
 
   - platform: modbus_controller
-    modbus_controller_id: m2
+    modbus_controller_id: m2_slow
     name: "Bat2 Cell 16"
     id: b2_c16
     register_type: holding
@@ -1226,12 +1514,15 @@ sensor:
           min_value: 1.5
           max_value: 4.5
           ignore_out_of_range: true
+      - or:
+          - throttle: 60s
+          - delta: 0.004
 
   - platform: template
     name: "Bat2 Average Cell Voltage"
     id: b2_average_voltage
     unit_of_measurement: "V"
-    update_interval: 5s
+    update_interval: 30s
     device_class: voltage
     accuracy_decimals: 3
     entity_category: diagnostic
@@ -1259,88 +1550,87 @@ sensor:
       } else {
         return NAN;
       }
+    filters:
+      - or:
+          - throttle: 60s
+          - delta: 0.002
 
   - platform: template
     name: "Bat2 Cell Voltage Difference"
     id: b2_cell_diff
     unit_of_measurement: "V"
     device_class: voltage
-    update_interval: 5s
+    update_interval: 30s
     accuracy_decimals: 3
     entity_category: diagnostic
     device_id: bms_bat2
     lambda: |-
-      float min_v = 999.0;
-      float max_v = -1.0;
-      int valid_cells = 0;
+      return id(b2_max_v).state - id(b2_min_v).state;
+    filters:
+      - or:
+          - throttle: 60s
+          - delta: 0.002
 
-      float cells[] = {
-        id(b2_c1).state, id(b2_c2).state, id(b2_c3).state, id(b2_c4).state,
-        id(b2_c5).state, id(b2_c6).state, id(b2_c7).state, id(b2_c8).state,
-        id(b2_c9).state, id(b2_c10).state, id(b2_c11).state, id(b2_c12).state,
-        id(b2_c13).state, id(b2_c14).state, id(b2_c15).state, id(b2_c16).state
-      };
-
-      for (int i = 0; i < 16; i++) {
-        float v = cells[i];
-        if (!isnan(v) && v > 1.5 && v < 4.5) {
-          if (v < min_v) min_v = v;
-          if (v > max_v) max_v = v;
-          valid_cells += 1;
-        }
-      }
-
-      if (valid_cells >= 10) {
-        return max_v - min_v;
-      } else {
-        return NAN;
-      }
 
   # Temp Sensor 1 für Bat2 (Adresse 0x133A)
   - platform: modbus_controller
-    modbus_controller_id: m2
+    modbus_controller_id: m2_slow
     name: "Bat2 Temp Sensor 1"
     register_type: holding
-    skip_updates: 2
     address: 0x133A  # Berechnete Adresse für Temp 1
     unit_of_measurement: "°C"
     entity_category: diagnostic
-    value_type: U_WORD
+    value_type: S_WORD
     device_id: bms_bat2
+    filters:
+      - or:
+          - throttle: 60s
+          - delta: 0.5
 
   # Temp Sensor 2 für Bat2 (Adresse 0x133C)
   - platform: modbus_controller
-    modbus_controller_id: m2
+    modbus_controller_id: m2_slow
     name: "Bat2 Temp Sensor 2"
     register_type: holding
-    skip_updates: 2
     address: 0x133B  # Berechnete Adresse für Temp 2
     unit_of_measurement: "°C"
     entity_category: diagnostic
-    value_type: U_WORD
+    value_type: S_WORD
     device_id: bms_bat2
+    filters:
+      - or:
+          - throttle: 60s
+          - delta: 0.5
 
   # Temp Sensor 3 für Bat2 (Adresse 0x133E)
   - platform: modbus_controller
-    modbus_controller_id: m2
+    modbus_controller_id: m2_slow
     name: "Bat2 Temp Sensor 3"
     register_type: holding
     address: 0x133C  # Berechnete Adresse für Temp 3
     unit_of_measurement: "°C"
     entity_category: diagnostic
-    value_type: U_WORD
+    value_type: S_WORD
     device_id: bms_bat2
+    filters:
+      - or:
+          - throttle: 60s
+          - delta: 0.5
 
   # Temp Sensor 4 für Bat2 (Adresse 0x133E)
   - platform: modbus_controller
-    modbus_controller_id: m2
+    modbus_controller_id: m2_slow
     name: "Bat2 Temp Sensor 4"
     register_type: holding
     address: 0x133D  # Berechnete Adresse für Temp 4
     unit_of_measurement: "°C"
     entity_category: diagnostic
-    value_type: U_WORD
+    value_type: S_WORD
     device_id: bms_bat2
+    filters:
+      - or:
+          - throttle: 60s
+          - delta: 0.5
 
 # Combinations
   - platform: combination
@@ -1426,3 +1716,4 @@ sensor:
     entity_category: diagnostic
     filters: 
       - multiply: -1
+
