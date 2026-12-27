@@ -6643,6 +6643,150 @@ config:
             \    \"icon_color\": config.colors.standard,\n    \"layout\": \"vertical\"\
             \n  }] %}\n{% endif %}\n{{ cards_ns.cards | tojson }}\n    "
         type: custom:auto-entities
+        visibility:
+        - condition: user
+          users: []
+      - content: "{# --- CONFIGURATION SECTION --- #}\n{% set cfg = {\n  'days_ahead':\
+          \ states('input_number.plant_days_ahead') | int(1),\n  'icons': {\n    'watering':\
+          \ 'mdi:water',\n    'cleaning': 'mdi:creation-outline',\n    'fertilizer_liquid':\
+          \ 'mdi:water-outline',\n    'fertilizer_sticks': 'mdi:eyedropper',\n   \
+          \ 'done': 'mdi:check',\n    'all_done': 'mdi:flower'\n  },\n  'colors':\
+          \ {'watering': 'blue', 'standard': 'green', 'overdue': 'red'},\n  'liquid_mediums':\
+          \ ['semi', 'hydro', 'air', 'pon', 'leca', 'seramis'],\n  'tasks': [\n  \
+          \  {'key': 'geplante_bewasserung', 'label': 'Bew\xE4sserung f\xE4llig',\
+          \ 'type': 'watering'},\n    {'key': 'geplante_dungung', 'label': 'D\xFC\
+          ngung f\xE4llig', 'type': 'fertilizing'},\n    {'key': 'geplante_reinigung',\
+          \ 'label': 'Reinigung f\xE4llig', 'type': 'cleaning'}\n  ],\n  'weekdays':\
+          \ [\"Montag\", \"Dienstag\", \"Mittwoch\", \"Donnerstag\", \"Freitag\",\
+          \ \"Samstag\", \"Sonntag\"]\n} %}\n\n{% set today = now().date() %}\n{%\
+          \ set limit_date = today + timedelta(days=cfg.days_ahead) %}\n{% set ns\
+          \ = namespace(all_items=[]) %}\n\n{# STAGE 1: Gather all matching entities\
+          \ #}\n{% set key_rx = '(' ~ cfg.tasks | map(attribute='key') | join('|')\
+          \ ~ ')' %}\n{% set task_entities = label_devices('planta')\n  | map('device_entities')\
+          \ | sum(start=[])\n  | select('search', '^sensor\\..*' ~ key_rx)\n  | expand\n\
+          \  | rejectattr('state', 'in', ['unknown', 'unavailable', 'none'])\n  |\
+          \ list %}\n\n{% for state in task_entities %}\n  {% set dt = as_datetime(state.state)\
+          \ %}\n  {% if dt and as_local(dt).date() <= limit_date %}\n    {% set dt_local\
+          \ = as_local(dt) %}\n    {% set task_date = dt_local.date() %}\n    {% set\
+          \ diff = (task_date - today).days %}\n\n    {% set matched_task = namespace(task=none)\
+          \ %}\n    {% for t in cfg.tasks %}\n      {% if t.key in state.entity_id\
+          \ %}{% set matched_task.task = t %}{% endif %}\n    {% endfor %}\n    {%\
+          \ set task = matched_task.task %}\n    {% set dev_id = device_id(state.entity_id)\
+          \ %}\n\n    {% if task and dev_id %}\n      {% if diff == 0 %}{% set date_label\
+          \ = \"HEUTE\" %}\n      {% elif diff == 1 %}{% set date_label = \"MORGEN\"\
+          \ %}\n      {% elif diff > 1 %}{% set date_label = cfg.weekdays[task_date.weekday()]\
+          \ ~ ', ' ~ task_date.strftime('%d.%m.') %}\n      {% elif diff == -1 %}{%\
+          \ set date_label = \"vor 1 Tag\" %}\n      {% else %}{% set date_label =\
+          \ \"vor \" ~ (diff | abs) ~ \" Tagen\" %}\n      {% endif %}\n\n      {%\
+          \ set area = area_name(state.entity_id) or \"Kein Bereich\" %}\n      {%\
+          \ set dev_entities = device_entities(dev_id) %}\n      {% set img_entity\
+          \ = dev_entities | select('search', '^image\\.') | first | default(none)\
+          \ %}\n      {% set task_suffix = task.key.replace('geplante_', '') ~ '_abschliessen(_[0-9]+)?$'\
+          \ %}\n      {% set btn_entity = dev_entities | select('search', task_suffix)\
+          \ | first | default(none) %}\n      {% set medium_entity = dev_entities\
+          \ | select('search', '_wachstumsmedium(_[0-9]+)?$') | first | default(none)\
+          \ %}\n      {% set medium_state = states(medium_entity) if medium_entity\
+          \ else 'unknown' %}\n      {% set medium_val = medium_state if medium_state\
+          \ not in ['unknown', 'unavailable', 'none'] else 'Erde' %}\n\n      {% set\
+          \ is_overdue = diff < 0 %}\n      {% set current_icon = cfg.icons.watering\
+          \ if task.type == 'watering' else (cfg.icons.cleaning if task.type == 'cleaning'\
+          \ else 'mdi:help') %}\n      {% set main_color = cfg.colors.watering if\
+          \ task.type == 'watering' else cfg.colors.standard %}\n      {% set done_color\
+          \ = cfg.colors.standard %}\n\n      {% if task.type == 'fertilizing' %}\n\
+          \        {% set med_cleaned = medium_val | string | lower | replace(' ',\
+          \ '') %}\n        {% if med_cleaned is search(cfg.liquid_mediums | join('|'))\
+          \ %}\n          {% set current_icon = cfg.icons.fertilizer_liquid %}\n \
+          \       {% else %}\n          {% set current_icon = cfg.icons.fertilizer_sticks\
+          \ %}\n        {% endif %}\n      {% endif %}\n\n      {% if is_overdue %}\n\
+          \        {% set main_color = cfg.colors.overdue %}\n        {% set done_color\
+          \ = cfg.colors.overdue %}\n      {% endif %}\n\n      {% set raw_name =\
+          \ state_attr(state.entity_id, 'friendly_name') or state.entity_id %}\n \
+          \     {% set safe_name = raw_name | regex_replace(find=' Geplante.*$', replace='',\
+          \ ignorecase=True) | trim %}\n      {% set js_name = safe_name | replace(\"\
+          '\", \"\") | replace('\"', '') %}\n      {% set pic = state_attr(img_entity,\
+          \ 'entity_picture') if img_entity else none %}\n      {% set color = 'var(--'\
+          \ ~ main_color ~ '-color)' %}\n\n      {% set html -%}\n      <div id=\"\
+          pt-{{ state.entity_id }}\" style=\"display:flex;align-items:center;gap:12px;padding:8px;margin:4px\
+          \ 0;border-left:4px solid {{ color }};\">\n        <div data-entity=\"{{\
+          \ img_entity or state.entity_id }}\" style=\"display:flex;flex:1;min-width:0;align-items:center;gap:12px;cursor:pointer;\"\
+          >\n          {% if pic %}\n          <img src=\"{{ pic }}\" loading=\"lazy\"\
+          \ style=\"width:80px;height:80px;flex:none;object-fit:cover;border-radius:12px;\"\
+          >\n          {% else %}\n          <ha-icon icon=\"mdi:flower\" style=\"\
+          width:80px;flex:none;\"></ha-icon>\n          {% endif %}\n          <div\
+          \ style=\"min-width:0;\">\n            <b>{{ safe_name }}</b><br>\n    \
+          \        <span style=\"color:{{ color }};\"><ha-icon icon=\"{{ current_icon\
+          \ }}\"></ha-icon> {{ '\u26A0\uFE0F ' if is_overdue }}{{ date_label }}</span>\n\
+          \            {% if task.type == 'fertilizing' %}<br><small>Medium: {{ medium_val\
+          \ }}</small>{% endif %}\n          </div>\n        </div>\n        {% if\
+          \ btn_entity %}\n        <button onclick=\"if(confirm('{{ js_name }} als\
+          \ erledigt markieren?'))document.querySelector('home-assistant').hass.callService('button','press',{entity_id:'{{\
+          \ btn_entity }}'})\"\n          style=\"flex:none;width:52px;height:52px;border:none;border-radius:50%;cursor:pointer;color:white;background:var(--{{\
+          \ done_color }}-color);\">\n          <ha-icon icon=\"{{ cfg.icons.done\
+          \ }}\"></ha-icon>\n        </button>\n        {% endif %}\n      </div>\n\
+          \      {%- endset %}\n\n      {% set item_data = {\"date\": dt_local.timestamp(),\
+          \ \"area\": area, \"type\": task.type, \"label\": task.label, \"overdue\"\
+          : is_overdue, \"row\": html} %}\n      {% set ns.all_items = ns.all_items\
+          \ + [item_data] %}\n    {% endif %}\n  {% endif %}\n{% endfor %}\n\n<style>\n\
+          \  .pt-toggle, .pt-body { display: none; }\n  .pt-head { display: block;\
+          \ cursor: pointer; padding: 12px 4px; font-weight: 600; border-top: 1px\
+          \ solid var(--divider-color); }\n  .pt-head::before { content: \"\u25B8\
+          \ \"; }\n  .pt-toggle:checked + .pt-head::before { content: \"\u25BE \"\
+          ; }\n  .pt-toggle:checked + .pt-head + .pt-body { display: block; }\n  .pt-btn\
+          \ { width: 44px; height: 44px; border: none; border-radius: 50%; cursor:\
+          \ pointer; background: var(--secondary-background-color); color: var(--primary-text-color);\
+          \ }\n  .pt-btn:disabled { opacity: 0.4; cursor: default; }\n  .pt-sub {\
+          \ padding-left: 12px; }\n</style>\n\n{% set num = 'input_number.plant_days_ahead'\
+          \ %}\n{% set val = states(num) | float(1) %}\n{% set call = \"document.querySelector('home-assistant').hass.callService('input_number','%s',{entity_id:'\"\
+          \ ~ num ~ \"'})\" %}\n<div id=\"pt-days\" style=\"display:flex;align-items:center;gap:8px;padding-bottom:12px;\"\
+          >\n  <div data-entity=\"{{ num }}\" style=\"flex:1;cursor:pointer;\"><b>{{\
+          \ state_attr(num, 'friendly_name') }}</b></div>\n  <button class=\"pt-btn\"\
+          \ onclick=\"{{ call | replace('%s', 'decrement') }}\" {{ 'disabled' if val\
+          \ <= state_attr(num, 'min') | float(0) }}><ha-icon icon=\"mdi:minus\"></ha-icon></button>\n\
+          \  <b style=\"min-width:32px;text-align:center;\">{{ val | int if val ==\
+          \ val | int else val }}</b>\n  <button class=\"pt-btn\" onclick=\"{{ call\
+          \ | replace('%s', 'increment') }}\" {{ 'disabled' if val >= state_attr(num,\
+          \ 'max') | float(100) }}><ha-icon icon=\"mdi:plus\"></ha-icon></button>\n\
+          </div>\n\n{% set all = ns.all_items %}\n{% if all %}\n  {% set overdue =\
+          \ all | selectattr('overdue') | list | length %}\n  <div id=\"pt-summary\"\
+          \ style=\"padding-bottom:8px;\">\n    <b><ha-icon icon=\"mdi:flower\"></ha-icon>\
+          \ Aufgaben: {{ all | length }}</b>\n    {% if overdue %}<b style=\"color:var(--error-color);\"\
+          > \u26A0\uFE0F {{ overdue }} \xFCberf\xE4llig</b>{% endif %}\n    &nbsp;|&nbsp;\
+          \ <ha-icon icon=\"mdi:water\"></ha-icon> {{ all | selectattr('type', 'eq',\
+          \ 'watering') | list | length }}\n    &nbsp;|&nbsp; <ha-icon icon=\"mdi:leaf\"\
+          ></ha-icon> {{ all | selectattr('type', 'eq', 'fertilizing') | list | length\
+          \ }}\n    &nbsp;|&nbsp; <ha-icon icon=\"mdi:spray-bottle\"></ha-icon> {{\
+          \ all | selectattr('type', 'eq', 'cleaning') | list | length }}\n  </div>\n\
+          \n  {% set areas = all | map(attribute='area') | unique | sort | list %}\n\
+          \  {% for area in areas %}\n    {% set items = all | selectattr('area',\
+          \ 'eq', area) | list %}\n    {% set aid = 'pt-area-' ~ area | slugify %}\n\
+          \    {% set late = items | selectattr('overdue') | list | length %}\n  \
+          \  {% set types = items | map(attribute='type') | unique | list %}\n   \
+          \ <div id=\"{{ aid }}\">\n      <input type=\"checkbox\" class=\"pt-toggle\"\
+          \ id=\"{{ aid }}-t\" {{ 'checked' if areas | length == 1 }}>\n      <label\
+          \ class=\"pt-head\" for=\"{{ aid }}-t\">{{ area }} ({{ items | length }}){%\
+          \ if late %} | \u26A0\uFE0F {{ late }} \xFCberf\xE4llig{% endif %}</label>\n\
+          \      <div class=\"pt-body\">\n        {% if types | length == 1 %}\n \
+          \         {% for i in items | sort(attribute='date') %}{{ i.row }}{% endfor\
+          \ %}\n        {% else %}\n          {% set first = namespace(open=true)\
+          \ %}\n          {% for t in cfg.tasks if t.type in types %}\n          \
+          \  {% set group = items | selectattr('type', 'eq', t.type) | sort(attribute='date')\
+          \ | list %}\n            {% set gid = aid ~ '-' ~ t.type %}\n          \
+          \  {% set glate = group | selectattr('overdue') | list | length %}\n   \
+          \         <div id=\"{{ gid }}\" class=\"pt-sub\">\n              <input\
+          \ type=\"checkbox\" class=\"pt-toggle\" id=\"{{ gid }}-t\" {{ 'checked'\
+          \ if first.open }}>\n              <label class=\"pt-head\" for=\"{{ gid\
+          \ }}-t\">{{ t.label }} ({{ group | length }}){% if glate %} \u2014 \u26A0\
+          \uFE0F {{ glate }} \xFCberf\xE4llig{% endif %}</label>\n              <div\
+          \ class=\"pt-body\">{% for i in group %}{{ i.row }}{% endfor %}</div>\n\
+          \            </div>\n            {% set first.open = false %}\n        \
+          \  {% endfor %}\n        {% endif %}\n      </div>\n    </div>\n  {% endfor\
+          \ %}\n{% else %}\n  <div id=\"pt-done\" style=\"text-align:center;\">\n\
+          \    <ha-icon icon=\"{{ cfg.icons.all_done }}\" style=\"color:var(--green-color);\"\
+          ></ha-icon><br>\n    <b>Alles erledigt!</b><br>\n    Keine Aufgaben f\xFC\
+          r {{ cfg.days_ahead }} {{ 'Tag' if cfg.days_ahead == 1 else 'Tage' }}\n\
+          \  </div>\n{% endif %}\n"
+        ignore_line_breaks: true
+        type: custom:html-template-card
       type: grid
     title: Planta
     type: sections
