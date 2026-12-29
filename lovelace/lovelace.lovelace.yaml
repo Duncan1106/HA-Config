@@ -7543,67 +7543,108 @@ config:
           entity: sensor.desk_paludarium_turm_links_linkquality
           state_not: unavailable
         type: conditional
-      - content: "{%- set sensor = 'binary_sensor.plant_lights_out_of_sync' -%} {%-\
-          \ set ent_scheds = state_attr(sensor, 'entity_schedules') | default({})\
-          \ -%} {%- set scheds = state_attr(sensor, 'schedules') | default({}) -%}\
-          \ \n{%- set dl = state_attr(sensor, \"day_length\") | float(0) -%} {%- set\
-          \ sr = state_attr(sensor, 'sunrise') | default('\u2014') -%} {%- set ss\
-          \ = state_attr(sensor, 'sunset') | default('\u2014') -%} {%- set max_dl\
-          \ = state_attr(sensor, 'use_max_daylight') | default(false) -%} {%- set\
-          \ now_dt = now() -%} {%- set ns = namespace(out='', bad=0) -%} {%- set ns.out\
-          \ = '**Tag (' ~ (dl | round(1)) ~ 'h Licht, ' ~ sr ~ '\u2013' ~ ss ~ ' Uhr)'\n\
-          \                 ~ (' \xB7 \U0001F31E Max-Tag aktiv' if max_dl else '')\
-          \ ~ '**\\n\\n' -%}\n{%- set ns.out = ns.out ~ '| Lampe | Status | Ziel |\
-          \ Zeitfenster & Restzeit |\\n' -%} {%- set ns.out = ns.out ~ '| :--- | :---:\
-          \ | :---: | :--- |\\n' -%} {%- for ent, h_eff in ent_scheds.items() -%}\n\
-          \  {%- set name = state_attr(ent, 'friendly_name') | default(ent) -%}\n\
-          \  {%- set cur = states(ent) -%}\n  {%- set h_eff_s = h_eff | string -%}\n\
-          \  {%- set h_labels = labels(ent) | select('match', '^[0-9]+h$')\n     \
-          \                | map('replace', 'h', '') | map('int') | list -%}\n  {%-\
-          \ set h_labeled = ([0] + h_labels) | max -%}\n  {%- set times = scheds.get(h_eff_s,\
-          \ {}) -%}\n  {%- if times and times.get('start') and times.get('end') -%}\n\
-          \    {%- set start_dt = as_datetime(times.get('start')).replace(tzinfo=now_dt.tzinfo)\
-          \ -%}\n    {%- set end_dt = as_datetime(times.get('end')).replace(tzinfo=now_dt.tzinfo)\
-          \ -%}\n    {%- set should_be_on = start_dt <= now_dt < end_dt -%}\n    {%-\
-          \ set actual_on = cur == 'on' -%}\n    {%- set is_bad = should_be_on !=\
-          \ actual_on -%}\n    {%- if is_bad -%}\n      {%- set ns.bad = ns.bad +\
-          \ 1 -%}\n    {%- endif -%}\n    {%- set status_icon = ('\U0001F7E2 An' if\
-          \ actual_on else ('\U0001F534 Aus' if cur == 'off' else '\u26AA ' ~ cur))\n\
-          \                          ~ (' \u26A0\uFE0F' if is_bad else '') -%}\n \
-          \   {%- if should_be_on -%}\n      {%- set sec = (end_dt - now_dt).total_seconds()\
-          \ -%}\n      {%- set time_info = 'noch **' ~ (sec // 3600) | int ~ 'h '\n\
-          \                          ~ ((sec % 3600) // 60) | int ~ 'm** (bis '\n\
-          \                          ~ end_dt.strftime('%H:%M') ~ ')' -%}\n    {%-\
-          \ elif now_dt < start_dt -%}\n      {%- set sec = (start_dt - now_dt).total_seconds()\
-          \ -%}\n      {%- set time_info = 'in ' ~ (sec // 3600) | int ~ 'h '\n  \
-          \                        ~ ((sec % 3600) // 60) | int ~ 'm (ab '\n     \
-          \                     ~ start_dt.strftime('%H:%M') ~ ')' -%}\n    {%- else\
-          \ -%}\n      {%- set sec = (start_dt + timedelta(days=1) - now_dt).total_seconds()\
-          \ -%}\n      {%- set time_info = 'beendet \xB7 n\xE4chster Start in '\n\
-          \                          ~ (sec // 3600) | int ~ 'h '\n              \
-          \            ~ ((sec % 3600) // 60) | int ~ 'm' -%}\n    {%- endif -%}\n\
-          \    {%- set ns.out = ns.out ~ '| **' ~ name ~ '** | ' ~ status_icon\n \
-          \                   ~ ' | ' ~ h_labeled ~ 'h | ' ~ time_info ~ ' |\\n' -%}\n\
-          \  {%- endif -%}\n{%- endfor -%} {%- if ns.bad > 0 -%}\n  {%- set ns.out\
-          \ = ns.out ~ '\\n**\u26A0\uFE0F ' ~ ns.bad ~ ' Lampe'\n                \
-          \  ~ ('n' if ns.bad != 1 else '') ~ ' nicht synchron**' -%}\n{%- endif -%}\
-          \ {{ ns.out }}\n"
-        title: "\U0001F33F Pflanzenlicht Status"
-        type: markdown
-      - card:
-          type: vertical-stack
-        card_param: cards
-        filter:
-          template: "{%- set ents = state_attr('binary_sensor.plant_lights_out_of_sync',\n\
-            \                          'entity_schedules') | default({}) -%}\n{%-\
-            \ set e = ents.keys() | sort | list -%}\n{%- for ent in (e | select('is_state',\
-            \ 'on') | list) + (e | reject('is_state', 'on') | list) -%}\n  {{\n  \
-            \  {\n      'type': 'custom:mushroom-entity-card',\n      'entity': ent,\n\
-            \      'name': state_attr(ent, 'friendly_name') | default(ent),\n    \
-            \  'tap_action': {'action': 'toggle'},\n      'fill_container': false\n\
-            \    }\n  }},\n{%- endfor -%}\n"
-        show_empty: false
-        type: custom:auto-entities
+      - content: "<style>\n.pl { display:grid; gap:10px; }\n.pl .grid { display:grid;\
+          \ grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }\n.pl .grid\
+          \ > :nth-child(2n+1):last-child { grid-column:1/-1; }\n.pl .tile { background:var(--secondary-background-color);\
+          \ border-radius:12px; padding:12px; text-align:center; cursor:pointer; min-width:0;\
+          \ }\n.pl .tile b { display:block; font-size:22px; }\n.pl .tile span, .pl\
+          \ .tile small { display:block; font-size:13px; color:var(--secondary-text-color);\
+          \ }\n.pl .edge { position:relative; overflow:hidden; }\n.pl .edge em, .pl\
+          \ .edge em i { position:absolute; left:0; right:0; bottom:0; height:16px;\
+          \ box-sizing:border-box; border-bottom:4px solid var(--divider-color); border-radius:0\
+          \ 0 12px 12px; }\n.pl .edge em i { bottom:-4px; border-bottom-color:var(--c);\
+          \ clip-path:inset(0 calc(100% - var(--p)) 0 0); }\n.pl.compact { gap:4px;\
+          \ margin:-8px; font-size:14px; line-height:1.25; }\n.pl.compact .title {\
+          \ font-size:18px; }\n.pl.compact .grid { gap:4px; }\n.pl.compact .tile {\
+          \ padding:3px 4px; border-radius:8px; }\n.pl.compact .tile b { font-size:15px;\
+          \ }\n.pl.compact .tile span, .pl.compact .tile small { font-size:11px; }\n\
+          .pl.compact .edge em, .pl.compact .edge em i { border-radius:0 0 8px 8px;\
+          \ }\n.pl .top { display:flex; justify-content:space-between; align-items:center;\
+          \ gap:6px; cursor:pointer; }\n.pl .msg { border-left:4px solid; padding:1px\
+          \ 8px; font-size:13px; }\n.pl .three { grid-template-columns:repeat(3,minmax(0,1fr));\
+          \ }\n.pl .three > :nth-child(2n+1):last-child { grid-column:auto; }\n.pl\
+          \ .lamp { padding-bottom:7px !important; }\n.pl .lamp b { padding:0 24px;\
+          \ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }\n.pl button\
+          \ { position:absolute; top:3px; right:3px; z-index:1; width:24px; height:24px;\
+          \ border-radius:50%; border:0; padding:0; background:var(--divider-color);\
+          \ color:var(--secondary-text-color); cursor:pointer; --mdc-icon-size:15px;\
+          \ }\n.pl button.on { background:#fdd835; color:#212121; }\n.pl .bad { box-shadow:inset\
+          \ 0 0 0 2px #fb8c00; }\n.pl .lamp { display:grid; grid-template-columns:28px\
+          \ minmax(0,1fr); gap:6px; align-items:center; text-align:left; padding:3px\
+          \ 6px !important; }\n.pl .lamp button { position:static; width:28px; height:28px;\
+          \ }\n.pl .lamp b { padding:0; font-size:14px !important; }\n.pl .head {\
+          \ display:flex; justify-content:space-between; gap:6px; }\n.pl .head span,\
+          \ .pl .head small { white-space:nowrap; }\n.pl .track { position:relative;\
+          \ height:6px; border-radius:3px; background:var(--divider-color); margin:2px\
+          \ 0; }\n.pl .track i { position:absolute; top:0; bottom:0; border-radius:3px;\
+          \ background:#43a047; }\n.pl .track u { position:absolute; top:-2px; bottom:-2px;\
+          \ width:2px; margin-left:-1px; background:var(--primary-text-color); }\n\
+          .pl .scale { display:flex; justify-content:space-between; margin:0 6px -3px\
+          \ 40px; font-size:10px; color:var(--secondary-text-color); }\n</style>\n\
+          {% macro info(e) %}onclick=\"this.dispatchEvent(new CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:'{{\
+          \ e }}'}}))\"{% endmacro %}\n{% macro dur(sec) %}{{ (sec // 3600) | int\
+          \ }}h {{ ((sec % 3600) // 60) | int }}m{% endmacro %}\n{% set sensor = 'binary_sensor.plant_lights_out_of_sync'\
+          \ %}\n{% set ent_scheds = state_attr(sensor, 'entity_schedules') | default({},\
+          \ true) %}\n{% set scheds = state_attr(sensor, 'schedules') | default({},\
+          \ true) %}\n{% set dl = state_attr(sensor, 'day_length') | float(none) %}\n\
+          {% set sr = state_attr(sensor, 'sunrise') | default('\u2013', true) %}\n\
+          {% set ss = state_attr(sensor, 'sunset') | default('\u2013', true) %}\n\
+          {% set max_dl = state_attr(sensor, 'use_max_daylight') | default(false)\
+          \ %}\n{% set now_dt = now() %}\n{% set e = ent_scheds.keys() | sort | list\
+          \ %}\n{% set ordered = (e | select('is_state','on') | list) + (e | reject('is_state','on')\
+          \ | list) %}\n{% set now_pct = (now_dt.hour * 60 + now_dt.minute) / 14.4\
+          \ %}\n{% set ns = namespace(rows=[], bad=0, on=0) %}\n{% for ent in ordered\
+          \ %}\n  {% set cur = states(ent) %}\n  {% set on = cur == 'on' %}\n  {%\
+          \ set target = ([0] + (labels(ent) | select('match','^[0-9]+h$') | map('replace','h','')\
+          \ | map('int') | list)) | max %}\n  {% set t = scheds.get(ent_scheds[ent]\
+          \ | string, {}) %}\n  {% set r = {'e':ent, 'name':state_attr(ent,'friendly_name')\
+          \ | default(ent, true), 'on':on, 'cur':cur, 'target':target, 'bad':false,\
+          \ 'text':'Kein Zeitplan', 'left':none, 'width':0} %}\n  {% if t and t.get('start')\
+          \ and t.get('end') %}\n    {% set a = as_datetime(t.get('start')).replace(tzinfo=now_dt.tzinfo)\
+          \ %}\n    {% set b = as_datetime(t.get('end')).replace(tzinfo=now_dt.tzinfo)\
+          \ %}\n    {% set due = a <= now_dt < b %}\n    {% if due %}\n      {% set\
+          \ text = 'noch <b>' ~ dur((b - now_dt).total_seconds()) ~ '</b> (bis ' ~\
+          \ b.strftime('%H:%M') ~ ')' %}\n    {% elif now_dt < a %}\n      {% set\
+          \ text = 'in ' ~ dur((a - now_dt).total_seconds()) ~ ' (ab ' ~ a.strftime('%H:%M')\
+          \ ~ ')' %}\n    {% else %}\n      {% set text = 'beendet, n\xE4chster Start\
+          \ in ' ~ dur((a + timedelta(days=1) - now_dt).total_seconds()) %}\n    {%\
+          \ endif %}\n    {% set left = (a.hour * 60 + a.minute) / 14.4 %}\n    {%\
+          \ set width = [[(b - a).total_seconds() / 864, 0] | max, 100 - left] | min\
+          \ %}\n    {% set r = dict(r, bad=(due != on), text=text, left=left, width=width,\
+          \ win=a.strftime('%H:%M') ~ '\u2013' ~ b.strftime('%H:%M')) %}\n  {% endif\
+          \ %}\n  {% set ns.rows = ns.rows + [r] %}\n  {% set ns.bad = ns.bad + (1\
+          \ if r.bad else 0) %}\n  {% set ns.on = ns.on + (1 if on else 0) %}\n{%\
+          \ endfor %}\n<div class=\"pl compact\">\n  <div class=\"top\" {{ info(sensor)\
+          \ }}>\n    <b class=\"title\">\U0001F33F Pflanzenlicht</b>\n    <small>{{\
+          \ ns.on }}/{{ ns.rows | count }} an{% if max_dl %} \xB7 \U0001F31E Max-Tag{%\
+          \ endif %}</small>\n  </div>\n  {% if not ns.rows %}\n    <div class=\"\
+          msg\" style=\"border-color:var(--divider-color)\">Keine Lampen gefunden</div>\n\
+          \  {% elif ns.bad > 0 %}\n    <div class=\"msg\" style=\"border-color:#fb8c00\"\
+          >\u26A0\uFE0F {{ ns.bad }} Lampe{{ 'n' if ns.bad != 1 else '' }} nicht synchron</div>\n\
+          \  {% else %}\n    <div class=\"msg\" style=\"border-color:#43a047\">\u2705\
+          \ Alle Lampen synchron</div>\n  {% endif %}\n  <div class=\"grid three\"\
+          >\n    <div class=\"tile\" {{ info(sensor) }}><span>Licht</span><b>{{ (dl\
+          \ | round(1) ~ ' h') if dl is not none else '\u2013' }}</b></div>\n    <div\
+          \ class=\"tile\" {{ info(sensor) }}><span>\U0001F305 Aufgang</span><b>{{\
+          \ sr }}</b></div>\n    <div class=\"tile\" {{ info(sensor) }}><span>\U0001F307\
+          \ Untergang</span><b>{{ ss }}</b></div>\n  </div>\n  {% if ns.rows %}<div\
+          \ class=\"scale\"><span>0</span><span>6</span><span>12</span><span>18</span><span>24\
+          \ Uhr</span></div>{% endif %}\n  {% set by_time = ns.rows | sort(attribute='target')\
+          \ | list %}\n  {% for r in (by_time | selectattr('bad') | list) + (by_time\
+          \ | rejectattr('bad') | list) %}\n    <div class=\"tile lamp {{ 'bad' if\
+          \ r.bad else '' }}\" {{ info(r.e) }}>\n      <button class=\"{{ 'on' if\
+          \ r.on else '' }}\" title=\"Umschalten\" onclick=\"event.stopPropagation();document.querySelector('home-assistant').hass.callService('homeassistant','toggle',{entity_id:'{{\
+          \ r.e }}'})\"><ha-icon icon=\"mdi:power\"></ha-icon></button>\n      <div\
+          \ style=\"min-width:0\">\n        <div class=\"head\"><b>{{ r.name }}</b><small>{{\
+          \ 'An' if r.on else ('Aus' if r.cur == 'off' else r.cur) }}{{ ' \u26A0\uFE0F\
+          ' if r.bad else '' }} \xB7 Ziel {{ (r.target ~ ' h') if r.target else '\u2013\
+          ' }}</small></div>\n        <div class=\"track\">{% if r.left is not none\
+          \ %}<i style=\"left:{{ r.left }}%;width:{{ r.width }}%\"></i>{% endif %}<u\
+          \ style=\"left:{{ now_pct }}%\"></u></div>\n        <div class=\"head\"\
+          ><small>{{ r.text }}</small><small>{{ r.win if r.win is defined else ''\
+          \ }}</small></div>\n      </div>\n    </div>\n  {% endfor %}\n</div>\n"
+        ignore_line_breaks: true
+        type: custom:html-template-card
       type: grid
     subview: true
     title: Smart
