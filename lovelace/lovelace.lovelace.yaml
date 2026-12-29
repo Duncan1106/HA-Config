@@ -969,6 +969,114 @@ config:
           entity: sensor.kammerchen_us2000_status
           state_not:
           - Online
+      - content: "<style>\n.up { display:grid; grid-template-columns:repeat(auto-fit,minmax(270px,1fr));\
+          \ gap:14px; font-size:15px; line-height:1.35; }\n.up .unit { display:grid;\
+          \ gap:10px; align-content:start; }\n.up .head { display:flex; align-items:center;\
+          \ gap:12px; cursor:pointer; }\n.up .head svg { width:84px; height:56px;\
+          \ flex:none; color:var(--secondary-text-color); }\n.up .title { font-size:20px;\
+          \ font-weight:600; }\n.up .state { font-size:13px; font-weight:600; color:var(--c);\
+          \ }\n.up .msg { border-left:4px solid var(--c); padding:2px 8px; font-size:13px;\
+          \ }\n.up .charge { cursor:pointer; }\n.up .charge .cap { display:flex; justify-content:space-between;\
+          \ font-size:13px; color:var(--secondary-text-color); }\n.up .charge .cap\
+          \ b { color:var(--primary-text-color); }\n.up .seg { display:grid; grid-template-columns:repeat(20,1fr);\
+          \ gap:2px; margin-top:4px; }\n.up .seg i { height:8px; border-radius:2px;\
+          \ background:var(--divider-color); }\n.up .seg i.on { background:var(--c);\
+          \ }\n.up .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr));\
+          \ gap:8px; }\n.up .grid > :nth-child(2n+1):last-child { grid-column:1/-1;\
+          \ }\n.up .tile { background:var(--secondary-background-color); border-radius:10px;\
+          \ padding:10px 6px 12px; text-align:center; cursor:pointer; }\n.up .tile\
+          \ b { display:block; font-size:19px; margin:3px 0; }\n.up .tile span, .up\
+          \ .tile small { display:block; font-size:13px; color:var(--secondary-text-color);\
+          \ }\n.up .edge { position:relative; overflow:hidden; }\n.up .edge em, .up\
+          \ .edge em i { position:absolute; left:0; right:0; bottom:0; height:16px;\
+          \ box-sizing:border-box; border-bottom:4px solid var(--divider-color); border-radius:0\
+          \ 0 10px 10px; }\n.up .edge em i { bottom:-4px; border-bottom-color:var(--c);\
+          \ clip-path:inset(0 calc(100% - var(--p)) 0 0); }\n</style>\n\n{% macro\
+          \ info(e) %}onclick=\"this.dispatchEvent(new CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:'{{\
+          \ e }}'}}))\"{% endmacro %}\n\n{% macro num(e, dec=0) %}{% set v = states(e)|float(none)\
+          \ %}{% if v is none %}\u2013{% else %}{{ v|round(dec) if dec else v|round|int\
+          \ }} {{ state_attr(e,'unit_of_measurement') or '' }}{% endif %}{% endmacro\
+          \ %}\n\n{% macro runtime(e) %}\n  {% set v = states(e)|float(none) %}\n\
+          \  {% if v is none %}\u2013{% else %}\n    {% set u = state_attr(e,'unit_of_measurement')\
+          \ %}\n    {% set s = (v * (3600 if u == 'h' else 60 if u == 'min' else 1))|int\
+          \ %}\n    {% if s >= 3600 %}{{ s // 3600 }} h {{ (s % 3600) // 60 }} min{%\
+          \ else %}{{ s // 60 }} min {{ s % 60 }} s{% endif %}\n  {% endif %}\n{%\
+          \ endmacro %}\n\n{% macro tile(label, value, e) %}<div class=\"tile\" {{\
+          \ info(e) }}><span>{{ label }}</span><b>{{ value }}</b></div>{% endmacro\
+          \ %}\n\n{% macro head(name, e, icon) %}\n  {% set raw = states(e) %}\n \
+          \ {% set t = raw|lower %}\n  {% if raw in ['unknown','unavailable'] %}\n\
+          \    {% set c = 'var(--secondary-text-color)' %}{% set word = '\u2013' %}{%\
+          \ set msg = 'Keine Daten von der USV' %}\n  {% elif 'low battery' in t or\
+          \ 'forced' in t %}\n    {% set c = '#e53935' %}{% set word = 'Kritisch'\
+          \ %}{% set msg = 'Batterie schwach, Abschaltung droht' %}\n  {% elif 'on\
+          \ battery' in t %}\n    {% set c = '#fb8c00' %}{% set word = 'Batteriebetrieb'\
+          \ %}{% set msg = 'Netz ausgefallen' %}\n  {% elif 'overload' in t %}\n \
+          \   {% set c = '#e53935' %}{% set word = '\xDCberlast' %}{% set msg = 'Last\
+          \ reduzieren' %}\n  {% elif 'replace' in t %}\n    {% set c = '#fb8c00'\
+          \ %}{% set word = 'Batterie tauschen' %}{% set msg = 'USV meldet verschlissene\
+          \ Batterie' %}\n  {% elif 'online' in t %}\n    {% set c = '#43a047' %}{%\
+          \ set word = 'L\xE4dt' if 'battery charging' in t else 'Online' %}{% set\
+          \ msg = 'Alles in Ordnung' %}\n  {% else %}\n    {% set c = '#fb8c00' %}{%\
+          \ set word = 'Pr\xFCfen' %}{% set msg = raw|e %}\n  {% endif %}\n  <div\
+          \ class=\"head\" style=\"--c:{{ c }}\" {{ info(e) }}>\n    {% if icon ==\
+          \ 'strip' %}\n    <svg viewBox=\"0 0 84 56\" fill=\"none\" stroke=\"currentColor\"\
+          \ stroke-width=\"1.5\">\n      <path d=\"M4 34 L52 8 L80 20 L32 49 Z\"/><path\
+          \ d=\"M4 34 v6 L32 55 L80 26 v-6 M32 49 v6\"/>\n      <g fill=\"currentColor\"\
+          \ stroke=\"none\"><circle cx=\"22\" cy=\"34\" r=\"3\"/><circle cx=\"33\"\
+          \ cy=\"28\" r=\"3\"/><circle cx=\"44\" cy=\"22\" r=\"3\"/><circle cx=\"\
+          55\" cy=\"16\" r=\"3\"/><circle cx=\"33\" cy=\"40\" r=\"3\"/><circle cx=\"\
+          44\" cy=\"34\" r=\"3\"/><circle cx=\"55\" cy=\"28\" r=\"3\"/><circle cx=\"\
+          66\" cy=\"21\" r=\"3\"/></g>\n    </svg>\n    {% else %}\n    <svg viewBox=\"\
+          0 0 84 56\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\">\n\
+          \      <path d=\"M18 14 L32 6 L66 10 L52 19 Z M18 14 V44 L52 51 V19 M52\
+          \ 51 L66 40 V10\"/>\n      <circle cx=\"25\" cy=\"23\" r=\"2\" fill=\"{{\
+          \ c }}\" stroke=\"none\"/><path d=\"M25 32 v8 M31 33 v8 M37 34 v8\"/>\n\
+          \    </svg>\n    {% endif %}\n    <div><div class=\"title\">{{ name }}</div><div\
+          \ class=\"state\">\u25CF {{ word }}</div></div>\n  </div>\n  <div class=\"\
+          msg\" style=\"--c:{{ c }}\">{{ msg }}</div>\n{% endmacro %}\n\n{% macro\
+          \ charge(e) %}\n  {% set v = states(e)|float(none) %}\n  {% set p = 0 if\
+          \ v is none else [0, [v, 100]|min]|max %}\n  {% set c = '#43a047' if p >=\
+          \ 50 else '#fdd835' if p >= 20 else '#e53935' %}\n  {% set w = 'gut' if\
+          \ p >= 50 else 'mittel' if p >= 20 else 'niedrig' %}\n  <div class=\"charge\"\
+          \ style=\"--c:{{ c }}\" {{ info(e) }}>\n    <div class=\"cap\"><span>Batterieladung</span><b>{%\
+          \ if v is none %}\u2013{% else %}{{ v|round|int }} % \xB7 {{ w }}{% endif\
+          \ %}</b></div>\n    <div class=\"seg\">{% for i in range(20) %}<i class=\"\
+          {{ 'on' if p >= (i+1)*5 }}\"></i>{% endfor %}</div>\n  </div>\n{% endmacro\
+          \ %}\n\n{% set load = states('sensor.ups0_last')|float(none) %}\n{% set\
+          \ lp = 0 if load is none else [0, [load, 100]|min]|max %}\n{% set lc = '#43a047'\
+          \ if lp < 60 else '#fdd835' if lp < 85 else '#e53935' %}\n{% set lw = 'gering'\
+          \ if lp < 60 else 'hoch' if lp < 85 else 'sehr hoch' %}\n\n<div class=\"\
+          up\">\n  <div class=\"unit\">\n    {{ head('Eaton 3S 750VA', 'sensor.ups0_status',\
+          \ 'strip') }}\n    {{ charge('sensor.ups0_batterie_ladung') }}\n    <div\
+          \ class=\"grid\">\n      {{ tile('Restlaufzeit', runtime('sensor.ups0_batterielaufzeit'),\
+          \ 'sensor.ups0_batterielaufzeit') }}\n      <div class=\"tile edge\" {{\
+          \ info('sensor.ups0_last') }}><span>Last</span><b>{{ num('sensor.ups0_last')\
+          \ }}</b><small>{{ '\u2013' if load is none else lw }}</small><em><i style=\"\
+          --p:{{ lp }}%;--c:{{ lc }}\"></i></em></div>\n      {{ tile('Wirkleistung',\
+          \ num('sensor.myups_wirkleistung'), 'sensor.myups_wirkleistung') }}\n  \
+          \    {{ tile('Ausgangsspannung', num('sensor.myups_ausgangsspannung'), 'sensor.myups_ausgangsspannung')\
+          \ }}\n    </div>\n  </div>\n  <div class=\"unit\">\n    {{ head('UGREEN\
+          \ US2000 \xB7 NAS', 'sensor.kammerchen_us2000_status', 'box') }}\n    {{\
+          \ charge('sensor.kammerchen_us2000_batterie_ladung') }}\n    <div class=\"\
+          grid\">\n      {{ tile('Restlaufzeit', runtime('sensor.kammerchen_us2000_batterielaufzeit'),\
+          \ 'sensor.kammerchen_us2000_batterielaufzeit') }}\n      {{ tile('Schwelle\
+          \ \u201Eschwach\u201C', num('sensor.kammerchen_us2000_sollwert_fur_schwache_batterie'),\
+          \ 'sensor.kammerchen_us2000_sollwert_fur_schwache_batterie') }}\n    </div>\n\
+          \  </div>\n</div>\n"
+        ignore_line_breaks: true
+        type: custom:html-template-card
+        visibility:
+        - condition: or
+          conditions:
+          - condition: state
+            entity: sensor.ups0_status
+            state_not:
+            - Online
+          - condition: state
+            entity: sensor.kammerchen_us2000_status
+            state_not:
+            - Online
+            - Online Battery Charging
       type: grid
     - cards:
       - cards:
@@ -1143,6 +1251,62 @@ config:
         - above: 0.5
           condition: numeric_state
           entity: sensor.pollen_pollution
+      - content: "<style>\n.pl { display:grid; gap:10px; font-size:15px; line-height:1.35;\
+          \ }\n.pl .title { font-size:20px; font-weight:600; margin:0; }\n.pl .list\
+          \ { display:grid; gap:8px; }\n.pl .tile {\n  background:var(--secondary-background-color);\n\
+          \  border-radius:10px;\n  padding:10px 12px 14px;\n  cursor:pointer;\n \
+          \ position:relative;\n  overflow:hidden;\n}\n.pl .row { display:flex; justify-content:space-between;\
+          \ align-items:baseline; gap:8px; }\n.pl .name { font-size:15px; font-weight:600;\
+          \ }\n.pl .desc { font-size:13px; color:var(--secondary-text-color); text-align:right;\
+          \ }\n.pl .sub { margin-top:4px; font-size:13px; color:var(--secondary-text-color);\
+          \ display:flex; flex-wrap:wrap; gap:4px 12px; }\n.pl .edge em, .pl .edge\
+          \ em i {\n  position:absolute; left:0; right:0; bottom:0; height:16px;\n\
+          \  box-sizing:border-box;\n  border-bottom:4px solid var(--divider-color);\n\
+          \  border-radius:0 0 10px 10px;\n}\n.pl .edge em i {\n  bottom:-4px;\n \
+          \ border-bottom-color:var(--c);\n  clip-path:inset(0 calc(100% - var(--p))\
+          \ 0 0);\n}\n</style>\n\n{# 1. Macros #}\n{% macro info(e) %}onclick=\"this.dispatchEvent(new\
+          \ CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:'{{\
+          \ e }}'}}))\"{% endmacro %}\n\n{% macro format_desc(desc, label) %}\n  {%-\
+          \ if desc -%}\n    {%- set words = desc.strip().split() -%}\n    {%- set\
+          \ wlen = words | length -%}\n    {%- set pen_raw = words[-2] if wlen > 1\
+          \ else '' -%}\n    {%- set pen = (pen_raw[:3] ~ '.') if pen_raw | length\
+          \ > 4 else pen_raw -%}\n    {%- set last = words[-1].replace('Belastung',\
+          \ 'Bel.') -%}\n    {{ label }}: {{ '~' if wlen > 2 else '' }}{{ pen }}{{\
+          \ ' ' if pen }}{{ last }}\n  {%- else -%}\n    {{ label }}: \u2013\n  {%-\
+          \ endif -%}\n{% endmacro %}\n\n{# 2. Variables & 3. Logic #}\n{% set ns\
+          \ = namespace(items=[]) %}\n{% for dev_id in label_devices('pollen') %}\n\
+          \  {% for eid in device_entities(dev_id) %}\n    {% if eid.startswith('sensor.pollenflug_')\
+          \ %}\n      {% set lvl = states(eid) | float(none) %}\n      {% if lvl is\
+          \ not none and lvl > 0 %}\n        {% set ns.items = ns.items + [(lvl, eid)]\
+          \ %}\n      {% endif %}\n    {% endif %}\n  {% endfor %}\n{% endfor %}\n\
+          {% set sorted_items = ns.items | sort(attribute=0, reverse=true) %}\n\n\
+          {# 4. Markup #}\n{% if sorted_items | length > 0 %}\n<div class=\"pl balanced\"\
+          >\n  <div class=\"title\">Pollen</div>\n  <div class=\"list\">\n    {% for\
+          \ lvl, eid in sorted_items %}\n      {% set name = state_attr(eid, 'friendly_name')\
+          \ or eid %}\n      {% set today_desc = state_attr(eid, 'state_today_desc')\
+          \ or '\u2013' %}\n      {% set tomorrow_desc = state_attr(eid, 'state_tomorrow_desc')\
+          \ %}\n      {% set day2_desc = state_attr(eid, 'state_in_2_days_desc') %}\n\
+          \      {% set pct = ([0, ([100, (lvl / 3 * 100) | round(0)] | min)] | max)\
+          \ | int %}\n      {% if lvl <= 0.5 %}\n        {% set c = '#43a047' %}\n\
+          \      {% elif lvl <= 1.5 %}\n        {% set c = '#fdd835' %}\n      {%\
+          \ elif lvl <= 2.5 %}\n        {% set c = '#fb8c00' %}\n      {% else %}\n\
+          \        {% set c = '#e53935' %}\n      {% endif %}\n      <div class=\"\
+          tile edge\" {{ info(eid) }}>\n        <div class=\"row\">\n          <span\
+          \ class=\"name\">{{ name }}</span>\n          <span class=\"desc\">{{ today_desc\
+          \ }}</span>\n        </div>\n        <div class=\"sub\">\n          <span>{{\
+          \ format_desc(tomorrow_desc, 'Morgen') }}</span>\n          <span>{{ format_desc(day2_desc,\
+          \ '\xDCbermorgen') }}</span>\n        </div>\n        <em><i style=\"--p:{{\
+          \ pct }}%;--c:{{ c }}\"></i></em>\n      </div>\n    {% endfor %}\n  </div>\n\
+          </div>\n{% endif %}\n"
+        ignore_line_breaks: true
+        type: custom:html-template-card
+        visibility:
+        - condition: user
+          users:
+          - 4f7767cac0c342edb25e991662a2f56c
+        - above: 0.5
+          condition: numeric_state
+          entity: sensor.pollen_pollution
       - compact_days_to_show: ''
         compact_events_complete_days: true
         compact_events_to_show: 5
@@ -1188,57 +1352,6 @@ config:
             show_temp: true
           position: both
       type: grid
-    - cards:
-      - heading: History
-        type: heading
-      - entities:
-        - sensor.heizraum_battery_1_bat1_max_cell_number
-        - sensor.heizraum_battery_1_bat1_min_cell_number
-        - sensor.heizraum_battery_2_bat2_max_cell_number
-        - sensor.heizraum_battery_2_bat2_min_cell_number
-        - sensor.heizraum_battery_1_bat1_max_cell_voltage
-        - sensor.heizraum_battery_2_bat2_max_cell_voltage
-        - sensor.heizraum_battery_1_bat1_min_cell_voltage
-        - sensor.heizraum_battery_2_bat2_min_cell_voltage
-        - sensor.battery_1_bat1_average_cell_voltage
-        - sensor.battery_1_bat1_cell_01
-        - sensor.battery_1_bat1_cell_02
-        - sensor.battery_1_bat1_cell_03
-        - sensor.battery_1_bat1_cell_04
-        - sensor.battery_1_bat1_cell_05
-        - sensor.battery_1_bat1_cell_06
-        - sensor.battery_1_bat1_cell_07
-        - sensor.battery_1_bat1_cell_08
-        - sensor.battery_1_bat1_cell_09
-        - sensor.battery_1_bat1_cell_10
-        - sensor.battery_1_bat1_cell_11
-        - sensor.battery_1_bat1_cell_12
-        - sensor.battery_1_bat1_cell_13
-        - sensor.battery_1_bat1_cell_14
-        - sensor.battery_1_bat1_cell_15
-        - sensor.battery_1_bat1_cell_16
-        - sensor.battery_1_bat1_cell_voltage_difference
-        - sensor.battery_2_bat2_average_cell_voltage
-        - sensor.battery_2_bat2_cell_01
-        - sensor.battery_2_bat2_cell_02
-        - sensor.battery_2_bat2_cell_03
-        - sensor.battery_2_bat2_cell_04
-        - sensor.battery_2_bat2_cell_05
-        - sensor.battery_2_bat2_cell_06
-        - sensor.battery_2_bat2_cell_07
-        - sensor.battery_2_bat2_cell_08
-        - sensor.battery_2_bat2_cell_09
-        - sensor.battery_2_bat2_cell_10
-        - sensor.battery_2_bat2_cell_11
-        - sensor.battery_2_bat2_cell_12
-        - sensor.battery_2_bat2_cell_13
-        - sensor.battery_2_bat2_cell_14
-        - sensor.battery_2_bat2_cell_15
-        - sensor.battery_2_bat2_cell_16
-        - sensor.battery_2_bat2_cell_voltage_difference
-        hours_to_show: 0
-        title: History
-        type: history-graph
     title: Overview
     top_margin: false
     type: sections
