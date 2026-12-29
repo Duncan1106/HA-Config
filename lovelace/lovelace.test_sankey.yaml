@@ -1,5 +1,163 @@
 config:
   views:
+  - cards:
+    - card:
+        convert_units_to: ''
+        gas_co2_intensity: 2351.646
+        height: 800
+        ignore_missing_entities: true
+        layout: horizontal
+        links: '${LINKS.concat(KNOWN.map(target => ({ source: ''sensor.known_power'',
+          target })))}'
+        min_box_distance: 5
+        min_box_size: 9
+        min_state: 1
+        nodes: '${NODES.concat(KNOWN.map(id => ({ id, section: 4, type: ''entity'',
+          name: NAMES[id] || '''', unit_of_measurement: ''W'' })))}'
+        round: 2
+        sections:
+        - {}
+        - {}
+        - {}
+        - {}
+        - sort_by: state
+          sort_dir: desc
+        show_names: true
+        show_states: true
+        show_units: true
+        throttle: 1000
+        type: custom:sankey-chart
+        unit_prefix: ''
+        wide: true
+      entities:
+      - sensor.home_power
+      - sensor.known_power
+      - sensor.grid_import
+      - sensor.grid_export
+      - sensor.scb_solar_power
+      - sensor.inverter_pv_power
+      - sensor.battery_charge
+      - sensor.battery_discharge
+      type: custom:config-template-card
+      variables:
+        KNOWN: "Object.keys(this.hass.entities)\n  .filter(id => this.hass.entities[id].labels?.includes('known_power'))\n\
+          \  .sort()\n"
+        LINKS: "Object.entries({\n  scb_solar_power: ['kostal_power_losses', 'solar_power_total'],\n\
+          \  inverter_pv_power: ['solar_power_total'],\n  grid_import: ['battery_charge__passthrough_1',\
+          \ 'inverter_power_losses__passthrough_1', 'home_power'],\n  battery_discharge:\
+          \ ['inverter_power_losses__passthrough_1', 'home_power', 'grid_export__passthrough_1'],\n\
+          \  bkw_outlet_1_energy_power: ['home_power'],\n  solar_power_total: ['home_power',\
+          \ 'battery_charge', 'grid_export', 'inverter_power_losses'],\n  battery_charge__passthrough_1:\
+          \ ['battery_charge'],\n  inverter_power_losses__passthrough_1: ['inverter_power_losses'],\n\
+          \  grid_export__passthrough_1: ['grid_export'],\n  home_power: ['known_power',\
+          \ 'unmonitored']\n}).flatMap(([s, targets]) =>\n  targets.map(t => ({ source:\
+          \ 'sensor.' + s, target: 'sensor.' + t })))\n"
+        NAMES: "({\n  'sensor.go_echarger_252682_nrg_12': 'Go-eCharger 22kW',\n  'sensor.go_echarger_270862_nrg_12':\
+          \ 'Go-eCharger 11kW',\n  'sensor.pool_power': 'Pooltechnik',\n  'sensor.herd_ct_klemme_power_ab':\
+          \ 'Herd'\n})\n"
+        NODES: "[\n  ['scb_solar_power', 0, 'Solar Power NO', '#e0b400'],\n  ['inverter_pv_power',\
+          \ 0, 'Solar Power SW', '#e2d409'],\n  ['grid_import', 0, 'Grid Consumption',\
+          \ '#EE1010'],\n  ['battery_discharge', 0, 'Battery Discharge', '#e45e65'],\n\
+          \  ['bkw_outlet_1_energy_power', 1, 'BKW', '#e2d409'],\n  ['kostal_power_losses',\
+          \ 1, 'NO Losses', '#EE1010'],\n  ['solar_power_total', 1, 'Solar Consumption',\
+          \ '#10EE10'],\n  ['battery_charge__passthrough_1', 1, 'Battery Charge',\
+          \ '#EE1010', 'passthrough'],\n  ['inverter_power_losses__passthrough_1',\
+          \ 1, 'SW Losses', '#EE1010', 'passthrough'],\n  ['grid_export__passthrough_1',\
+          \ 1, 'Grid Production', '#EE1010', 'passthrough'],\n  ['inverter_power_losses',\
+          \ 2, 'SW Losses', '#EE1010'],\n  ['home_power', 2, 'Home Consumption', '#ff8000'],\n\
+          \  ['grid_export', 2, 'Grid Production', '#EE1010'],\n  ['battery_charge',\
+          \ 2, 'Battery Charge', '#EE1010'],\n  ['known_power', 3, 'Monitored', '#039BE5'],\n\
+          \  ['unmonitored', 3, 'Unmonitored']\n].map(([id, section, name, color,\
+          \ type = 'entity']) => ({\n  id: 'sensor.' + id, section, name, type, unit_of_measurement:\
+          \ 'W',\n  ...(color && { color }),\n  ...(id === 'known_power' && {\n  \
+          \  children_sum: { should_be: 'equal_or_less', reconcile_to: 'max' }\n \
+          \ })\n}))\n"
+    path: dynamic-sankey-power
+    subview: false
+    title: Dynamic Sankey Power
+    type: panel
+  - cards:
+    - card:
+        height: 800
+        ignore_missing_entities: true
+        layout: horizontal
+        links: '${LINKS.concat(KNOWN.map(target => ({ source: ''sensor.known_energy'',
+          target })))}'
+        min_box_size: 9
+        min_state: 0.01
+        nodes: '${NODES.concat(KNOWN.map(id => ({ id, section: 4, type: ''entity'',
+          name: NAMES[id.replace(''sensor.'', '''')] || '''', unit_of_measurement:
+          ''kWh'' })))}'
+        round: 2
+        sections:
+        - {}
+        - {}
+        - {}
+        - {}
+        - sort_by: state
+          sort_dir: desc
+        show_names: true
+        type: custom:sankey-chart
+        unit_prefix: k
+        wide: true
+      entities:
+      - sensor.home_consumption_total_day
+      - sensor.known_energy
+      - sensor.daily_netzbezug
+      - sensor.daily_netzeinspeisung
+      - sensor.scb_energy_pv_day
+      - sensor.inverter_today_production
+      - sensor.inverter_today_battery_charge
+      - sensor.daily_battery_discharged_energy
+      type: custom:config-template-card
+      variables:
+        KNOWN: "Object.keys(this.hass.entities)\n  .filter(id => this.hass.entities[id].labels?.includes('known_energy'))\n\
+          \  .sort()\n"
+        LINKS: "Object.entries({\n  daily_netzbezug: ['inverter_today_battery_charge',\
+          \ 'home_consumption_total_day', 'inverter_today_losses'],\n  scb_energy_pv_day:\
+          \ ['kostal_energy_losses_today', 'inverter_today_battery_charge', 'daily_netzeinspeisung',\
+          \ 'home_consumption_total_day'],\n  inverter_today_production: ['inverter_today_battery_charge',\
+          \ 'daily_netzeinspeisung', 'home_consumption_total_day', 'inverter_today_losses'],\n\
+          \  bkw_outlet_1_energy_today: ['daily_netzeinspeisung', 'home_consumption_total_day'],\n\
+          \  daily_battery_discharged_energy: ['inverter_today_losses', 'home_consumption_total_day',\
+          \ 'daily_netzeinspeisung', 'inverter_today_battery_charge'],\n  home_consumption_total_day:\
+          \ ['known_energy', 'unmonitored_consumption']\n}).flatMap(([s, targets])\
+          \ =>\n  targets.map(t => ({ source: 'sensor.' + s, target: 'sensor.' + t\
+          \ })))\n"
+        NAMES: "({\n  daily_energy_goe_11kw: 'Go-eCharger 11kW',\n  daily_energy_goe_22kw:\
+          \ 'Go-eCharger 22kW',\n  kaffeemaschine_philips_energy_today: 'Kaffeemaschine\
+          \ Philips',\n  trockner_energy_today: 'Trockner',\n  sauger_energy_today:\
+          \ 'Sauger',\n  kaffeemaschine_energy_today: 'Kaffeemaschine Solis',\n  backofen_energy_today:\
+          \ 'Backofen',\n  mikrowelle_energy_today: 'Mikrowelle',\n  kuhlschrank_drinnen_energy_today:\
+          \ 'K\xFChlschrank',\n  kuhlschrank_draussen_energy_today: 'K\xFChlschrank\
+          \ Draussen',\n  terrarium_energy_today: 'Terrarium',\n  heizraum_lufter_zuluft_energy_today:\
+          \ 'Heizraum Zuluft',\n  heizraum_lufter_abluft_energy_today: 'Heizraum Abluft',\n\
+          \  fernseher_energy_today: 'Fernseher',\n  waschmaschine_energy_today: 'Waschmaschine',\n\
+          \  spulmaschine_energy_today: 'Sp\xFClmaschine',\n  gefrierschrank_energy_today:\
+          \ 'Gefrierschrank',\n  pool_pumpe_energy_today: 'Pooltechnik',\n  smart_plug_energy_today:\
+          \ 'Internet & Server',\n  garagentor_energy_today: 'Garagentor',\n  duncan_daily_energy:\
+          \ 'Duncan',\n  heizung_energy_today: 'Heizung',\n  regenwasserpumpe_energy_today:\
+          \ 'Regenwasser Pumpe',\n  herd_energy_today: 'Herd',\n  ac_din_rail_switch_energy_today:\
+          \ 'AC',\n  zirkulationspumpe_energy_today: 'Boiler Pumpe',\n  bad_spiegellicht_energy_today:\
+          \ 'Bad Spiegellicht',\n  heizungsverteiler_eg_energy_today: 'Heizungsverteiler\
+          \ EG',\n  heizungsverteiler_og_energy_today: 'Heizungsverteiler OG'\n})\n"
+        NODES: "[\n  ['daily_netzbezug', 0, 'Grid Consumption', '#e45e65'],\n  ['scb_energy_pv_day',\
+          \ 0, 'Solar Power NO', '#e0b400'],\n  ['inverter_today_production', 0, 'Solar\
+          \ Power SW', '#e0b400'],\n  ['bkw_outlet_1_energy_today', 0, 'BKw Power',\
+          \ '#e2d409'],\n  ['daily_battery_discharged_energy', 0, 'Battery Discharge',\
+          \ '#e45e65'],\n  ['inverter_today_battery_charge', 1, 'Battery Charge',\
+          \ '#EE1010'],\n  ['daily_netzeinspeisung', 1, 'Grid Production', '#EE1010'],\n\
+          \  ['kostal_energy_losses_today', 1, 'Kostal Losses', '#e45e65'],\n  ['inverter_today_losses',\
+          \ 1, 'Deye Losses', '#e45e65'],\n  ['home_consumption_total_day', 2, 'Home\
+          \ Consumption', '#ff8000'],\n  ['known_energy', 3, 'Monitored', '#039BE5'],\n\
+          \  ['unmonitored_consumption', 3, 'Unmonitored']\n].map(([id, section, name,\
+          \ color]) => ({\n  id: 'sensor.' + id, section, name, type: 'entity', unit_of_measurement:\
+          \ 'kWh',\n  ...(color && { color }),\n  ...(id === 'known_energy' && {\n\
+          \    children_sum: { should_be: 'equal_or_less', reconcile_to: 'max' }\n\
+          \  })\n}))\n"
+    path: dynamic-sankey-energy
+    title: Dynamic Sankey Energy
+    type: panel
   - badges: []
     cards:
     - convert_units_to: ''
@@ -445,8 +603,18 @@ config:
       unit_prefix: ''
       wide: true
     path: power-distribution
+    subview: true
     title: 'Power Distribution '
     type: panel
+    visible:
+    - user: 2950af301cff4dbfa321eb69a51307b0
+    - user: a83d0514cb88427e9f46c2eaacd1817b
+    - user: 4f7767cac0c342edb25e991662a2f56c
+    - user: 944daa47da8b4cf5bd9aab91ab7458e6
+    - user: 336b62364b064bd6996f5f9e67feb7b9
+    - user: cce849c37010486fb13ef5e85c1b9e3f
+    - user: e7fe7b076dbb49a3aaa82b75c63cc302
+    - user: ca3bf1e065c448d88fd26a1c405b655a
   - badges: []
     cards:
     - height: 800
@@ -458,7 +626,7 @@ config:
       - source: sensor.daily_netzbezug
         target: sensor.home_consumption_total_day
       - source: sensor.daily_netzbezug
-        target: sensor.inverter_today_energy_losses
+        target: sensor.inverter_today_losses
       - source: sensor.scb_energy_pv_day
         target: sensor.kostal_energy_losses_today
       - source: sensor.scb_energy_pv_day
@@ -474,13 +642,13 @@ config:
       - source: sensor.inverter_today_production
         target: sensor.home_consumption_total_day
       - source: sensor.inverter_today_production
-        target: sensor.inverter_today_energy_losses
+        target: sensor.inverter_today_losses
       - source: sensor.bkw_outlet_1_energy_today
         target: sensor.daily_netzeinspeisung
       - source: sensor.bkw_outlet_1_energy_today
         target: sensor.home_consumption_total_day
       - source: sensor.daily_battery_discharged_energy
-        target: sensor.inverter_today_energy_losses
+        target: sensor.inverter_today_losses
       - source: sensor.daily_battery_discharged_energy
         target: sensor.home_consumption_total_day
       - source: sensor.daily_battery_discharged_energy
@@ -601,7 +769,7 @@ config:
         type: entity
         unit_of_measurement: kWh
       - color: '#e45e65'
-        id: sensor.inverter_today_energy_losses
+        id: sensor.inverter_today_losses
         name: Deye Losses
         section: 1
         type: entity
@@ -783,6 +951,7 @@ config:
       unit_prefix: k
       wide: true
     path: energy-distribution
+    subview: true
     title: Energy Distribution
     type: panel
   - cards:
