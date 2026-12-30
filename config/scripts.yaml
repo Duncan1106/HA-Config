@@ -1736,12 +1736,16 @@ save_counts_and_notify_purge_status_and_self_correction:
         input_text_id: '{{ stats_id }}'
         min: 0
         max: 255
-    - alias: Take over the old history (date and count unknown)
-      variables:
-        old_raw: '{{ states(''input_text.db_purge_bucket_stats'') }}'
-        seed: '{% set old = old_raw | from_json if old_raw.startswith(''{'') else
-          {} %} {% set ns = namespace(e=[]) %} {% for k in old.get(block_id, [])[-11:]
-          %}{% set ns.e = ns.e + [[0, k, 0, 1]] %}{% endfor %} {{ ns.e | to_json }}'
+  - alias: Take over the old history if the helper is still empty
+    if:
+    - condition: template
+      value_template: '{{ not states(stats_entity).startswith(''['') }}'
+    then:
+    - variables:
+        seed: '{% set raw = states(''input_text.db_purge_bucket_stats'') %} {% set
+          old = raw | from_json if raw.startswith(''{'') else {} %} {% set ns = namespace(e=[])
+          %} {% for k in old.get(block_id, [])[-11:] %}{% set ns.e = ns.e + [[0, k,
+          0, 1]] %}{% endfor %} {{ ns.e | to_json }}'
     - action: input_text.set_value
       target:
         entity_id: '{{ stats_entity }}'
@@ -1749,9 +1753,8 @@ save_counts_and_notify_purge_status_and_self_correction:
         value: '{{ seed | to_json }}'
   - alias: Read history and calculate the threshold
     variables:
-      raw_entries: '{{ states(stats_entity) }}'
-      entries: '{{ raw_entries | from_json if raw_entries.startswith(''['') else []
-        }}'
+      entries: '{% set raw = states(stats_entity) %} {{ raw | from_json if raw.startswith(''['')
+        else [] }}'
       history_k: '{{ entries | selectattr(''3'', ''gt'', 0) | map(attribute=''1'')
         | list }}'
       multiplier: "{% if history_k | length > 0 and entity_count > 0 %}\n  {% set
