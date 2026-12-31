@@ -3,65 +3,125 @@ config:
   - badges: []
     cards:
     - cards:
-      - entity: input_boolean.show_cudy_router_details
-        features_position: bottom
-        hold_action:
-          action: more-info
-        icon: ''
-        primary: '{{ time_since(now() - timedelta(seconds=(states(''sensor.cudy_router_betriebszeit'')
-          | int(0))), 2) }}'
-        secondary: Cudy Uptime
-        tap_action:
-          action: toggle
-        type: custom:mushroom-template-card
-        vertical: true
+      - content: "{% macro dur(sensor) %}{% if not has_value(sensor) %}\u2013{% else\
+          \ %}{% set raw = states(sensor) | float(-1) %}{% set s = (raw * {'min':60,'h':3600,'d':86400}.get(state_attr(sensor,\
+          \ 'unit_of_measurement'), 1)) | int if raw >= 0 else -1 %}{% if s < 0 %}{{\
+          \ states(sensor) }}{% elif s >= 86400 %}{{ s // 86400 }} d {{ s % 86400\
+          \ // 3600 }} h{% else %}{{ s // 3600 }} h {{ s % 3600 // 60 }} min{% endif\
+          \ %}{% endif %}{% endmacro %}\n{% macro time(sensor, label) %}\n<div style=\"\
+          flex:1 1 90px;min-width:0;background:var(--secondary-background-color);border-radius:10px;padding:10px\
+          \ 4px;text-align:center;cursor:pointer;\"\n  onclick=\"this.dispatchEvent(new\
+          \ CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:'{{\
+          \ sensor }}'}}))\">\n  <b style=\"display:block;font-size:19px;\">{{ dur(sensor)\
+          \ }}</b>\n  <span style=\"font-size:13px;color:var(--secondary-text-color);\"\
+          >{{ label }}</span>\n</div>\n{% endmacro %}\n<style>\n.cr { display:grid;\
+          \ gap:10px; font-size:15px; line-height:1.35; cursor:pointer; }\n.cr .top,\
+          \ .cr .hero { display:flex; justify-content:space-between; align-items:center;\
+          \ gap:8px; }\n.cr .hero { align-items:flex-end; }\n.cr .title { font-size:20px;\
+          \ font-weight:600; }\n.cr .muted { font-size:13px; color:var(--secondary-text-color);\
+          \ }\n.cr .hero b { font-size:30px; line-height:1; }\n.cr .hero > div:last-child\
+          \ { text-align:right; }\n.cr .hero strong { display:block; font-size:16px;\
+          \ }\n</style>\n{% set open = is_state('input_boolean.show_cudy_router_details',\
+          \ 'on') %}\n{% macro speed(sensor) %}{% set x = states(sensor) | float(none)\
+          \ %}{{ (x | round(1)) ~ ' ' ~ (state_attr(sensor, 'unit_of_measurement')\
+          \ or '') if x is not none else '\u2013' }}{% endmacro %}\n<div style=\"\
+          padding-top:14px;\">\n<div class=\"cr\" onclick=\"document.querySelector('home-assistant').hass.callService('input_boolean','toggle',{entity_id:'input_boolean.show_cudy_router_details'})\"\
+          >\n  <div class=\"top\"><span class=\"title\">Cudy Network</span><span class=\"\
+          muted\">{{ 'Hide details \u25B2' if open else 'Show details \u25BC' }}</span></div>\n\
+          \  <div class=\"hero\">\n    <div><b>{{ dur('sensor.cudy_router_betriebszeit')\
+          \ }}</b><div class=\"muted\">router uptime</div></div>\n    <div><strong>\u2193\
+          \ {{ speed('sensor.cudy_router_download_geschwindigkeit') }}</strong><strong>\u2191\
+          \ {{ speed('sensor.cudy_router_upload_geschwindigkeit') }}</strong></div>\n\
+          \  </div>\n</div>\n<div style=\"display:flex;gap:8px;margin-top:10px;\"\
+          >\n{% for name, url, ping in [('LT700','http://192.0.2.145','binary_sensor.192_168_10_1'),\
+          \ ('WR3000','http://198.51.100.23','binary_sensor.192_168_2_1')] %}\n  <a\
+          \ href=\"{{ url }}\" target=\"_blank\" rel=\"noreferrer\" style=\"flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:10px;border-radius:10px;background:var(--secondary-background-color);color:var(--primary-text-color);text-decoration:none;\"\
+          >\n    <span style=\"color:{{ 'var(--success-color)' if is_state(ping, 'on')\
+          \ else 'var(--error-color)' }};\">\u25CF</span>\n    <b>{{ name }}</b>\n\
+          \    <ha-icon icon=\"mdi:open-in-new\" style=\"--mdc-icon-size:16px;color:var(--secondary-text-color);\"\
+          ></ha-icon>\n  </a>\n{% endfor %}\n</div>\n</div>\n"
+        ignore_line_breaks: true
+        type: custom:html-template-card
       - card:
           cards:
-          - bar_size: large
-            decimal: 1
-            entity: sensor.mesh_69f2_cpu_usage
-            layout: horizontal
-            max_value: 100
-            name: WR3000 CPU
-            show_more_info: true
-            theme: optimal_when_low
-            type: custom:entity-progress-card
-            unit: '%'
-          - bar_size: large
-            decimal: 1
-            entity: sensor.mesh_69f2_ram_usage
-            layout: horizontal
-            max_value: 100
-            name: WR3000 RAM
-            show_more_info: true
-            theme: optimal_when_low
-            type: custom:entity-progress-card
-            unit: '%'
-          - bar_size: large
-            decimal: 1
-            entity: sensor.mesh_24eb_cpu_usage
-            layout: horizontal
-            max_value: 100
-            name: LT700 CPU
-            show_more_info: true
-            theme: optimal_when_low
-            type: custom:entity-progress-card
-            unit: '%'
-          - bar_size: large
-            decimal: 1
-            entity: sensor.mesh_24eb_ram_usage
-            layout: horizontal
-            max_value: 100
-            name: LT700 RAM
-            show_more_info: true
-            theme: optimal_when_low
-            type: custom:entity-progress-card
-            unit: '%'
+          - content: "{% macro chip(sensor, label, icon='', alert=false) %}\n{% set\
+              \ unit = state_attr(sensor, 'unit_of_measurement') %}\n<div style=\"\
+              flex:1 1 90px;min-width:0;background:var(--secondary-background-color);border-radius:10px;padding:10px\
+              \ 4px;text-align:center;cursor:pointer;overflow-wrap:anywhere;\"\n \
+              \ onclick=\"this.dispatchEvent(new CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:'{{\
+              \ sensor }}'}}))\">\n  <b style=\"display:block;font-size:19px;{{ 'color:var(--warning-color);'\
+              \ if alert and states(sensor) | float(0) > 0 else '' }}\">{% set x =\
+              \ states(sensor) | float(none) %}{% set val = x | round(1) if x is not\
+              \ none and '.' in states(sensor) else states(sensor) %}{{ val ~ (' '\
+              \ ~ unit if unit else '') if has_value(sensor) else '\u2013' }}</b>\n\
+              \  <span style=\"font-size:13px;color:var(--secondary-text-color);\"\
+              >{{ label }}</span>\n</div>\n{% endmacro %}\n{% macro bar(label, sensor,\
+              \ icon, max, unit, digits, warn, crit, fade=10) %} {% set ok = has_value(sensor)\
+              \ %} {% set v = states(sensor) | float(0) %} {% set pct = [[v / max\
+              \ * 100, 0] | max, 100] | min %} {% if v <= warn %}{% set mix = [(v\
+              \ - warn + fade) / fade * 100, 0] | max %}{% set color = 'color-mix(in\
+              \ srgb, var(--warning-color) %d%%, var(--success-color))' | format(mix)\
+              \ %}{% else %}{% set mix = [(v - warn) / (crit - warn) * 100, 100] |\
+              \ min %}{% set color = 'color-mix(in srgb, var(--error-color) %d%%,\
+              \ var(--warning-color))' | format(mix) %}{% endif %} <div style=\"display:flex;align-items:center;gap:10px;margin-top:12px;cursor:pointer;\"\
+              \n  onclick=\"this.dispatchEvent(new CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:'{{\
+              \ sensor }}'}}))\">\n  <ha-icon icon=\"{{ icon }}\" style=\"color:{{\
+              \ color if ok else 'var(--disabled-text-color)' }};flex:none;\"></ha-icon>\n\
+              \  <div style=\"flex:1;min-width:0;\">\n    <div style=\"display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;\"\
+              >\n      <span>{{ label }}</span>\n      <b>{{ (('%.' ~ digits ~ 'f')\
+              \ | format(v)) ~ ' ' ~ unit if ok else '\u2013' }}</b>\n    </div>\n\
+              \    <div style=\"height:8px;border-radius:4px;background:var(--divider-color);overflow:hidden;\"\
+              >\n      <div style=\"height:100%;width:{{ pct if ok else 0 }}%;border-radius:4px;background:{{\
+              \ color }};\"></div>\n    </div>\n  </div>\n</div> {% endmacro %}\n\
+              {% macro dur(sensor) %}{% if not has_value(sensor) %}\u2013{% else %}{%\
+              \ set raw = states(sensor) | float(-1) %}{% set s = (raw * {'min':60,'h':3600,'d':86400}.get(state_attr(sensor,\
+              \ 'unit_of_measurement'), 1)) | int if raw >= 0 else -1 %}{% if s <\
+              \ 0 %}{{ states(sensor) }}{% elif s >= 86400 %}{{ s // 86400 }} d {{\
+              \ s % 86400 // 3600 }} h{% else %}{{ s // 3600 }} h {{ s % 3600 // 60\
+              \ }} min{% endif %}{% endif %}{% endmacro %}\n{% macro time(sensor,\
+              \ label) %}\n<div style=\"flex:1 1 90px;min-width:0;background:var(--secondary-background-color);border-radius:10px;padding:10px\
+              \ 4px;text-align:center;cursor:pointer;\"\n  onclick=\"this.dispatchEvent(new\
+              \ CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:'{{\
+              \ sensor }}'}}))\">\n  <b style=\"display:block;font-size:19px;\">{{\
+              \ dur(sensor) }}</b>\n  <span style=\"font-size:13px;color:var(--secondary-text-color);\"\
+              >{{ label }}</span>\n</div>\n{% endmacro %}\n<div>\n<h4 style=\"margin:14px\
+              \ 0 0;font-size:15px;\">LT700 <span style=\"font-weight:400;color:var(--secondary-text-color);\"\
+              >LTE gateway</span></h4>\n{{ bar('CPU', 'sensor.mesh_24eb_cpu_usage',\
+              \ 'mdi:cpu-64-bit', 100, '%', 1, 70, 90, 20) }}\n{{ bar('RAM', 'sensor.mesh_24eb_ram_usage',\
+              \ 'mdi:memory', 100, '%', 1, 80, 95) }}\n<div style=\"display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;\"\
+              >\n  {{ chip('sensor.mesh_24eb_band', 'Band') }}\n  {{ time('sensor.mesh_24eb_connected_time',\
+              \ 'Connected') }}\n  {{ chip('sensor.mesh_24eb_sms_unread', 'Unread\
+              \ SMS', '', true) }}\n</div>\n<div style=\"display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;\"\
+              >\n  {{ chip('sensor.mesh_24eb_current_session_traffic', 'Session')\
+              \ }}\n  {{ chip('sensor.mesh_24eb_monthly_traffic', 'Month') }}\n  {{\
+              \ chip('sensor.mesh_24eb_total_traffic', 'Total') }}\n</div>\n<div style=\"\
+              display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;\">\n  {{ chip('sensor.mesh_24eb_wan_ip',\
+              \ 'WAN IP') }}\n  {{ chip('sensor.mesh_24eb_public_ip', 'Public IP')\
+              \ }}\n</div>\n<div style=\"display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;\"\
+              >\n  {{ chip('sensor.mesh_24eb_cell_information', 'Cell') }}\n  {{ time('sensor.mesh_24eb_uptime',\
+              \ 'Uptime') }}\n</div>\n{% if is_state('update.kammerchen_mesh_24eb_firmware',\
+              \ 'on') %}\n<div style=\"margin-top:8px;padding:8px 12px;border-radius:10px;border:1px\
+              \ solid var(--warning-color);cursor:pointer;\"\n  onclick=\"this.dispatchEvent(new\
+              \ CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:'update.kammerchen_mesh_24eb_firmware'}}))\"\
+              >Firmware update available</div>\n{% endif %}\n<h4 style=\"margin:14px\
+              \ 0 0;font-size:15px;\">WR3000 <span style=\"font-weight:400;color:var(--secondary-text-color);\"\
+              >DHCP and LAN</span></h4>\n{{ bar('CPU', 'sensor.mesh_69f2_cpu_usage',\
+              \ 'mdi:cpu-64-bit', 100, '%', 1, 70, 90, 20) }}\n{{ bar('RAM', 'sensor.mesh_69f2_ram_usage',\
+              \ 'mdi:memory', 100, '%', 1, 80, 95) }}\n<div style=\"display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;\"\
+              >\n  {{ chip('sensor.mesh_69f2_total_download_speed', 'Download') }}\n\
+              \  {{ chip('sensor.mesh_69f2_total_upload_speed', 'Upload') }}\n  {{\
+              \ time('sensor.mesh_69f2_uptime', 'Uptime') }}\n</div>\n{% if is_state('update.kammerchen_mesh_69f2_firmware',\
+              \ 'on') %}\n<div style=\"margin-top:8px;padding:8px 12px;border-radius:10px;border:1px\
+              \ solid var(--warning-color);cursor:pointer;\"\n  onclick=\"this.dispatchEvent(new\
+              \ CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:'update.kammerchen_mesh_69f2_firmware'}}))\"\
+              >Firmware update available</div>\n{% endif %}\n\n</div>"
+            ignore_line_breaks: true
+            type: custom:html-template-card
           - cards:
             - align_header: center
               align_state: center
               cache: true
-              decimals: 2
+              decimals: 1
               entities:
               - sensor.cudy_router_upload_geschwindigkeit
               font_size: 65
@@ -71,6 +131,7 @@ config:
               name: Upload
               points_per_hour: 10
               show:
+                fill: fade
                 icon: false
                 labels: false
                 points: false
@@ -78,7 +139,7 @@ config:
             - align_header: center
               align_state: center
               cache: true
-              decimals: 2
+              decimals: 1
               entities:
               - sensor.cudy_router_download_geschwindigkeit
               font_size: 65
@@ -88,17 +149,19 @@ config:
               name: Download
               points_per_hour: 10
               show:
+                fill: fade
                 icon: false
                 labels: false
                 points: false
               type: custom:mini-graph-card
-            type: horizontal-stack
+            horizontal: true
+            type: custom:vertical-stack-in-card
           - cards:
             - aggregate_func: diff
               align_header: center
               align_state: center
               cache: true
-              decimals: 2
+              decimals: 1
               entities:
               - sensor.cudy_data_sent_daily
               font_size: 65
@@ -109,6 +172,7 @@ config:
               name: Upload (Daily)
               points_per_hour: 10
               show:
+                fill: fade
                 icon: false
                 labels: false
                 points: false
@@ -117,7 +181,7 @@ config:
               align_header: center
               align_state: center
               cache: true
-              decimals: 2
+              decimals: 1
               entities:
               - sensor.cudy_data_received_daily
               font_size: 65
@@ -128,16 +192,18 @@ config:
               name: Download (Daily)
               points_per_hour: 10
               show:
+                fill: fade
                 icon: false
                 labels: false
                 points: false
               type: custom:mini-graph-card
-            type: horizontal-stack
+            horizontal: true
+            type: custom:vertical-stack-in-card
           - aggregate_func: diff
             align_header: center
             align_state: center
             cache: true
-            decimals: 2
+            decimals: 1
             entities:
             - sensor.cudy_data_total_monthly
             font_size: 65
@@ -148,67 +214,78 @@ config:
             name: Total Data (Monthly)
             points_per_hour: 10
             show:
+              fill: fade
               icon: false
               labels: false
               points: false
             type: custom:mini-graph-card
-          type: vertical-stack
+          type: custom:vertical-stack-in-card
         conditions:
         - entity: input_boolean.show_cudy_router_details
           state: 'on'
         type: conditional
-      type: vertical-stack
+      type: custom:vertical-stack-in-card
     - cards:
-      - entity: input_boolean.show_server_details
-        features_position: bottom
-        hold_action:
-          action: more-info
-        icon: ''
-        primary: '{{ time_since(as_datetime(states(''sensor.system_monitor_letzter_start'')),
-          2)}}'
-        secondary: Server Uptime
-        tap_action:
-          action: toggle
-        type: custom:mushroom-template-card
-        vertical: true
+      - content: "{% macro chip(sensor, label, icon='', alert=false) %}\n{% set unit\
+          \ = state_attr(sensor, 'unit_of_measurement') %}\n<div style=\"flex:1 1\
+          \ 90px;min-width:0;background:var(--secondary-background-color);border-radius:10px;padding:10px\
+          \ 4px;text-align:center;cursor:pointer;overflow-wrap:anywhere;\"\n  onclick=\"\
+          this.dispatchEvent(new CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:'{{\
+          \ sensor }}'}}))\">\n  <b style=\"display:block;font-size:19px;{{ 'color:var(--warning-color);'\
+          \ if alert and states(sensor) | float(0) > 0 else '' }}\">{{ states(sensor)\
+          \ ~ (' ' ~ unit if unit else '') if has_value(sensor) else '\u2013' }}</b>\n\
+          \  <span style=\"font-size:13px;color:var(--secondary-text-color);\">{{\
+          \ label }}</span>\n</div>\n{% endmacro %}\n{% macro bar(label, sensor, icon,\
+          \ max, unit, digits, warn, crit, fade=10) %} {% set ok = has_value(sensor)\
+          \ %} {% set v = states(sensor) | float(0) %} {% set pct = [[v / max * 100,\
+          \ 0] | max, 100] | min %} {% if v <= warn %}{% set mix = [(v - warn + fade)\
+          \ / fade * 100, 0] | max %}{% set color = 'color-mix(in srgb, var(--warning-color)\
+          \ %d%%, var(--success-color))' | format(mix) %}{% else %}{% set mix = [(v\
+          \ - warn) / (crit - warn) * 100, 100] | min %}{% set color = 'color-mix(in\
+          \ srgb, var(--error-color) %d%%, var(--warning-color))' | format(mix) %}{%\
+          \ endif %} <div style=\"display:flex;align-items:center;gap:10px;margin-top:12px;cursor:pointer;\"\
+          \n  onclick=\"this.dispatchEvent(new CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:'{{\
+          \ sensor }}'}}))\">\n  <ha-icon icon=\"{{ icon }}\" style=\"color:{{ color\
+          \ if ok else 'var(--disabled-text-color)' }};flex:none;\"></ha-icon>\n \
+          \ <div style=\"flex:1;min-width:0;\">\n    <div style=\"display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;\"\
+          >\n      <span>{{ label }}</span>\n      <b>{{ (('%.' ~ digits ~ 'f') |\
+          \ format(v)) ~ ' ' ~ unit if ok else '\u2013' }}</b>\n    </div>\n    <div\
+          \ style=\"height:8px;border-radius:4px;background:var(--divider-color);overflow:hidden;\"\
+          >\n      <div style=\"height:100%;width:{{ pct if ok else 0 }}%;border-radius:4px;background:{{\
+          \ color }};\"></div>\n    </div>\n  </div>\n</div> {% endmacro %}\n<style>\n\
+          .sv { display:grid; gap:10px; font-size:15px; line-height:1.35; cursor:pointer;\
+          \ }\n.sv .top, .sv .hero { display:flex; justify-content:space-between;\
+          \ align-items:center; gap:8px; }\n.sv .hero { align-items:flex-end; }\n\
+          .sv .title { font-size:20px; font-weight:600; }\n.sv .muted { font-size:13px;\
+          \ color:var(--secondary-text-color); }\n.sv .hero b { font-size:30px; line-height:1;\
+          \ }\n.sv .hero > div:last-child { text-align:right; }\n.sv .hero strong\
+          \ { display:block; font-size:19px; }\n</style>\n{% set open = is_state('input_boolean.show_server_details',\
+          \ 'on') %}\n{% macro up(sensor) %}{% set start = as_datetime(states(sensor),\
+          \ none) %}{% if start %}{% set s = (now() - start).total_seconds() | int\
+          \ %}{% if s >= 86400 %}{{ s // 86400 }} d {{ s % 86400 // 3600 }} h{% else\
+          \ %}{{ s // 3600 }} h {{ s % 3600 // 60 }} min{% endif %}{% else %}\u2013\
+          {% endif %}{% endmacro %}\n<div style=\"padding-top:14px;\">\n<div class=\"\
+          sv\" onclick=\"document.querySelector('home-assistant').hass.callService('input_boolean','toggle',{entity_id:'input_boolean.show_server_details'})\"\
+          >\n  <div class=\"top\"><span class=\"title\">Server</span><span class=\"\
+          muted\">{{ 'Hide details \u25B2' if open else 'Show details \u25BC' }}</span></div>\n\
+          \  <div class=\"hero\">\n    <div><b>{{ up('sensor.system_monitor_letzter_start')\
+          \ }}</b><div class=\"muted\">server uptime</div></div>\n    <div><strong>{{\
+          \ up('sensor.uptime') }}</strong><div class=\"muted\">HA uptime</div></div>\n\
+          \  </div>\n</div>\n{% if open %}\n    {{ bar('CPU Last', 'sensor.system_monitor_prozessornutzung',\
+          \ 'mdi:cpu-64-bit', 100, '%', 0, 50, 80, 20) }}\n    {{ bar('CPU Temperatur',\
+          \ 'sensor.system_monitor_prozessortemperatur', 'mdi:thermometer', 100, '\xB0\
+          C', 0, 70, 80) }}\n    {{ bar('RAM (' ~ states('sensor.system_monitor_speicherauslastung')\
+          \ ~ ' ' ~ state_attr('sensor.system_monitor_speicherauslastung','unit_of_measurement')\
+          \ ~ ')', 'sensor.system_monitor_arbeitsspeicherauslastung', 'mdi:memory',\
+          \ 100, '%', 0, 70, 85) }}\n    {{ bar('Speicher', 'sensor.system_monitor_massenspeicher_auslastung',\
+          \ 'mdi:harddisk', 100, '%', 1, 60, 80) }}\n    <div style=\"display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;\"\
+          >\n    {{ chip('sensor.system_monitor_freier_massenspeicher_share_nas_filme',\
+          \ 'NAS Filme frei', 'mdi:nas') }}\n    {{ chip('sensor.system_monitor_freier_massenspeicher_share_nas_share',\
+          \ 'NAS Share frei', 'mdi:nas') }}\n    </div>\n  {% endif %}\n</div>\n"
+        ignore_line_breaks: true
+        type: custom:html-template-card
       - card:
           cards:
-          - bar_size: large
-            entity: sensor.system_monitor_prozessornutzung
-            layout: horizontal
-            name: CPU %
-            show_more_info: true
-            theme: cpu
-            type: custom:entity-progress-card
-            unit: '%'
-          - bar_size: large
-            decimal: 0
-            entity: sensor.system_monitor_prozessortemperatur
-            layout: horizontal
-            name: "CPU \xB0C"
-            show_more_info: true
-            theme: temperature
-            type: custom:entity-progress-card
-            unit: "\xB0C"
-          - bar_size: large
-            decimal: 0
-            entity: sensor.system_monitor_speicherauslastung
-            layout: horizontal
-            max_value: 16384
-            name: RAM
-            show_more_info: true
-            theme: memory
-            type: custom:entity-progress-card
-            unit: MB
-          - bar_size: large
-            decimal: 1
-            entity: sensor.system_monitor_massenspeicher_auslastung
-            icon: mdi:harddisk
-            layout: horizontal
-            name: ROM
-            show_more_info: true
-            type: custom:entity-progress-card
-            unit: '%'
           - cards:
             - aggregate_func: diff
               align_header: center
@@ -225,6 +302,7 @@ config:
               name: Ausgang
               points_per_hour: 10
               show:
+                fill: fade
                 icon: false
                 labels: false
                 points: false
@@ -244,29 +322,59 @@ config:
               name: Eingang
               points_per_hour: 10
               show:
+                fill: fade
                 icon: false
                 labels: false
                 points: false
               type: custom:mini-graph-card
-            type: horizontal-stack
-          type: vertical-stack
-        conditions:
-        - entity: input_boolean.show_server_details
-          state: 'on'
-        type: conditional
-      type: vertical-stack
-    - cards:
-      - entity: input_boolean.show_ha_uptime
-        features_position: bottom
-        icon: ''
-        primary: '{{ time_since(as_datetime(states(''sensor.uptime'')), 2) }}'
-        secondary: Home Assistant Uptime
-        tap_action:
-          action: toggle
-        type: custom:mushroom-template-card
-        vertical: true
-      - card:
-          cards:
+            horizontal: true
+            type: custom:vertical-stack-in-card
+          - content: "{% macro chip(sensor, label, icon='', alert=false) %}\n{% set\
+              \ unit = state_attr(sensor, 'unit_of_measurement') %}\n<div style=\"\
+              flex:1 1 90px;min-width:0;background:var(--secondary-background-color);border-radius:10px;padding:10px\
+              \ 4px;text-align:center;cursor:pointer;overflow-wrap:anywhere;\"\n \
+              \ onclick=\"this.dispatchEvent(new CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:'{{\
+              \ sensor }}'}}))\">\n  <b style=\"display:block;font-size:19px;{{ 'color:var(--warning-color);'\
+              \ if alert and states(sensor) | float(0) > 0 else '' }}\">{{ states(sensor)\
+              \ ~ (' ' ~ unit if unit else '') if has_value(sensor) else '\u2013'\
+              \ }}</b>\n  <span style=\"font-size:13px;color:var(--secondary-text-color);\"\
+              >{{ label }}</span>\n</div>\n{% endmacro %}\n<h4 style=\"margin:12px\
+              \ 0 8px;font-size:15px;\">Home Assistant</h4>\n<div style=\"display:flex;flex-wrap:wrap;gap:8px;\"\
+              >\n  {{ chip('sensor.active_issues', 'Reparaturen aktiv', 'mdi:wrench',\
+              \ true) }}\n  {{ chip('sensor.ignored_issues', 'Ignoriert', 'mdi:wrench-clock')\
+              \ }}\n  {{ chip('sensor.persistent_notifications', 'Meldungen', 'mdi:bell-ring',\
+              \ true) }}\n</div>\n{% set total = states('sensor.spook_happiness')\
+              \ | float(0) %}\n{% set ok = has_value('sensor.spook_happiness') %}\n\
+              {% set color = 'var(--success-color)' if total >= 90 else 'var(--warning-color)'\
+              \ if total >= 70 else 'var(--error-color)' %}\n{% set cats = [('up_to_date','Aktuell'),\
+              \ ('configuration','Konfiguration'), ('secure','Sicher'), ('system','System'),\
+              \ ('recoverable','Wiederherstellbar'), ('reliable','Zuverl\xE4ssig')]\
+              \ %}\n{% set ns = namespace(low=[]) %}\n{% for key, label in cats %}\n\
+              \  {% set id = 'sensor.spook_happiness_' ~ key %}\n  {% if has_value(id)\
+              \ and states(id) | float(0) < 100 %}\n    {% set ns.low = ns.low + [(id,\
+              \ label, states(id))] %}\n  {% endif %}\n{% endfor %}\n<div style=\"\
+              margin:8px 0 0;padding:12px;border-radius:10px;background:var(--secondary-background-color);\"\
+              >\n  <div style=\"display:flex;align-items:center;gap:12px;cursor:pointer;\"\
+              \n    onclick=\"this.dispatchEvent(new CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:'sensor.spook_happiness'}}))\"\
+              >\n    <div style=\"flex:none;width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;\n\
+              \      background:conic-gradient({{ color }} {{ total }}%, var(--divider-color)\
+              \ 0);\">\n      <div style=\"width:46px;height:46px;border-radius:50%;background:var(--secondary-background-color);display:flex;align-items:center;justify-content:center;\"\
+              >\n        <ha-icon icon=\"mdi:ghost\" style=\"color:{{ color }};\"\
+              ></ha-icon>\n      </div>\n    </div>\n    <div>\n      <div style=\"\
+              font-size:18px;font-weight:600;\">{{ (total | round(0) | int) ~ ' %\
+              \ happy' if ok else '\u2013' }}</div>\n      <div style=\"font-size:12px;color:var(--secondary-text-color);\"\
+              >{{ states('sensor.spook_mood') | replace('_', ' ') | capitalize if\
+              \ has_value('sensor.spook_mood') else '' }}</div>\n    </div>\n  </div>\n\
+              \  <div style=\"display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;\"\
+              >\n    {% for id, label, value in ns.low %}\n      <div style=\"font-size:12px;padding:4px\
+              \ 10px;border-radius:12px;border:1px solid var(--warning-color);cursor:pointer;\"\
+              \n        onclick=\"this.dispatchEvent(new CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:'{{\
+              \ id }}'}}))\">{{ label }} <b>{{ value }} %</b></div>\n    {% else %}\n\
+              \      <div style=\"font-size:12px;color:var(--secondary-text-color);\"\
+              >{{ 'Alle Bereiche bei 100 %' if ok else '' }}</div>\n    {% endfor\
+              \ %}\n  </div>\n</div>\n"
+            ignore_line_breaks: true
+            type: custom:html-template-card
           - align_header: center
             align_state: center
             entities:
@@ -275,6 +383,7 @@ config:
             hour24: true
             hours_to_show: 24
             line_width: 2
+            name: "Entit\xE4ten"
             points_per_hour: 1
             show:
               fill: fade
@@ -282,12 +391,12 @@ config:
               labels: false
               points: false
             type: custom:mini-graph-card
-          type: vertical-stack
+          type: custom:vertical-stack-in-card
         conditions:
-        - entity: input_boolean.show_ha_uptime
+        - entity: input_boolean.show_server_details
           state: 'on'
         type: conditional
-      type: vertical-stack
+      type: custom:vertical-stack-in-card
     - cards:
       - content: "<style>\n.mh { display:grid; gap:10px; font-size:15px; line-height:1.35;\
           \ cursor:pointer; }\n.mh .top { display:flex; justify-content:space-between;\
@@ -295,7 +404,7 @@ config:
           \ }\n.mh .muted { font-size:13px; color:var(--secondary-text-color); }\n\
           .mh .hero { display:flex; justify-content:space-between; align-items:flex-end;\
           \ gap:8px; }\n.mh .hero b { font-size:34px; line-height:1; }\n.mh .hero\
-          \ div:last-child { text-align:right; }\n.mh .hero strong { display:block;\
+          \ > div:last-child { text-align:right; }\n.mh .hero strong { display:block;\
           \ font-size:19px; }\n.mh .bar { display:flex; gap:3px; height:6px; border-radius:3px;\
           \ background:var(--divider-color); overflow:hidden; }\n.mh .bar i { flex:1;\
           \ }\n</style>\n{% set size = states('sensor.maria_db_size') | float(none)\
@@ -609,175 +718,8 @@ config:
       - condition: state
         entity: binary_sensor.home_assistant_beta_release_notes_window
         state: 'on'
-    - cards:
-      - content: "{% macro chip(sensor, label, icon='', alert=false) %}\n{% set unit\
-          \ = state_attr(sensor, 'unit_of_measurement') %}\n<div style=\"flex:1 1\
-          \ 90px;min-width:0;background:var(--secondary-background-color);border-radius:10px;padding:10px\
-          \ 4px;text-align:center;cursor:pointer;overflow-wrap:anywhere;\"\n  onclick=\"\
-          this.dispatchEvent(new CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:'{{\
-          \ sensor }}'}}))\">\n  <b style=\"display:block;font-size:19px;{{ 'color:var(--warning-color);'\
-          \ if alert and states(sensor) | float(0) > 0 else '' }}\">{{ states(sensor)\
-          \ ~ (' ' ~ unit if unit else '') if has_value(sensor) else '\u2013' }}</b>\n\
-          \  <span style=\"font-size:13px;color:var(--secondary-text-color);\">{{\
-          \ label }}</span>\n</div>\n{% endmacro %}\n{% macro bar(label, sensor, icon,\
-          \ max, unit, digits, warn, crit) %} {% set ok = has_value(sensor) %} {%\
-          \ set v = states(sensor) | float(0) %} {% set pct = [[v / max * 100, 0]\
-          \ | max, 100] | min %} {% set color = 'var(--error-color)' if v >= crit\
-          \ else 'var(--warning-color)' if v >= warn else 'var(--success-color)' %}\
-          \ <div style=\"display:flex;align-items:center;gap:10px;margin-top:12px;cursor:pointer;\"\
-          \n  onclick=\"this.dispatchEvent(new CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:'{{\
-          \ sensor }}'}}))\">\n  <ha-icon icon=\"{{ icon }}\" style=\"color:{{ color\
-          \ if ok else 'var(--disabled-text-color)' }};flex:none;\"></ha-icon>\n \
-          \ <div style=\"flex:1;min-width:0;\">\n    <div style=\"display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;\"\
-          >\n      <span>{{ label }}</span>\n      <b>{{ (('%.' ~ digits ~ 'f') |\
-          \ format(v)) ~ ' ' ~ unit if ok else '\u2013' }}</b>\n    </div>\n    <div\
-          \ style=\"height:8px;border-radius:4px;background:var(--divider-color);overflow:hidden;\"\
-          >\n      <div style=\"height:100%;width:{{ pct if ok else 0 }}%;border-radius:4px;background:{{\
-          \ color }};\"></div>\n    </div>\n  </div>\n</div> {% endmacro %}\n<style>\n\
-          .sv { display:grid; gap:10px; font-size:15px; line-height:1.35; cursor:pointer;\
-          \ }\n.sv .top, .sv .hero { display:flex; justify-content:space-between;\
-          \ align-items:center; gap:8px; }\n.sv .hero { align-items:flex-end; }\n\
-          .sv .title { font-size:20px; font-weight:600; }\n.sv .muted { font-size:13px;\
-          \ color:var(--secondary-text-color); }\n.sv .hero b { font-size:30px; line-height:1;\
-          \ }\n.sv .hero div:last-child { text-align:right; }\n.sv .hero strong {\
-          \ display:block; font-size:19px; }\n</style>\n{% set open = is_state('input_boolean.show_server_details',\
-          \ 'on') %}\n{% macro up(sensor) %}{% set start = as_datetime(states(sensor),\
-          \ none) %}{% if start %}{% set s = (now() - start).total_seconds() | int\
-          \ %}{% if s >= 86400 %}{{ s // 86400 }} d {{ s % 86400 // 3600 }} h{% else\
-          \ %}{{ s // 3600 }} h {{ s % 3600 // 60 }} min{% endif %}{% else %}\u2013\
-          {% endif %}{% endmacro %}\n<div style=\"padding-top:14px;\">\n<div class=\"\
-          sv\" onclick=\"document.querySelector('home-assistant').hass.callService('input_boolean','toggle',{entity_id:'input_boolean.show_server_details'})\"\
-          >\n  <div class=\"top\"><span class=\"title\">Server</span><span class=\"\
-          muted\">{{ 'Hide details \u25B2' if open else 'Show details \u25BC' }}</span></div>\n\
-          \  <div class=\"hero\">\n    <div><b>{{ up('sensor.system_monitor_letzter_start')\
-          \ }}</b><div class=\"muted\">server uptime</div></div>\n    <div><strong>{{\
-          \ up('sensor.uptime') }}</strong><div class=\"muted\">HA uptime</div></div>\n\
-          \  </div>\n</div>\n{% if open %}\n    {{ bar('CPU Last', 'sensor.system_monitor_prozessornutzung',\
-          \ 'mdi:cpu-64-bit', 100, '%', 0, 50, 80) }}\n    {{ bar('CPU Temperatur',\
-          \ 'sensor.system_monitor_prozessortemperatur', 'mdi:thermometer', 100, '\xB0\
-          C', 0, 70, 80) }}\n    {{ bar('RAM (' ~ states('sensor.system_monitor_speicherauslastung')\
-          \ ~ ' ' ~ state_attr('sensor.system_monitor_speicherauslastung','unit_of_measurement')\
-          \ ~ ')', 'sensor.system_monitor_arbeitsspeicherauslastung', 'mdi:memory',\
-          \ 100, '%', 0, 70, 85) }}\n    {{ bar('Speicher', 'sensor.system_monitor_massenspeicher_auslastung',\
-          \ 'mdi:harddisk', 100, '%', 1, 60, 80) }}\n    <div style=\"display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;\"\
-          >\n    {{ chip('sensor.system_monitor_freier_massenspeicher_share_nas_filme',\
-          \ 'NAS Filme frei', 'mdi:nas') }}\n    {{ chip('sensor.system_monitor_freier_massenspeicher_share_nas_share',\
-          \ 'NAS Share frei', 'mdi:nas') }}\n    </div>\n  {% endif %}\n</div>\n"
-        ignore_line_breaks: true
-        type: custom:html-template-card
-      - card:
-          cards:
-          - cards:
-            - aggregate_func: diff
-              align_header: center
-              align_state: center
-              cache: true
-              decimals: 2
-              entities:
-              - sensor.netzwerkausgang_today
-              font_size: 65
-              group_by: hour
-              hour24: true
-              hours_to_show: 24
-              line_width: 2
-              name: Ausgang
-              points_per_hour: 10
-              show:
-                fill: fade
-                icon: false
-                labels: false
-                points: false
-              type: custom:mini-graph-card
-            - aggregate_func: diff
-              align_header: center
-              align_state: center
-              cache: true
-              decimals: 2
-              entities:
-              - sensor.netzwerkeingang_today
-              font_size: 65
-              group_by: hour
-              hour24: true
-              hours_to_show: 24
-              line_width: 2
-              name: Eingang
-              points_per_hour: 10
-              show:
-                fill: fade
-                icon: false
-                labels: false
-                points: false
-              type: custom:mini-graph-card
-            horizontal: true
-            type: custom:vertical-stack-in-card
-          - content: "{% macro chip(sensor, label, icon='', alert=false) %}\n{% set\
-              \ unit = state_attr(sensor, 'unit_of_measurement') %}\n<div style=\"\
-              flex:1 1 90px;min-width:0;background:var(--secondary-background-color);border-radius:10px;padding:10px\
-              \ 4px;text-align:center;cursor:pointer;overflow-wrap:anywhere;\"\n \
-              \ onclick=\"this.dispatchEvent(new CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:'{{\
-              \ sensor }}'}}))\">\n  <b style=\"display:block;font-size:19px;{{ 'color:var(--warning-color);'\
-              \ if alert and states(sensor) | float(0) > 0 else '' }}\">{{ states(sensor)\
-              \ ~ (' ' ~ unit if unit else '') if has_value(sensor) else '\u2013'\
-              \ }}</b>\n  <span style=\"font-size:13px;color:var(--secondary-text-color);\"\
-              >{{ label }}</span>\n</div>\n{% endmacro %}\n<h4 style=\"margin:12px\
-              \ 0 8px;font-size:15px;\">Home Assistant</h4>\n<div style=\"display:flex;flex-wrap:wrap;gap:8px;\"\
-              >\n  {{ chip('sensor.active_issues', 'Reparaturen aktiv', 'mdi:wrench',\
-              \ true) }}\n  {{ chip('sensor.ignored_issues', 'Ignoriert', 'mdi:wrench-clock')\
-              \ }}\n  {{ chip('sensor.persistent_notifications', 'Meldungen', 'mdi:bell-ring',\
-              \ true) }}\n</div>\n{% set total = states('sensor.spook_happiness')\
-              \ | float(0) %}\n{% set ok = has_value('sensor.spook_happiness') %}\n\
-              {% set color = 'var(--success-color)' if total >= 90 else 'var(--warning-color)'\
-              \ if total >= 70 else 'var(--error-color)' %}\n{% set cats = [('up_to_date','Aktuell'),\
-              \ ('configuration','Konfiguration'), ('secure','Sicher'), ('system','System'),\
-              \ ('recoverable','Wiederherstellbar'), ('reliable','Zuverl\xE4ssig')]\
-              \ %}\n{% set ns = namespace(low=[]) %}\n{% for key, label in cats %}\n\
-              \  {% set id = 'sensor.spook_happiness_' ~ key %}\n  {% if has_value(id)\
-              \ and states(id) | float(0) < 100 %}\n    {% set ns.low = ns.low + [(id,\
-              \ label, states(id))] %}\n  {% endif %}\n{% endfor %}\n<div style=\"\
-              margin:8px 0 0;padding:12px;border-radius:10px;background:var(--secondary-background-color);\"\
-              >\n  <div style=\"display:flex;align-items:center;gap:12px;cursor:pointer;\"\
-              \n    onclick=\"this.dispatchEvent(new CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:'sensor.spook_happiness'}}))\"\
-              >\n    <div style=\"flex:none;width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;\n\
-              \      background:conic-gradient({{ color }} {{ total }}%, var(--divider-color)\
-              \ 0);\">\n      <div style=\"width:46px;height:46px;border-radius:50%;background:var(--secondary-background-color);display:flex;align-items:center;justify-content:center;\"\
-              >\n        <ha-icon icon=\"mdi:ghost\" style=\"color:{{ color }};\"\
-              ></ha-icon>\n      </div>\n    </div>\n    <div>\n      <div style=\"\
-              font-size:18px;font-weight:600;\">{{ (total | round(0) | int) ~ ' %\
-              \ happy' if ok else '\u2013' }}</div>\n      <div style=\"font-size:12px;color:var(--secondary-text-color);\"\
-              >{{ states('sensor.spook_mood') | replace('_', ' ') | capitalize if\
-              \ has_value('sensor.spook_mood') else '' }}</div>\n    </div>\n  </div>\n\
-              \  <div style=\"display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;\"\
-              >\n    {% for id, label, value in ns.low %}\n      <div style=\"font-size:12px;padding:4px\
-              \ 10px;border-radius:12px;border:1px solid var(--warning-color);cursor:pointer;\"\
-              \n        onclick=\"this.dispatchEvent(new CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:'{{\
-              \ id }}'}}))\">{{ label }} <b>{{ value }} %</b></div>\n    {% else %}\n\
-              \      <div style=\"font-size:12px;color:var(--secondary-text-color);\"\
-              >{{ 'Alle Bereiche bei 100 %' if ok else '' }}</div>\n    {% endfor\
-              \ %}\n  </div>\n</div>\n"
-            ignore_line_breaks: true
-            type: custom:html-template-card
-          - align_header: center
-            align_state: center
-            entities:
-            - sensor.entities
-            font_size: 60
-            hour24: true
-            hours_to_show: 24
-            line_width: 2
-            name: "Entit\xE4ten"
-            points_per_hour: 1
-            show:
-              fill: fade
-              icon: false
-              labels: false
-              points: false
-            type: custom:mini-graph-card
-          type: custom:vertical-stack-in-card
-        conditions:
-        - entity: input_boolean.show_server_details
-          state: 'on'
-        type: conditional
-      type: custom:vertical-stack-in-card
+    - interval: 60
+      type: custom:resource-usage-card
     icon: mdi:home-analytics
     title: Analytics
     type: masonry
