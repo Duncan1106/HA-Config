@@ -404,7 +404,7 @@ config:
           \ }\n.mh .muted { font-size:13px; color:var(--secondary-text-color); }\n\
           .mh .hero { display:flex; justify-content:space-between; align-items:flex-end;\
           \ gap:8px; }\n.mh .hero b { font-size:34px; line-height:1; }\n.mh .hero\
-          \ > div:last-child { text-align:right; }\n.mh .hero strong { display:block;\
+          \ div:last-child { text-align:right; }\n.mh .hero strong { display:block;\
           \ font-size:19px; }\n.mh .bar { display:flex; gap:3px; height:6px; border-radius:3px;\
           \ background:var(--divider-color); overflow:hidden; }\n.mh .bar i { flex:1;\
           \ }\n</style>\n{% set size = states('sensor.maria_db_size') | float(none)\
@@ -546,20 +546,27 @@ config:
               ></i>{% endfor %}</div>\n{% set d = last[0] | string %}\n<div class=\"\
               row\"><span>Removed <b>{{ last[1] }}k</b></span><span>{% if last[0]\
               \ %}{{ d[4:6] }}.{{ d[2:4] }}.{% endif %}{% if last[2] %} \xB7 {{ last[2]\
-              \ }} entities{% endif %}</span></div>\n{% if prev | count >= 3 %}\n\
-              {% set exp = prev | median | float %}\n{% set ns = namespace(dev=[])\
-              \ %}\n{% for v in prev %}{% set ns.dev = ns.dev + [(v - exp) | abs]\
-              \ %}{% endfor %}\n{% set tol = [1.5 * (ns.dev | median | float), 0.15\
-              \ * exp, 1] | max %}\n{% set diff = last[1] - exp %}\n<small>{{ 'More\
-              \ than usual' if diff > tol else 'Less than usual' if -diff > tol else\
-              \ 'As expected' }}{% if exp > 0 %} ({{ '%+d' | format((diff / exp *\
-              \ 100) | round(0) | int) }}% vs. median {{ exp | round(0) | int }}k){%\
-              \ endif %}</small>\n{% endif %}\n{% if good | count >= 4 %}\n{% set\
-              \ h = (good | count) // 2 %}\n{% set old = good[:h] | median | float\
-              \ %}\n{% set new = good[-h:] | median | float %}\n{% set lim = [old\
-              \ * 0.1, 1] | max %}\n<small>Trend: {{ '\u2197 growing' if new - old\
-              \ > lim else '\u2198 shrinking' if old - new > lim else '\u2192 stable'\
-              \ }}</small>\n{% endif %}\n{% endif %}\n</div>\n{% endfor %}\n</div>\n"
+              \ }} entities{% endif %}</span></div>\n{% if last | count > 4 %}\n{%\
+              \ set times = e[:-1] | selectattr('3','eq',1) | list %}\n{% set ns2\
+              \ = namespace(t=[]) %}\n{% for x in times %}{% if x | count > 4 %}{%\
+              \ set ns2.t = ns2.t + [x[4]] %}{% endif %}{% endfor %}\n<small>{% if\
+              \ last[3] == 1 %}Target reached after {{ last[4] }} min{% else %}Target\
+              \ not reached in {{ last[4] }} min{% endif %}{% if ns2.t %} \xB7 usual\
+              \ {{ ns2.t | median | round(0) | int }} min{% endif %}</small>\n{% endif\
+              \ %}\n{% if prev | count >= 3 %}\n{% set exp = prev | median | float\
+              \ %}\n{% set ns = namespace(dev=[]) %}\n{% for v in prev %}{% set ns.dev\
+              \ = ns.dev + [(v - exp) | abs] %}{% endfor %}\n{% set tol = [1.5 * (ns.dev\
+              \ | median | float), 0.15 * exp, 1] | max %}\n{% set diff = last[1]\
+              \ - exp %}\n<small>{{ 'More than usual' if diff > tol else 'Less than\
+              \ usual' if -diff > tol else 'As expected' }}{% if exp > 0 %} ({{ '%+d'\
+              \ | format((diff / exp * 100) | round(0) | int) }}% vs. median {{ exp\
+              \ | round(0) | int }}k){% endif %}</small>\n{% endif %}\n{% if good\
+              \ | count >= 4 %}\n{% set h = (good | count) // 2 %}\n{% set old = good[:h]\
+              \ | median | float %}\n{% set new = good[-h:] | median | float %}\n\
+              {% set lim = [old * 0.1, 1] | max %}\n<small>Trend: {{ '\u2197 growing'\
+              \ if new - old > lim else '\u2198 shrinking' if old - new > lim else\
+              \ '\u2192 stable' }}</small>\n{% endif %}\n{% endif %}\n</div>\n{% endfor\
+              \ %}\n</div>\n"
             ignore_line_breaks: true
             type: custom:html-template-card
           - entities:
@@ -604,62 +611,72 @@ config:
         type: conditional
       type: custom:vertical-stack-in-card
     - cards:
-      - entity: input_boolean.show_mqtt_details
-        features_position: bottom
-        icon: ''
-        primary: '{{ time_since(now() - timedelta(days=states(''sensor.mqtt_stats_uptime'')|float(0)),
-          2)}}'
-        secondary: MQTT Uptime
-        tap_action:
-          action: toggle
-        type: custom:mushroom-template-card
-        vertical: true
+      - content: "<style>\n.mq { display:grid; gap:10px; font-size:15px; line-height:1.35;\
+          \ cursor:pointer; }\n.mq .top, .mq .hero { display:flex; justify-content:space-between;\
+          \ align-items:center; gap:8px; }\n.mq .hero { align-items:flex-end; }\n\
+          .mq .title { font-size:20px; font-weight:600; }\n.mq .muted { font-size:13px;\
+          \ color:var(--secondary-text-color); }\n.mq .hero b { font-size:30px; line-height:1;\
+          \ }\n.mq .hero > div:last-child { text-align:right; }\n.mq .hero strong\
+          \ { display:block; font-size:19px; }\n</style>\n{% set open = is_state('input_boolean.show_mqtt_details',\
+          \ 'on') %}\n{% set d = states('sensor.mqtt_stats_uptime') | float(none)\
+          \ %}\n{% set s = (d * 86400) | int if d is not none else none %}\n<div style=\"\
+          padding-top:14px;\">\n<div class=\"mq\" onclick=\"document.querySelector('home-assistant').hass.callService('input_boolean','toggle',{entity_id:'input_boolean.show_mqtt_details'})\"\
+          >\n  <div class=\"top\"><span class=\"title\">MQTT</span><span class=\"\
+          muted\">{{ 'Hide details \u25B2' if open else 'Show details \u25BC' }}</span></div>\n\
+          \  <div class=\"hero\">\n    <div><b>{% if s is none %}\u2013{% elif s >=\
+          \ 86400 %}{{ s // 86400 }} d {{ s % 86400 // 3600 }} h{% else %}{{ s //\
+          \ 3600 }} h {{ s % 3600 // 60 }} min{% endif %}</b><div class=\"muted\"\
+          >EMQX uptime</div></div>\n    <div><strong>{{ states('sensor.emqx_cpu_prozent')\
+          \ | float(0) | round(1) if has_value('sensor.emqx_cpu_prozent') else '\u2013\
+          ' }} %</strong><div class=\"muted\">CPU</div></div>\n  </div>\n</div>\n\
+          {% if is_state('update.emqx_update', 'on') %}\n<div style=\"margin-top:10px;padding:10px\
+          \ 12px;border-radius:10px;border:1px solid var(--warning-color);cursor:pointer;\"\
+          \n  onclick=\"this.dispatchEvent(new CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:'update.emqx_update'}}))\"\
+          >\n  EMQX update available: {{ state_attr('update.emqx_update', 'installed_version')\
+          \ }} \u2192 <b>{{ state_attr('update.emqx_update', 'latest_version') }}</b>\n\
+          </div>\n{% else %}\n<div style=\"margin-top:10px;font-size:13px;color:var(--secondary-text-color);cursor:pointer;\"\
+          \n  onclick=\"this.dispatchEvent(new CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:'update.emqx_update'}}))\"\
+          >\n  {{ 'EMQX ' ~ state_attr('update.emqx_update', 'installed_version')\
+          \ ~ ' \xB7 up to date' if is_state('update.emqx_update', 'off') else 'EMQX\
+          \ update status unavailable' }}\n</div>\n{% endif %}\n</div>\n"
+        ignore_line_breaks: true
+        type: custom:html-template-card
       - card:
           cards:
-          - bar_size: large
-            decimal: 1
-            entity: sensor.emqx_cpu_prozent
-            layout: horizontal
-            max_value: 100
-            name: CPU %
-            show_more_info: true
-            theme: optimal_when_low
-            type: custom:entity-progress-card
-            unit: '%'
-          - bar_size: large
-            decimal: 1
-            entity: sensor.emqx_arbeitsspeicher_in_prozent
-            layout: horizontal
-            max_value: 100
-            name: RAM
-            show_more_info: true
-            theme: optimal_when_low
-            type: custom:entity-progress-card
-            unit: '%'
-          - cards:
-            - entity: sensor.mqtt_stats_bytes_received
-              fill_container: true
-              icon: mdi:call-received
-              layout: vertical
-              primary: '{{ states(''sensor.mqtt_stats_bytes_received'') | filesizeformat()
-                }}'
-              secondary: ''
-              tap_action:
-                action: more-info
-              type: custom:mushroom-template-card
-            - entity: sensor.mqtt_stats_bytes_sent
-              fill_container: true
-              icon: mdi:call-made
-              layout: vertical
-              primary: '{{ states(''sensor.mqtt_stats_bytes_sent'') | filesizeformat()
-                }}'
-              secondary: ''
-              tap_action:
-                action: more-info
-              type: custom:mushroom-template-card
-            type: horizontal-stack
+          - content: "{% macro bar(label, sensor, icon, max, unit, digits, warn, crit,\
+              \ fade=10) %} {% set ok = has_value(sensor) %} {% set v = states(sensor)\
+              \ | float(0) %} {% set pct = [[v / max * 100, 0] | max, 100] | min %}\
+              \ {% if v <= warn %}{% set mix = [(v - warn + fade) / fade * 100, 0]\
+              \ | max %}{% set color = 'color-mix(in srgb, var(--warning-color) %d%%,\
+              \ var(--success-color))' | format(mix) %}{% else %}{% set mix = [(v\
+              \ - warn) / (crit - warn) * 100, 100] | min %}{% set color = 'color-mix(in\
+              \ srgb, var(--error-color) %d%%, var(--warning-color))' | format(mix)\
+              \ %}{% endif %} <div style=\"display:flex;align-items:center;gap:10px;margin-top:12px;cursor:pointer;\"\
+              \n  onclick=\"this.dispatchEvent(new CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:'{{\
+              \ sensor }}'}}))\">\n  <ha-icon icon=\"{{ icon }}\" style=\"color:{{\
+              \ color if ok else 'var(--disabled-text-color)' }};flex:none;\"></ha-icon>\n\
+              \  <div style=\"flex:1;min-width:0;\">\n    <div style=\"display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;\"\
+              >\n      <span>{{ label }}</span>\n      <b>{{ (('%.' ~ digits ~ 'f')\
+              \ | format(v)) ~ ' ' ~ unit if ok else '\u2013' }}</b>\n    </div>\n\
+              \    <div style=\"height:8px;border-radius:4px;background:var(--divider-color);overflow:hidden;\"\
+              >\n      <div style=\"height:100%;width:{{ pct if ok else 0 }}%;border-radius:4px;background:{{\
+              \ color }};\"></div>\n    </div>\n  </div>\n</div> {% endmacro %}\n\
+              <div style=\"padding-top:4px;\">\n{{ bar('CPU', 'sensor.emqx_cpu_prozent',\
+              \ 'mdi:cpu-64-bit', 10, '%', 1, 5, 10, 2) }}\n{{ bar('RAM', 'sensor.emqx_arbeitsspeicher_in_prozent',\
+              \ 'mdi:memory', 10, '%', 1, 4, 8, 1) }}\n<div style=\"display:flex;gap:8px;margin-top:12px;\"\
+              >\n{% for label, sensor in [('Received','sensor.mqtt_stats_bytes_received'),\
+              \ ('Sent','sensor.mqtt_stats_bytes_sent')] %}\n  <div style=\"flex:1;min-width:0;background:var(--secondary-background-color);border-radius:10px;padding:10px\
+              \ 4px;text-align:center;cursor:pointer;\"\n    onclick=\"this.dispatchEvent(new\
+              \ CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:'{{\
+              \ sensor }}'}}))\">\n    <b style=\"display:block;font-size:19px;\"\
+              >{{ states(sensor) | float(0) | filesizeformat if has_value(sensor)\
+              \ else '\u2013' }}</b>\n    <span style=\"font-size:13px;color:var(--secondary-text-color);\"\
+              >{{ label }}</span>\n  </div>\n{% endfor %}\n</div>\n</div>\n"
+            ignore_line_breaks: true
+            type: custom:html-template-card
           - aggregate_func: diff
             align_header: center
+            decimals: 0
             entities:
             - entity: sensor.mqtt_stats_messages_received
               name: Received
@@ -672,21 +689,23 @@ config:
             height: 100
             hour24: true
             hours_to_show: 48
+            line_width: 2
             name: 'Messages: Received / Sent'
             points_per_hour: 10
             show:
+              fill: fade
               icon: false
               labels: false
               legend: false
+              points: false
             type: custom:mini-graph-card
             unit: ' '
-          type: vertical-stack
+          type: custom:vertical-stack-in-card
         conditions:
-        - condition: state
-          entity: input_boolean.show_mqtt_details
+        - entity: input_boolean.show_mqtt_details
           state: 'on'
         type: conditional
-      type: vertical-stack
+      type: custom:vertical-stack-in-card
     - display_order: none
       entity: todo.to_do_duncan
       hide_completed: true

@@ -1756,6 +1756,8 @@ save_counts_and_notify_purge_status_and_self_correction:
       entity_id: input_number.db_row_count_start
     data:
       value: '{{ current_count }}'
+  - variables:
+      wait_start: '{{ now().timestamp() }}'
   - alias: Wait for purge to complete
     wait_for_trigger:
     - trigger: template
@@ -1764,6 +1766,9 @@ save_counts_and_notify_purge_status_and_self_correction:
     timeout:
       minutes: '{{ timeout_minutes | int(60) }}'
     continue_on_timeout: true
+  - variables:
+      duration_min: '{{ ((now().timestamp() - wait_start | float) / 60) | round(0)
+        | int }}'
   - event: db_rows_refresh
   - delay:
       seconds: 5
@@ -1789,9 +1794,9 @@ save_counts_and_notify_purge_status_and_self_correction:
         endif %}"
       new_entries: '{% set result = 2 if is_partial_success else 1 if is_success else
         0 %} {% set entry = [now().strftime(''%y%m%d'') | int, removed_k, entity_count,
-        result] %} {% set ns = namespace(e=(entries + [entry])[-11:]) %} {% for i
-        in range(10) %}{% if ns.e | to_json | length > 255 %}{% set ns.e = ns.e[1:]
-        %}{% endif %}{% endfor %} {{ ns.e | to_json }}'
+        result, duration_min | int] %} {% set ns = namespace(e=(entries + [entry])[-11:])
+        %} {% for i in range(10) %}{% if ns.e | to_json | length > 255 %}{% set ns.e
+        = ns.e[1:] %}{% endif %}{% endfor %} {{ ns.e | to_json }}'
   - alias: Save bucket history
     action: input_text.set_value
     target:
@@ -1859,9 +1864,9 @@ save_counts_and_notify_purge_status_and_self_correction:
               %}.\n • Efficiency Score: {{ purge_score }}%\n • Entities targeted:
               {{ entity_count }}\n • Start: {{ current_count }}\n • Target drop: {{
               calculated_offset }} rows\n • Final: {{ final_count }}\n • Removed:
-              {{ positive_removed_rows }} rows (Mult: {{ new_multiplier }})\n • Finished
-              in {% if is_partial_success %}{{ timeout_minutes }}{% else %}under {{
-              timeout_minutes }}{% endif %} minutes.\n"
+              {{ positive_removed_rows }} rows (Mult: {{ new_multiplier }})\n • {%
+              if is_partial_success %}Target not reached in {{ timeout_minutes }}{%
+              else %}Target reached after {{ duration_min }}{% endif %} min.\n"
             data:
               tag: db_purge_success_{{ block_id }}
   mode: queued
