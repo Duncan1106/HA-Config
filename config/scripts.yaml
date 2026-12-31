@@ -1736,21 +1736,6 @@ save_counts_and_notify_purge_status_and_self_correction:
         input_text_id: '{{ stats_id }}'
         min: 0
         max: 255
-  - alias: Take over the old history if the helper is still empty
-    if:
-    - condition: template
-      value_template: '{{ not states(stats_entity).startswith(''['') }}'
-    then:
-    - variables:
-        seed: '{% set raw = states(''input_text.db_purge_bucket_stats'') %} {% set
-          old = raw | from_json if raw.startswith(''{'') else {} %} {% set ns = namespace(e=[])
-          %} {% for k in old.get(block_id, [])[-11:] %}{% set ns.e = ns.e + [[0, k,
-          0, 1]] %}{% endfor %} {{ ns.e | to_json }}'
-    - action: input_text.set_value
-      target:
-        entity_id: '{{ stats_entity }}'
-      data:
-        value: '{{ seed | to_json }}'
   - alias: Read history and calculate the threshold
     variables:
       entries: '{% set raw = states(stats_entity) %} {{ raw | from_json if raw.startswith(''['')
@@ -1807,26 +1792,18 @@ save_counts_and_notify_purge_status_and_self_correction:
         result] %} {% set ns = namespace(e=(entries + [entry])[-11:]) %} {% for i
         in range(10) %}{% if ns.e | to_json | length > 255 %}{% set ns.e = ns.e[1:]
         %}{% endif %}{% endfor %} {{ ns.e | to_json }}'
-      new_stats: '{% set raw = states(''input_text.db_purge_bucket_stats'') %} {%
-        set old = raw | from_json if raw.startswith(''{'') else {} %} {{ dict(old,
-        **{block_id: new_history_k}) | to_json }}'
   - alias: Save bucket history
     action: input_text.set_value
     target:
       entity_id: '{{ stats_entity }}'
     data:
       value: '{{ new_entries | to_json }}'
-  - alias: Keep the old JSON updated until the card is switched
-    action: input_text.set_value
-    target:
-      entity_id: input_text.db_purge_bucket_stats
-    data:
-      value: '{{ new_stats }}'
   - alias: Increment Correct Target Counter (Run Once)
     action: counter.increment
     target:
       entity_id: '{{ ''counter.db_purge_success'' if is_success else ''counter.db_purge_failure''
         }}'
+    data: {}
   - alias: Notifications
     choose:
     - alias: Notify on Failure

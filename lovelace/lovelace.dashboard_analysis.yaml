@@ -289,17 +289,51 @@ config:
         type: conditional
       type: vertical-stack
     - cards:
-      - entity: input_boolean.show_mariadb_graphs
-        features_position: bottom
-        primary: '{% set rows = states(''sensor.maria_db_rows'') | int(0) %} {{ ((states(''sensor.maria_db_size'')
-          | float(0)) * 1000000) | filesizeformat() }} @ {{ ''{:,.3f}''.format(rows
-          / 1000).replace('','', ''.'') }} Rows @ {{ states(''sensor.db_purges_success_rate'',
-          with_unit=true) }} Purge Success'
-        secondary: Maria DB Size
-        tap_action:
-          action: toggle
-        type: custom:mushroom-template-card
-        vertical: true
+      - content: "<style>\n.mh { display:grid; gap:10px; font-size:15px; line-height:1.35;\
+          \ cursor:pointer; }\n.mh .top { display:flex; justify-content:space-between;\
+          \ align-items:center; gap:8px; }\n.mh .title { font-size:20px; font-weight:600;\
+          \ }\n.mh .muted { font-size:13px; color:var(--secondary-text-color); }\n\
+          .mh .hero { display:flex; justify-content:space-between; align-items:flex-end;\
+          \ gap:8px; }\n.mh .hero b { font-size:34px; line-height:1; }\n.mh .hero\
+          \ div:last-child { text-align:right; }\n.mh .hero strong { display:block;\
+          \ font-size:19px; }\n.mh .bar { display:flex; gap:3px; height:6px; border-radius:3px;\
+          \ background:var(--divider-color); overflow:hidden; }\n.mh .bar i { flex:1;\
+          \ }\n</style>\n{% set size = states('sensor.maria_db_size') | float(none)\
+          \ %}\n{% set rows = states('sensor.maria_db_rows') | float(none) %}\n{%\
+          \ set rate = states('sensor.db_purges_success_rate') | float(none) %}\n\
+          {% set open = is_state('input_boolean.show_mariadb_graphs', 'on') %}\n{%\
+          \ set due = {'1d':0,'2d':15,'3d':105,'7d':150} %}\n{% set ref = now() -\
+          \ timedelta(hours=2, minutes=45) %}\n{% set night = ref.strftime('%y%m%d')\
+          \ | int %}\n{% set mins = ref.hour * 60 + ref.minute %}\n{% set colors =\
+          \ {'ok':'#43a047','partial':'#fdd835','failed':'#fb8c00','pending':'var(--divider-color)','no\
+          \ run':'var(--divider-color)'} %}\n{% set codes = ['failed','ok','partial']\
+          \ %}\n{% set ns = namespace(s=[], bad=[], part=[], ok=0, wait=0, none=0)\
+          \ %}\n{% for b in due %}\n{% set e = states('input_text.db_purge_stats_'\
+          \ ~ b) | from_json([]) %}\n{% set st = codes[e[-1][3] | int] if e and e[-1][0]\
+          \ == night else 'pending' if mins <= due[b] + 65 else 'no run' %}\n{% set\
+          \ ns.s = ns.s + [st] %}\n{% if st == 'failed' %}{% set ns.bad = ns.bad +\
+          \ [b] %}{% elif st == 'pending' %}{% set ns.wait = ns.wait + 1 %}{% elif\
+          \ st == 'no run' %}{% set ns.none = ns.none + 1 %}{% else %}{% set ns.ok\
+          \ = ns.ok + 1 %}{% if st == 'partial' %}{% set ns.part = ns.part + [b] %}{%\
+          \ endif %}{% endif %}\n{% endfor %}\n{% set c = '#fb8c00' if ns.bad | count\
+          \ >= 2 else '#fdd835' if ns.bad else '#43a047' %}\n<div class=\"mh\" onclick=\"\
+          document.querySelector('home-assistant').hass.callService('input_boolean','toggle',{entity_id:'input_boolean.show_mariadb_graphs'})\"\
+          >\n<div class=\"top\"><span class=\"title\">MariaDB</span><span class=\"\
+          muted\">{{ 'Hide details \u25B2' if open else 'Show details \u25BC' }}</span></div>\n\
+          <div class=\"hero\">\n<div><b>{% if size is none %}\u2013{% elif size >=\
+          \ 1024 %}{{ ('%.2f' | format(size / 1024)).replace('.', ',') }} GiB{% else\
+          \ %}{{ size | round(0) | int }} MiB{% endif %}</b><div class=\"muted\">database\
+          \ size</div></div>\n<div><strong>{{ '\u2013' if rows is none else '{:,}'.format(rows\
+          \ | int).replace(',', '.') }}</strong><div class=\"muted\">rows</div></div>\n\
+          </div>\n<div class=\"bar\">{% for st in ns.s %}<i style=\"background:{{\
+          \ colors[st] }}\"></i>{% endfor %}</div>\n<div class=\"muted\"><span style=\"\
+          color:{{ c }}\">\u25CF</span> {{ ns.ok }} succeeded, {{ ns.bad | count }}\
+          \ failed{% if ns.bad %} ({{ ns.bad | join(', ') }}){% endif %}{% if ns.wait\
+          \ %}, {{ ns.wait }} still to run{% endif %}{% if ns.none %}, {{ ns.none\
+          \ }} without a run{% endif %}{% if ns.part %}. Partial: {{ ns.part | join(',\
+          \ ') }}{% endif %}</div>\n</div>\n"
+        ignore_line_breaks: true
+        type: custom:html-template-card
       - card:
           cards:
           - align_header: center
@@ -337,7 +371,7 @@ config:
               align_state: center
               entities:
               - entity: sensor.mariadb_cpu_prozent
-                name: Maria DB Cpu Usage
+                name: CPU
               font_size: 65
               hours_to_show: 24
               line_width: 2
@@ -352,7 +386,7 @@ config:
               align_state: center
               entities:
               - entity: sensor.mariadb_arbeitsspeicher_in_prozent
-                name: Maria DB Ram Usage
+                name: RAM
               font_size: 65
               hours_to_show: 24
               line_width: 2
@@ -363,26 +397,62 @@ config:
                 labels: true
                 points: hover
               type: custom:mini-graph-card
-            type: horizontal-stack
-          - cards:
-            - entity: counter.db_purge_success
-              features_position: bottom
-              show_entity_picture: false
-              type: tile
-              vertical: false
-            - entity: sensor.db_purges_success_rate
-              features_position: bottom
-              icon: mdi:percent
-              name: Success Rate
-              show_entity_picture: false
-              type: tile
-              vertical: false
-            - entity: counter.db_purge_failure
-              features_position: bottom
-              show_entity_picture: false
-              type: tile
-              vertical: false
-            type: horizontal-stack
+            horizontal: true
+            type: custom:vertical-stack-in-card
+          - content: "<style>\n.mp { display:grid; gap:8px; font-size:15px; }\n.mp\
+              \ .grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr));\
+              \ gap:8px; }\n.mp .tile { background:var(--secondary-background-color);\
+              \ border-radius:10px; padding:10px 4px; text-align:center; cursor:pointer;\
+              \ }\n.mp .tile b { display:block; font-size:19px; }\n.mp .tile span\
+              \ { font-size:13px; color:var(--secondary-text-color); }\n.mp h4 { margin:6px\
+              \ 0 0; font-size:15px; }\n.mp .bk { background:var(--secondary-background-color);\
+              \ border-radius:10px; padding:10px; cursor:pointer; }\n.mp .row { display:flex;\
+              \ justify-content:space-between; gap:8px; }\n.mp .spark { display:flex;\
+              \ align-items:flex-end; gap:3px; height:36px; margin:8px 0; }\n.mp .spark\
+              \ i { flex:1; min-height:3px; border-radius:2px; background:var(--primary-color);\
+              \ opacity:0.45; }\n.mp .spark i:last-child { opacity:1; }\n.mp small\
+              \ { display:block; font-size:13px; color:var(--secondary-text-color);\
+              \ }\n</style>\n{% macro info(e) %}onclick=\"this.dispatchEvent(new CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:'{{\
+              \ e }}'}}))\"{% endmacro %}\n{% set due = {'1d':0,'2d':15,'3d':105,'7d':150}\
+              \ %}\n{% set ref = now() - timedelta(hours=2, minutes=45) %}\n{% set\
+              \ night = ref.strftime('%y%m%d') | int %}\n{% set mins = ref.hour *\
+              \ 60 + ref.minute %}\n{% set colors = {'ok':'#43a047','partial':'#fdd835','failed':'#fb8c00','pending':'var(--divider-color)','no\
+              \ run':'var(--divider-color)'} %}\n{% set codes = ['failed','ok','partial']\
+              \ %}\n<div class=\"mp\">\n<h4>Purge buckets</h4>\n{% for b in due %}\n\
+              {% set id = 'input_text.db_purge_stats_' ~ b %}\n{% set e = states(id)\
+              \ | from_json([]) %}\n<div class=\"bk\" {{ info(id) }}>\n{% if not e\
+              \ %}<b>{{ b }}</b><small>No history yet.</small>\n{% else %}\n{% set\
+              \ last = e[-1] %}\n{% set st = codes[last[3] | int] if last[0] == night\
+              \ else 'pending' if mins <= due[b] + 65 else 'no run' %}\n{% set shown\
+              \ = codes[last[3] | int] %}\n{% set k = e | map(attribute='1') | list\
+              \ %}\n{% set good = e | selectattr('3','gt',0) | map(attribute='1')\
+              \ | list %}\n{% set prev = e[:-1] | selectattr('3','gt',0) | map(attribute='1')\
+              \ | list %}\n{% set top = [k | max, 1] | max %}\n<div class=\"row\"\
+              ><b>{{ b }}</b><span style=\"color:{{ colors[st] if st in ['ok','partial','failed']\
+              \ else 'var(--secondary-text-color)' }}\">{{ 'still to run' if st ==\
+              \ 'pending' else 'succeeded' if st == 'ok' else st }}</span></div>\n\
+              <div class=\"spark\">{% for x in e %}<i style=\"height:{{ (x[1] / top\
+              \ * 100) | round(0) }}%{% if x[3] == 0 %};background:{{ colors.failed\
+              \ }}{% elif loop.last %};background:{{ colors[shown] }}{% endif %}\"\
+              ></i>{% endfor %}</div>\n{% set d = last[0] | string %}\n<div class=\"\
+              row\"><span>Removed <b>{{ last[1] }}k</b></span><span>{% if last[0]\
+              \ %}{{ d[4:6] }}.{{ d[2:4] }}.{% endif %}{% if last[2] %} \xB7 {{ last[2]\
+              \ }} entities{% endif %}</span></div>\n{% if prev | count >= 3 %}\n\
+              {% set exp = prev | median | float %}\n{% set ns = namespace(dev=[])\
+              \ %}\n{% for v in prev %}{% set ns.dev = ns.dev + [(v - exp) | abs]\
+              \ %}{% endfor %}\n{% set tol = [1.5 * (ns.dev | median | float), 0.15\
+              \ * exp, 1] | max %}\n{% set diff = last[1] - exp %}\n<small>{{ 'More\
+              \ than usual' if diff > tol else 'Less than usual' if -diff > tol else\
+              \ 'As expected' }}{% if exp > 0 %} ({{ '%+d' | format((diff / exp *\
+              \ 100) | round(0) | int) }}% vs. median {{ exp | round(0) | int }}k){%\
+              \ endif %}</small>\n{% endif %}\n{% if good | count >= 4 %}\n{% set\
+              \ h = (good | count) // 2 %}\n{% set old = good[:h] | median | float\
+              \ %}\n{% set new = good[-h:] | median | float %}\n{% set lim = [old\
+              \ * 0.1, 1] | max %}\n<small>Trend: {{ '\u2197 growing' if new - old\
+              \ > lim else '\u2198 shrinking' if old - new > lim else '\u2192 stable'\
+              \ }}</small>\n{% endif %}\n{% endif %}\n</div>\n{% endfor %}\n</div>\n"
+            ignore_line_breaks: true
+            type: custom:html-template-card
           - entities:
             - entity: counter.db_purge_success
               show_state: true
@@ -395,93 +465,35 @@ config:
               fill: false
               graph: line
             type: custom:mini-graph-card
-          - content: '{% set raw = states(''input_text.db_purge_bucket_stats'') %}
-
-              {% if raw | length > 5 and raw.startswith(''{'') %}
-
-              {% set stats = raw | from_json({}) %}
-
-              | Bucket | Recent Drops (k) | Median (k) | Count |
-
-              | :--- | :--- | :--- | :--- |
-
-              {% for bucket, k_list in stats.items() -%}
-
-              {% set median = k_list | median | round(0) if k_list | length > 0 else
-              0 -%}
-
-              | **{{ bucket }}** | {{ k_list | join('', '') if k_list else ''-'' }}
-              | {{ median }} | {{ k_list | length }} |
-
-              {% endfor %}
-
-              {% else %}
-
-              > *Waiting for initialization or data unavailable.*
-
-              {% endif %}
-
-              '
-            title: Purge Bucket Statistics
-            type: markdown
-          - cards:
-            - entities:
-              - entity: sensor.maria_db_size
-                icon: mdi:database
-                name: Database Size
-              - attribute: table_count
-                entity: sensor.mariadb_info
-                icon: mdi:table
-                name: Number of Tables
-                suffix: tables
-                type: attribute
-              - entity: sensor.maria_db_rows
-                icon: mdi:table-row
-                name: Total Rows
-              title: Database Statistics
-              type: entities
-            - entities:
-              - entity: sensor.mariadb_info
-                icon: mdi:database
-                name: Server Status
-              - attribute: version
-                entity: sensor.mariadb_info
-                icon: mdi:database-check
-                name: Version
-                type: attribute
-              - attribute: queries_per_sec
-                entity: sensor.mariadb_info
-                icon: mdi:chart-line
-                name: Performance
-                suffix: q/s
-                type: attribute
-              - attribute: uptime_seconds
-                entity: sensor.mariadb_info
-                icon: mdi:timer-outline
-                name: Uptime
-                suffix: seconds
-                type: attribute
-              - attribute: connections
-                entity: sensor.mariadb_info
-                icon: mdi:connection
-                name: Active Connections
-                suffix: connections
-                type: attribute
-              - attribute: total_queries
-                entity: sensor.mariadb_info
-                icon: mdi:database-search
-                name: Total Queries
-                suffix: queries
-                type: attribute
-              title: MariaDB Status
-              type: entities
-            type: vertical-stack
-          type: vertical-stack
+          - content: "<style>\n.md { display:grid; gap:8px; font-size:15px; }\n.md\
+              \ h4 { margin:0; font-size:15px; }\n.md .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr));\
+              \ gap:8px; }\n.md .grid > :nth-child(2n+1):last-child { grid-column:1/-1;\
+              \ }\n.md .tile { background:var(--secondary-background-color); border-radius:10px;\
+              \ padding:8px 6px; text-align:center; cursor:pointer; overflow-wrap:anywhere;\
+              \ }\n.md .tile b { display:block; font-size:17px; }\n.md .tile span\
+              \ { font-size:13px; color:var(--secondary-text-color); }\n</style>\n\
+              {% macro info(e) %}onclick=\"this.dispatchEvent(new CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:'{{\
+              \ e }}'}}))\"{% endmacro %}\n{% macro tile(label, value, e='sensor.mariadb_info')\
+              \ %}<div class=\"tile\" {{ info(e) }}><b>{{ value }}</b><span>{{ label\
+              \ }}</span></div>{% endmacro %}\n{% macro attr(a, unit='') %}{% set\
+              \ v = state_attr('sensor.mariadb_info', a) %}{{ '\u2013' if v is none\
+              \ else v ~ unit }}{% endmacro %}\n{% set up = state_attr('sensor.mariadb_info',\
+              \ 'uptime_seconds') | int(none) %}\n<div class=\"md\">\n<h4>Server</h4>\n\
+              <div class=\"grid\">\n{{ tile('Status', states('sensor.mariadb_info'))\
+              \ }}\n{{ tile('Version', attr('version')) }}\n{{ tile('Uptime', '\u2013\
+              ' if up is none else '%d d %d h %d min' | format(up // 86400, up % 86400\
+              \ // 3600, up % 3600 // 60)) }}\n{{ tile('Queries per second', attr('queries_per_sec'))\
+              \ }}\n{{ tile('Active connections', attr('connections')) }}\n{{ tile('Total\
+              \ queries', attr('total_queries')) }}\n{{ tile('Tables', attr('table_count'))\
+              \ }}\n</div>\n</div>\n"
+            ignore_line_breaks: true
+            type: custom:html-template-card
+          type: custom:vertical-stack-in-card
         conditions:
         - entity: input_boolean.show_mariadb_graphs
           state: 'on'
         type: conditional
-      type: vertical-stack
+      type: custom:vertical-stack-in-card
     - cards:
       - entity: input_boolean.show_mqtt_details
         features_position: bottom
@@ -597,202 +609,6 @@ config:
       - condition: state
         entity: binary_sensor.home_assistant_beta_release_notes_window
         state: 'on'
-    - cards:
-      - content: "<style>\n.mh { display:grid; gap:10px; font-size:15px; line-height:1.35;\
-          \ cursor:pointer; }\n.mh .top { display:flex; justify-content:space-between;\
-          \ align-items:center; gap:8px; }\n.mh .title { font-size:20px; font-weight:600;\
-          \ }\n.mh .muted { font-size:13px; color:var(--secondary-text-color); }\n\
-          .mh .hero { display:flex; justify-content:space-between; align-items:flex-end;\
-          \ gap:8px; }\n.mh .hero b { font-size:34px; line-height:1; }\n.mh .hero\
-          \ div:last-child { text-align:right; }\n.mh .hero strong { display:block;\
-          \ font-size:19px; }\n.mh .bar { display:flex; gap:3px; height:6px; border-radius:3px;\
-          \ background:var(--divider-color); overflow:hidden; }\n.mh .bar i { flex:1;\
-          \ }\n</style>\n{% set size = states('sensor.maria_db_size') | float(none)\
-          \ %}\n{% set rows = states('sensor.maria_db_rows') | float(none) %}\n{%\
-          \ set rate = states('sensor.db_purges_success_rate') | float(none) %}\n\
-          {% set open = is_state('input_boolean.show_mariadb_graphs', 'on') %}\n{%\
-          \ set ok = states('counter.db_purge_success') | int(0) %}\n{% set bad =\
-          \ states('counter.db_purge_failure') | int(0) %}\n{% set total = 4 %}\n\
-          {% set left = [total - ok - bad, 0] | max %}\n{% set c = '#fb8c00' if bad\
-          \ >= 2 else '#fdd835' if bad == 1 else '#43a047' %}\n<div class=\"mh\" onclick=\"\
-          document.querySelector('home-assistant').hass.callService('input_boolean','toggle',{entity_id:'input_boolean.show_mariadb_graphs'})\"\
-          >\n<div class=\"top\"><span class=\"title\">MariaDB</span><span class=\"\
-          muted\">{{ 'Hide details \u25B2' if open else 'Show details \u25BC' }}</span></div>\n\
-          <div class=\"hero\">\n<div><b>{% if size is none %}\u2013{% elif size >=\
-          \ 1024 %}{{ ('%.2f' | format(size / 1024)).replace('.', ',') }} GiB{% else\
-          \ %}{{ size | round(0) | int }} MiB{% endif %}</b><div class=\"muted\">database\
-          \ size</div></div>\n<div><strong>{{ '\u2013' if rows is none else '{:,}'.format(rows\
-          \ | int).replace(',', '.') }}</strong><div class=\"muted\">rows</div></div>\n\
-          </div>\n<div class=\"bar\">{% for n in range([total, ok + bad] | max) %}<i\
-          \ style=\"background:{{ '#43a047' if n < ok else '#fb8c00' if n < ok + bad\
-          \ else 'transparent' }}\"></i>{% endfor %}</div>\n<div class=\"muted\">{%\
-          \ if ok + bad == 0 %}Purge not run yet{% else %}<span style=\"color:{{ c\
-          \ }}\">\u25CF</span> {{ ok }} succeeded, {{ bad }} failed{% if left %},\
-          \ {{ left }} still to run{% endif %}{% if bad == 1 %}: worth a check{% elif\
-          \ bad >= 2 %}: needs attention{% endif %}{% endif %}</div>\n</div>\n"
-        ignore_line_breaks: true
-        type: custom:html-template-card
-      - card:
-          cards:
-          - align_header: center
-            align_state: center
-            entities:
-            - entity: sensor.maria_db_size
-              name: Maria DB Size
-            font_size: 65
-            hours_to_show: 72
-            line_width: 2
-            points_per_hour: 2
-            show:
-              fill: fade
-              icon: false
-              labels: true
-              points: hover
-            type: custom:mini-graph-card
-          - align_header: center
-            align_state: center
-            entities:
-            - entity: sensor.maria_db_rows
-              name: Maria DB Rows
-            font_size: 65
-            hours_to_show: 72
-            line_width: 2
-            points_per_hour: 2
-            show:
-              fill: fade
-              icon: false
-              labels: true
-              points: hover
-            type: custom:mini-graph-card
-          - cards:
-            - align_header: center
-              align_state: center
-              entities:
-              - entity: sensor.mariadb_cpu_prozent
-                name: CPU
-              font_size: 65
-              hours_to_show: 24
-              line_width: 2
-              points_per_hour: 1
-              show:
-                fill: fade
-                icon: false
-                labels: true
-                points: hover
-              type: custom:mini-graph-card
-            - align_header: center
-              align_state: center
-              entities:
-              - entity: sensor.mariadb_arbeitsspeicher_in_prozent
-                name: RAM
-              font_size: 65
-              hours_to_show: 24
-              line_width: 2
-              points_per_hour: 1
-              show:
-                fill: fade
-                icon: false
-                labels: true
-                points: hover
-              type: custom:mini-graph-card
-            horizontal: true
-            type: custom:vertical-stack-in-card
-          - content: "<style>\n.mp { display:grid; gap:8px; font-size:15px; }\n.mp\
-              \ .grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr));\
-              \ gap:8px; }\n.mp .tile { background:var(--secondary-background-color);\
-              \ border-radius:10px; padding:10px 4px; text-align:center; cursor:pointer;\
-              \ }\n.mp .tile b { display:block; font-size:19px; }\n.mp .tile span\
-              \ { font-size:13px; color:var(--secondary-text-color); }\n.mp h4 { margin:6px\
-              \ 0 0; font-size:15px; }\n.mp .bk { background:var(--secondary-background-color);\
-              \ border-radius:10px; padding:10px; cursor:pointer; }\n.mp .row { display:flex;\
-              \ justify-content:space-between; gap:8px; }\n.mp .spark { display:flex;\
-              \ align-items:flex-end; gap:3px; height:36px; margin:8px 0; }\n.mp .spark\
-              \ i { flex:1; min-height:2px; border-radius:2px; background:var(--divider-color);\
-              \ }\n.mp small { display:block; font-size:13px; color:var(--secondary-text-color);\
-              \ }\n</style>\n{% macro info(e) %}onclick=\"this.dispatchEvent(new CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:'{{\
-              \ e }}'}}))\"{% endmacro %}\n{% macro tile(label, e, color) %}<div class=\"\
-              tile\" {{ info(e) }}><b style=\"color:{{ color }}\">{{ states(e) if\
-              \ has_value(e) else '\u2013' }}</b><span>{{ label }}</span></div>{%\
-              \ endmacro %}\n{% set raw = states('input_text.db_purge_bucket_stats')\
-              \ %}\n{% set stats = raw | from_json({}) if raw.startswith('{') else\
-              \ {} %}\n<div class=\"mp\">\n<div class=\"grid\">\n{{ tile('Successful',\
-              \ 'counter.db_purge_success', '#43a047') }}\n{% set left = [4 - (states('counter.db_purge_success')\
-              \ | int(0)) - (states('counter.db_purge_failure') | int(0)), 0] | max\
-              \ %}\n<div class=\"tile\"><b>{{ left }}</b><span>Still to run</span></div>\n\
-              {{ tile('Failed', 'counter.db_purge_failure', '#e53935') }}\n</div>\n\
-              <h4>Purge buckets</h4>\n{% for bucket, k in (stats | dictsort) %}\n\
-              <div class=\"bk\" {{ info('input_text.db_purge_bucket_stats') }}>\n\
-              {% if not k %}<b>{{ bucket }}</b><small>No successful purge recorded\
-              \ yet.</small>\n{% else %}\n{% set last = k[-1] | float %}\n{% set prev\
-              \ = k[:-1] %}\n{% set top = [k | max, 1] | max %}\n{% set trend = 'not\
-              \ enough data' %}\n{% if k | count >= 4 %}\n{% set h = (k | count) //\
-              \ 2 %}\n{% set old = k[:h] | median | float %}\n{% set new = k[-h:]\
-              \ | median | float %}\n{% set lim = [old * 0.1, 1] | max %}\n{% set\
-              \ trend = '\u2197 growing' if new - old > lim else '\u2198 shrinking'\
-              \ if old - new > lim else '\u2192 stable' %}\n{% endif %}\n<div class=\"\
-              row\"><b>{{ bucket }}</b><span>{{ trend }}</span></div>\n{% if prev\
-              \ | count >= 3 %}\n{% set exp = prev | median | float %}\n{% set ns\
-              \ = namespace(dev=[]) %}\n{% for v in prev %}{% set ns.dev = ns.dev\
-              \ + [(v - exp) | abs] %}{% endfor %}\n{% set tol = [1.5 * (ns.dev |\
-              \ median | float), 0.15 * exp, 1] | max %}\n{% set col = '#fb8c00' if\
-              \ (last - exp) | abs > tol else '#43a047' %}\n{% else %}{% set col =\
-              \ 'var(--primary-color)' %}{% endif %}\n<div class=\"spark\">{% for\
-              \ v in k %}<i style=\"height:{{ (v / top * 100) | round(0) }}%{% if\
-              \ loop.last %};background:{{ col }}{% endif %}\"></i>{% endfor %}</div>\n\
-              {% if prev | count >= 3 %}\n<div class=\"row\"><span>Latest <b>{{ last\
-              \ | round(0) | int }}k</b></span><span style=\"color:{{ col }}\">{{\
-              \ 'more than usual' if last - exp > tol else 'less than usual' if exp\
-              \ - last > tol else 'as expected' }}{% if exp > 0 %} ({{ '%+d' | format(((last\
-              \ - exp) / exp * 100) | round(0) | int) }}%){% endif %}</span></div>\n\
-              <small>Usual {{ [exp - tol, 0] | max | round(0) | int }}\u2013{{ (exp\
-              \ + tol) | round(0) | int }}k, median {{ exp | round(0) | int }}k, {{\
-              \ k | count }} runs</small>\n{% else %}<small>Latest {{ last | round(0)\
-              \ | int }}k. Needs {{ 4 - (k | count) }} more runs for a prediction.</small>{%\
-              \ endif %}\n{% endif %}\n</div>\n{% else %}<span>Waiting for data.</span>\n\
-              {% endfor %}\n</div>\n"
-            ignore_line_breaks: true
-            type: custom:html-template-card
-          - entities:
-            - entity: counter.db_purge_success
-              show_state: true
-            - entity: counter.db_purge_failure
-              show_state: true
-            hours_to_show: 24
-            line_width: 2
-            points_per_hour: 10
-            show:
-              fill: false
-              graph: line
-            type: custom:mini-graph-card
-          - content: "<style>\n.md { display:grid; gap:8px; font-size:15px; }\n.md\
-              \ h4 { margin:0; font-size:15px; }\n.md .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr));\
-              \ gap:8px; }\n.md .grid > :nth-child(2n+1):last-child { grid-column:1/-1;\
-              \ }\n.md .tile { background:var(--secondary-background-color); border-radius:10px;\
-              \ padding:8px 6px; text-align:center; cursor:pointer; overflow-wrap:anywhere;\
-              \ }\n.md .tile b { display:block; font-size:17px; }\n.md .tile span\
-              \ { font-size:13px; color:var(--secondary-text-color); }\n</style>\n\
-              {% macro info(e) %}onclick=\"this.dispatchEvent(new CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:'{{\
-              \ e }}'}}))\"{% endmacro %}\n{% macro tile(label, value, e='sensor.mariadb_info')\
-              \ %}<div class=\"tile\" {{ info(e) }}><b>{{ value }}</b><span>{{ label\
-              \ }}</span></div>{% endmacro %}\n{% macro attr(a, unit='') %}{% set\
-              \ v = state_attr('sensor.mariadb_info', a) %}{{ '\u2013' if v is none\
-              \ else v ~ unit }}{% endmacro %}\n{% set up = state_attr('sensor.mariadb_info',\
-              \ 'uptime_seconds') | int(none) %}\n<div class=\"md\">\n<h4>Server</h4>\n\
-              <div class=\"grid\">\n{{ tile('Status', states('sensor.mariadb_info'))\
-              \ }}\n{{ tile('Version', attr('version')) }}\n{{ tile('Uptime', '\u2013\
-              ' if up is none else '%d d %d h %d min' | format(up // 86400, up % 86400\
-              \ // 3600, up % 3600 // 60)) }}\n{{ tile('Queries per second', attr('queries_per_sec'))\
-              \ }}\n{{ tile('Active connections', attr('connections')) }}\n{{ tile('Total\
-              \ queries', attr('total_queries')) }}\n{{ tile('Tables', attr('table_count'))\
-              \ }}\n</div>\n</div>\n"
-            ignore_line_breaks: true
-            type: custom:html-template-card
-          type: custom:vertical-stack-in-card
-        conditions:
-        - entity: input_boolean.show_mariadb_graphs
-          state: 'on'
-        type: conditional
-      type: custom:vertical-stack-in-card
     icon: mdi:home-analytics
     title: Analytics
     type: masonry
