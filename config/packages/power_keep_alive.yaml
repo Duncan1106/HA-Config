@@ -16,7 +16,7 @@ template:
       # === min_60w_70m ===
       - trigger: numeric_state
         entity_id: &fridge
-          - sensor.gefrierschrank_energy_power
+          - sensor.gefrierschrank_power
           - sensor.kuhlschrank_drinnen_energy_power
         below: 59.99
         for: "01:10:00"
@@ -77,10 +77,15 @@ template:
         for: "00:00:30"
         id: "switch_off:ok"
 
+      # === manual clear / reset ===
+      - trigger: event
+        event_type: keep_alive_clear_fault
+        id: "clear:clear"
     variables:
       rule: "{{ trigger.id.split(':')[0] }}"
       action: "{{ trigger.id.split(':')[-1] }}"
-      key: "{{ trigger.entity_id ~ '|' ~ rule }}"
+      clear_key: "{{ trigger.event.data.key if trigger.event is defined and trigger.event.data and 'key' in trigger.event.data else none }}"
+      key: "{{ clear_key if clear_key else (trigger.entity_id ~ '|' ~ rule) }}"
       faults: >-
         {%- set cur = state_attr('binary_sensor.keep_alive_problem', 'faults') or {} -%}
         {%- if action == 'fault' -%}
@@ -89,16 +94,27 @@ template:
                'entity': trigger.entity_id,
                'rule': rule,
                'since': prev.since if prev else (now() - (trigger.for | default(timedelta(0), true))).isoformat(),
-               'state': trigger.to_state.state}}) }}
+               'state': trigger.to_state.state if trigger.to_state is defined and trigger.to_state else ''}}) }}
         {%- elif action == 'ok' -%}
           {%- set ns = namespace(f={}) -%}
           {%- for k, v in cur.items() if k != key -%}
             {%- set ns.f = ns.f | combine({k: v}) -%}
           {%- endfor -%}
           {{ ns.f }}
+        {%- elif action == 'clear' -%}
+          {%- if clear_key -%}
+            {%- set ns = namespace(f={}) -%}
+            {%- for k, v in cur.items() if k != clear_key -%}
+              {%- set ns.f = ns.f | combine({k: v}) -%}
+            {%- endfor -%}
+            {{ ns.f }}
+          {%- else -%}
+            {}
+          {%- endif -%}
         {%- else -%}
           {{ cur }}
         {%- endif -%}
+
 
     binary_sensor:
       - name: Keep Alive Problem
