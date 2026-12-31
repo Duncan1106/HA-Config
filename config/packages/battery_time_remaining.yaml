@@ -6,6 +6,10 @@ template:
         event: start
       - trigger: event
         event_type: event_template_reloaded
+      - trigger: state
+        entity_id:
+          - switch.esp32_s3_zero_deye8k_battery_charge_grid
+          - number.esp32_s3_zero_deye8k_battery_charge_from_grid_upto
     variables:
       soc: "{{ states('sensor.felicity_ess_soc_avg') }}"
       capacity: "{{ states('sensor.inverter_battery_capacity_kwh') }}"
@@ -24,6 +28,10 @@ template:
           {% set percent = 100 - soc | float(0) if mode == 'Charging' else soc | float(0) %}
           {{ (capacity | float(0) * percent / 100 / (p | abs / 1000)) | round(2) }}
         {% endif %}
+      target: >-
+        {% set lim = states('number.esp32_s3_zero_deye8k_battery_charge_from_grid_upto') | float(0) %}
+        {% set grid = is_state('switch.esp32_s3_zero_deye8k_battery_charge_grid', 'on') %}
+        {{ lim if grid and soc | float(0) < lim <= 100 else 100 }}
     sensor:
       - name: "Inverter Battery Remaining Time"
         unique_id: inverter_battery_remaining_time
@@ -40,4 +48,10 @@ template:
           mode: "{{ mode }}"
           formatted_time: >-
             {% set minutes = (hours | float(0) * 60) | int %}
+            {{ "%dh %02dm" | format(minutes // 60, minutes % 60) }}
+          target_percent: "{{ target | float(100) | round(0) | int }}"
+          formatted_time_target: >-
+            {% set p = power | float(0) %}
+            {% set missing = [target | float(100) - soc | float(0), 0] | max %}
+            {% set minutes = (capacity | float(0) * missing / 100 / (-p / 1000) * 60) | int if mode == 'Charging' else 0 %}
             {{ "%dh %02dm" | format(minutes // 60, minutes % 60) }}
