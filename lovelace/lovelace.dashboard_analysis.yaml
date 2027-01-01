@@ -412,16 +412,16 @@ config:
           \ set rate = states('sensor.db_purges_success_rate') | float(none) %}\n\
           {% set open = is_state('input_boolean.show_mariadb_graphs', 'on') %}\n{%\
           \ set due = {'1d':0,'2d':15,'3d':105,'7d':150} %}\n{% set ref = now() -\
-          \ timedelta(hours=2, minutes=45) %}\n{% set night = ref.strftime('%y%m%d')\
+          \ timedelta(hours=2, minutes=45) %}\n{% set night = ref.strftime('%m%d')\
           \ | int %}\n{% set mins = ref.hour * 60 + ref.minute %}\n{% set colors =\
           \ {'ok':'#43a047','partial':'#fdd835','failed':'#fb8c00','pending':'var(--divider-color)','no\
           \ run':'var(--divider-color)'} %}\n{% set codes = ['failed','ok','partial']\
           \ %}\n{% set ns = namespace(s=[], bad=[], part=[], ok=0, wait=0, none=0)\
           \ %}\n{% for b in due %}\n{% set e = states('input_text.db_purge_stats_'\
           \ ~ b) | from_json([]) %}\n{% set st = codes[e[-1][3] | int] if e and e[-1][0]\
-          \ == night else 'pending' if mins <= due[b] + 65 else 'no run' %}\n{% set\
-          \ ns.s = ns.s + [st] %}\n{% if st == 'failed' %}{% set ns.bad = ns.bad +\
-          \ [b] %}{% elif st == 'pending' %}{% set ns.wait = ns.wait + 1 %}{% elif\
+          \ % 10000 == night else 'pending' if mins <= due[b] + 65 else 'no run' %}\n\
+          {% set ns.s = ns.s + [st] %}\n{% if st == 'failed' %}{% set ns.bad = ns.bad\
+          \ + [b] %}{% elif st == 'pending' %}{% set ns.wait = ns.wait + 1 %}{% elif\
           \ st == 'no run' %}{% set ns.none = ns.none + 1 %}{% else %}{% set ns.ok\
           \ = ns.ok + 1 %}{% if st == 'partial' %}{% set ns.part = ns.part + [b] %}{%\
           \ endif %}{% endif %}\n{% endfor %}\n{% set c = '#fb8c00' if ns.bad | count\
@@ -524,49 +524,54 @@ config:
               \ }\n</style>\n{% macro info(e) %}onclick=\"this.dispatchEvent(new CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:'{{\
               \ e }}'}}))\"{% endmacro %}\n{% set due = {'1d':0,'2d':15,'3d':105,'7d':150}\
               \ %}\n{% set ref = now() - timedelta(hours=2, minutes=45) %}\n{% set\
-              \ night = ref.strftime('%y%m%d') | int %}\n{% set mins = ref.hour *\
-              \ 60 + ref.minute %}\n{% set colors = {'ok':'#43a047','partial':'#fdd835','failed':'#fb8c00','pending':'var(--divider-color)','no\
+              \ night = ref.strftime('%m%d') | int %}\n{% set mins = ref.hour * 60\
+              \ + ref.minute %}\n{% set colors = {'ok':'#43a047','partial':'#fdd835','failed':'#fb8c00','pending':'var(--divider-color)','no\
               \ run':'var(--divider-color)'} %}\n{% set codes = ['failed','ok','partial']\
-              \ %}\n<div class=\"mp\">\n<h4>Purge buckets</h4>\n{% for b in due %}\n\
-              {% set id = 'input_text.db_purge_stats_' ~ b %}\n{% set e = states(id)\
-              \ | from_json([]) %}\n<div class=\"bk\" {{ info(id) }}>\n{% if not e\
-              \ %}<b>{{ b }}</b><small>No history yet.</small>\n{% else %}\n{% set\
-              \ last = e[-1] %}\n{% set st = codes[last[3] | int] if last[0] == night\
-              \ else 'pending' if mins <= due[b] + 65 else 'no run' %}\n{% set shown\
-              \ = codes[last[3] | int] %}\n{% set k = e | map(attribute='1') | list\
-              \ %}\n{% set good = e | selectattr('3','gt',0) | map(attribute='1')\
-              \ | list %}\n{% set prev = e[:-1] | selectattr('3','gt',0) | map(attribute='1')\
-              \ | list %}\n{% set top = [k | max, 1] | max %}\n<div class=\"row\"\
-              ><b>{{ b }}</b><span style=\"color:{{ colors[st] if st in ['ok','partial','failed']\
-              \ else 'var(--secondary-text-color)' }}\">{{ 'still to run' if st ==\
-              \ 'pending' else 'succeeded' if st == 'ok' else st }}</span></div>\n\
-              <div class=\"spark\">{% for x in e %}<i style=\"height:{{ (x[1] / top\
-              \ * 100) | round(0) }}%{% if x[3] == 0 %};background:{{ colors.failed\
-              \ }}{% elif loop.last %};background:{{ colors[shown] }}{% endif %}\"\
-              ></i>{% endfor %}</div>\n{% set d = last[0] | string %}\n<div class=\"\
+              \ %}\n<div class=\"mp\">\n<div class=\"grid\">\n{% for label, id in\
+              \ [('Successful','counter.db_purge_success'), ('Success rate','sensor.db_purges_success_rate'),\
+              \ ('Failed','counter.db_purge_failure')] %}\n<div class=\"tile\" {{\
+              \ info(id) }}><b>{{ states(id, with_unit=true) if has_value(id) else\
+              \ '\u2013' }}</b><span>{{ label }}</span></div>\n{% endfor %}\n</div>\n\
+              <h4>Purge buckets</h4>\n{% for b in due %}\n{% set id = 'input_text.db_purge_stats_'\
+              \ ~ b %}\n{% set e = states(id) | from_json([]) %}\n<div class=\"bk\"\
+              \ {{ info(id) }}>\n{% if not e %}<b>{{ b }}</b><small>No history yet.</small>\n\
+              {% else %}\n{% set last = e[-1] %}\n{% set st = codes[last[3] | int]\
+              \ if last[0] % 10000 == night else 'pending' if mins <= due[b] + 65\
+              \ else 'no run' %}\n{% set shown = codes[last[3] | int] %}\n{% set k\
+              \ = e | map(attribute='1') | list %}\n{% set good = e | selectattr('3','gt',0)\
+              \ | map(attribute='1') | list %}\n{% set prev = e[:-1] | selectattr('3','gt',0)\
+              \ | map(attribute='1') | list %}\n{% set top = [k | max, 1] | max %}\n\
+              <div class=\"row\"><b>{{ b }}</b><span style=\"color:{{ colors[st] if\
+              \ st in ['ok','partial','failed'] else 'var(--secondary-text-color)'\
+              \ }}\">{{ 'still to run' if st == 'pending' else 'succeeded' if st ==\
+              \ 'ok' else st }}</span></div>\n<div class=\"spark\">{% for x in e %}<i\
+              \ style=\"height:{{ (x[1] / top * 100) | round(0) }}%{% if x[3] == 0\
+              \ %};background:{{ colors.failed }}{% elif loop.last %};background:{{\
+              \ colors[shown] }}{% endif %}\"></i>{% endfor %}</div>\n<div class=\"\
               row\"><span>Removed <b>{{ last[1] }}k</b></span><span>{% if last[0]\
-              \ %}{{ d[4:6] }}.{{ d[2:4] }}.{% endif %}{% if last[2] %} \xB7 {{ last[2]\
-              \ }} entities{% endif %}</span></div>\n{% if last | count > 4 %}\n{%\
-              \ set times = e[:-1] | selectattr('3','eq',1) | list %}\n{% set ns2\
-              \ = namespace(t=[]) %}\n{% for x in times %}{% if x | count > 4 %}{%\
-              \ set ns2.t = ns2.t + [x[4]] %}{% endif %}{% endfor %}\n<small>{% if\
-              \ last[3] == 1 %}Target reached after {{ last[4] }} min{% else %}Target\
-              \ not reached in {{ last[4] }} min{% endif %}{% if ns2.t %} \xB7 usual\
-              \ {{ ns2.t | median | round(0) | int }} min{% endif %}</small>\n{% endif\
-              \ %}\n{% if prev | count >= 3 %}\n{% set exp = prev | median | float\
-              \ %}\n{% set ns = namespace(dev=[]) %}\n{% for v in prev %}{% set ns.dev\
-              \ = ns.dev + [(v - exp) | abs] %}{% endfor %}\n{% set tol = [1.5 * (ns.dev\
-              \ | median | float), 0.15 * exp, 1] | max %}\n{% set diff = last[1]\
-              \ - exp %}\n<small>{{ 'More than usual' if diff > tol else 'Less than\
-              \ usual' if -diff > tol else 'As expected' }}{% if exp > 0 %} ({{ '%+d'\
-              \ | format((diff / exp * 100) | round(0) | int) }}% vs. median {{ exp\
-              \ | round(0) | int }}k){% endif %}</small>\n{% endif %}\n{% if good\
-              \ | count >= 4 %}\n{% set h = (good | count) // 2 %}\n{% set old = good[:h]\
-              \ | median | float %}\n{% set new = good[-h:] | median | float %}\n\
-              {% set lim = [old * 0.1, 1] | max %}\n<small>Trend: {{ '\u2197 growing'\
-              \ if new - old > lim else '\u2198 shrinking' if old - new > lim else\
-              \ '\u2192 stable' }}</small>\n{% endif %}\n{% endif %}\n</div>\n{% endfor\
-              \ %}\n</div>\n"
+              \ %}{{ '%02d.%02d.' | format(last[0] % 100, last[0] // 100 % 100) }}{%\
+              \ endif %}{% if last[2] %} \xB7 {{ last[2] }} entities{% endif %}</span></div>\n\
+              <small>{{ k | count }} runs (k): {{ k | join(', ') }}</small>\n{% if\
+              \ last | count > 4 %}\n{% set times = e[:-1] | selectattr('3','eq',1)\
+              \ | list %}\n{% set ns2 = namespace(t=[]) %}\n{% for x in times %}{%\
+              \ if x | count > 4 %}{% set ns2.t = ns2.t + [x[4]] %}{% endif %}{% endfor\
+              \ %}\n<small>{% if last[3] == 1 %}Target reached after {{ last[4] }}\
+              \ min{% else %}Target not reached in {{ last[4] }} min{% endif %}{%\
+              \ if ns2.t %} \xB7 usual {{ ns2.t | median | round(0) | int }} min{%\
+              \ endif %}</small>\n{% endif %}\n{% if prev | count >= 3 %}\n{% set\
+              \ exp = prev | median | float %}\n{% set ns = namespace(dev=[]) %}\n\
+              {% for v in prev %}{% set ns.dev = ns.dev + [(v - exp) | abs] %}{% endfor\
+              \ %}\n{% set tol = [1.5 * (ns.dev | median | float), 0.15 * exp, 1]\
+              \ | max %}\n{% set diff = last[1] - exp %}\n<small>{{ 'More than usual'\
+              \ if diff > tol else 'Less than usual' if -diff > tol else 'As expected'\
+              \ }}{% if exp > 0 %} ({{ '%+d' | format((diff / exp * 100) | round(0)\
+              \ | int) }}% vs. median {{ exp | round(0) | int }}k){% endif %}</small>\n\
+              {% endif %}\n{% if good | count >= 4 %}\n{% set h = (good | count) //\
+              \ 2 %}\n{% set old = good[:h] | median | float %}\n{% set new = good[-h:]\
+              \ | median | float %}\n{% set lim = [old * 0.1, 1] | max %}\n<small>Trend:\
+              \ {{ '\u2197 growing' if new - old > lim else '\u2198 shrinking' if\
+              \ old - new > lim else '\u2192 stable' }}</small>\n{% endif %}\n{% endif\
+              \ %}\n</div>\n{% endfor %}\n</div>\n"
             ignore_line_breaks: true
             type: custom:html-template-card
           - entities:
