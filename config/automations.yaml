@@ -6176,13 +6176,20 @@
           notify_service: notify.duncan
           target_state: 'on'
           entity_id: switch.esp32_s3_zero_deye8k_battery_charge_external_amp_control
-      - action: number.set_value
-        metadata: {}
-        target:
-          entity_id: number.esp32_s3_zero_deye8k_maximum_battery_grid_charge_current
-        data:
-          value: '{{ state_attr(''binary_sensor.charge_battery_at_night'',''required_charge_amps'')
-            | default(30, true) | int }}'
+      - repeat:
+          sequence:
+          - action: number.set_value
+            target:
+              entity_id: number.esp32_s3_zero_deye8k_maximum_battery_grid_charge_current
+            data:
+              value: '{{ state_attr(''binary_sensor.charge_battery_at_night'',''required_charge_amps'')
+                | default(30, true) | int }}'
+          - delay: 30
+          until:
+          - condition: template
+            value_template: "{{ repeat.index >= 5 or\n   states('number.esp32_s3_zero_deye8k_maximum_battery_grid_charge_current')
+              | float(-1) | int\n   == state_attr('binary_sensor.charge_battery_at_night','required_charge_amps')
+              | default(30, true) | int }}\n"
     - conditions:
       - condition: trigger
         id:
