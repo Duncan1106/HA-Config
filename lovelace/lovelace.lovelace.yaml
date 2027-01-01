@@ -7781,14 +7781,6 @@ config:
     sections:
     - cards:
       - badges:
-        - color: state
-          entity: binary_sensor.terrarium_control
-          name: Controller
-          show_icon: true
-          show_state: true
-          tap_action:
-            action: more-info
-          type: entity
         - entity: binary_sensor.terrarium_control
           icon: mdi:air-humidifier
           name: "L\xE4ufe heute"
@@ -7802,398 +7794,354 @@ config:
         heading_style: title
         icon: mdi:snake
         type: heading
-      - entity: binary_sensor.terrarium_control
-        fill_container: true
+      - card_mod:
+          style: "ha-card > div { padding: 0 !important; }\nha-card {\n  {% if states('binary_sensor.terrarium_control')\
+            \ in ['unavailable','unknown'] %}background: rgba(127,127,127,.25) !important;\n\
+            \  {% elif state_attr('binary_sensor.terrarium_control','alerts') %}background:\
+            \ rgba(219,68,55,.35) !important;\n  {% elif is_state('binary_sensor.terrarium_control','on')\
+            \ %}background: rgba(255,152,0,.30) !important;\n  {% endif %}\n}\n"
+        content: "{% set c = 'binary_sensor.terrarium_control' %}\n{% set dead = states(c)\
+          \ in ['unavailable', 'unknown'] %}\n{% set paused = is_state('input_boolean.terrarium_on',\
+          \ 'off') %}\n{% set alerts = (state_attr(c, 'alerts') or []) | length >\
+          \ 0 %}\n{% set col = 'grey' if dead else 'red' if alerts else 'grey' if\
+          \ paused else 'orange' if is_state(c, 'on') else 'green' %}\n{% set title\
+          \ = 'Controller nicht verf\xFCgbar' if dead else 'Warnung' if alerts else\
+          \ 'Handlungsbedarf' if is_state(c, 'on') else 'Alles in Ordnung' %}\n{%\
+          \ set suffix = ('' if dead else (' \xB7 Tag' if state_attr(c, 'day') else\
+          \ ' \xB7 Nacht')) ~ (' \xB7 pausiert' if paused else '') %}\n<div onclick=\"\
+          this.dispatchEvent(new CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:'binary_sensor.terrarium_control'}}))\"\
+          \ style=\"display:flex;align-items:center;gap:8px;padding:6px 12px;cursor:pointer\"\
+          >\n  <ha-icon icon=\"mdi:snake\" style=\"color:{{ col }};--mdc-icon-size:22px;flex:none\"\
+          ></ha-icon>\n  <div style=\"flex:1;min-width:0;line-height:1.3\"><div style=\"\
+          font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;\"\
+          >{{ title }}{{ suffix }}</div><div style=\"font-size:12px;color:var(--secondary-text-color);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;\"\
+          >{{ state_attr(c, 'reason') or '\u2013' }}</div></div>\n</div>\n"
         grid_options:
           columns: 12
           rows: auto
-        icon: mdi:snake
-        icon_color: '{% set c = ''binary_sensor.terrarium_control'' %} {% if states(c)
-          in [''unavailable'', ''unknown''] %}grey {% elif (state_attr(c, ''alerts'')
-          or []) | length > 0 %}red {% elif is_state(''input_boolean.terrarium_on'',
-          ''off'') %}grey {% elif is_state(c, ''on'') %}orange {% else %}green{% endif
-          %}'
-        layout: horizontal
-        multiline_secondary: true
-        primary: "{% set c = 'binary_sensor.terrarium_control' %} {% if states(c)\
-          \ in ['unavailable', 'unknown'] %}Controller nicht verf\xFCgbar {% elif\
-          \ (state_attr(c, 'alerts') or []) | length > 0 %}Warnung {% elif is_state(c,\
-          \ 'on') %}Handlungsbedarf {% else %}Alles in Ordnung{% endif %} {{ '' if\
-          \ states(c) in ['unavailable', 'unknown'] else (' \xB7 Tag' if state_attr(c,\
-          \ 'day') else ' \xB7 Nacht') }}{{ ' \xB7 pausiert' if is_state('input_boolean.terrarium_on',\
-          \ 'off') else '' }}"
-        secondary: '{{ state_attr(''binary_sensor.terrarium_control'', ''reason'')
-          }}'
-        tap_action:
-          action: more-info
-        type: custom:mushroom-template-card
+        ignore_line_breaks: true
+        type: custom:html-template-card
       - cards:
-        - badge_color: orange
-          badge_icon: '{% set x = state_attr(''binary_sensor.terrarium_control'',
-            ''heat_action'') %} {{ ''mdi:arrow-up-bold'' if x == ''turn_on'' else
-            (''mdi:arrow-down-bold'' if x == ''turn_off'' else '''') }}'
-          double_tap_action:
-            action: toggle
-          entity: switch.terrarium_controller_warmelampe
-          fill_container: true
-          icon: mdi:heat-wave
-          icon_color: '{{ ''red'' if is_state(''switch.terrarium_controller_warmelampe'',
-            ''on'') else ''grey'' }}'
-          layout: vertical
-          primary: "W\xE4rmelampe"
-          secondary: "{{ 'Ein' if is_state('switch.terrarium_controller_warmelampe',\
-            \ 'on') else 'Aus' }} \xB7 {{ states('sensor.terrarium_controller_power_warmelampe')\
-            \ | float(0) | round(0) | int }} W"
-          tap_action:
-            action: more-info
-          type: custom:mushroom-template-card
-        - badge_color: orange
-          badge_icon: '{% set x = state_attr(''binary_sensor.terrarium_control'',
-            ''light_action'') %} {{ ''mdi:arrow-up-bold'' if x == ''turn_on'' else
-            (''mdi:arrow-down-bold'' if x == ''turn_off'' else '''') }}'
-          double_tap_action:
-            action: toggle
-          entity: switch.terrarium_controller_licht
-          fill_container: true
-          icon: mdi:light-switch
-          icon_color: '{{ ''amber'' if is_state(''switch.terrarium_controller_licht'',
-            ''on'') else ''grey'' }}'
-          layout: vertical
-          primary: Licht
-          secondary: "{{ 'Ein' if is_state('switch.terrarium_controller_licht', 'on')\
-            \ else 'Aus' }} \xB7 {{ states('sensor.terrarium_controller_power_licht')\
-            \ | float(0) | round(0) | int }} W"
-          tap_action:
-            action: more-info
-          type: custom:mushroom-template-card
-        - badge_color: orange
-          badge_icon: '{% set x = state_attr(''binary_sensor.terrarium_control'',
-            ''humidifier_action'') %} {{ ''mdi:arrow-up-bold'' if x == ''turn_on''
-            else (''mdi:arrow-down-bold'' if x == ''turn_off'' else '''') }}'
-          double_tap_action:
-            action: toggle
-          entity: switch.terrarium_controller_luftbefeuchter
-          fill_container: true
-          icon: mdi:water-percent
-          icon_color: '{{ ''blue'' if is_state(''switch.terrarium_controller_luftbefeuchter'',
-            ''on'') else ''grey'' }}'
-          layout: vertical
-          primary: Luftbefeuchter
-          secondary: "{{ 'L\xE4uft' if is_state('switch.terrarium_controller_luftbefeuchter',\
-            \ 'on') else 'Aus' }} \xB7 {{ states('sensor.terrarium_controller_power_luftbefeuchter')\
-            \ | float(0) | round(0) | int }} W"
-          tap_action:
-            action: more-info
-          type: custom:mushroom-template-card
+        - card_mod:
+            style: 'ha-card > div { padding: 0 !important; }
+
+              '
+          content: "{% set c = 'binary_sensor.terrarium_control' %}\n{% set on = is_state('switch.terrarium_controller_warmelampe',\
+            \ 'on') %}\n{% set a = state_attr(c, 'heat_action') %}\n<div onclick=\"\
+            clearTimeout(this._t);this._t=setTimeout(()=>{this.dispatchEvent(new CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:'switch.terrarium_controller_warmelampe'}}))},250)\"\
+            \ ondblclick=\"clearTimeout(this._t);document.querySelector('home-assistant').hass.callService('homeassistant','toggle',{entity_id:'switch.terrarium_controller_warmelampe'})\"\
+            \ style=\"text-align:center;padding:8px 4px;cursor:pointer;user-select:none;line-height:1.35\"\
+            >\n  <ha-icon icon=\"mdi:heat-wave\" style=\"color:{{ 'red' if on else\
+            \ 'grey' }};--mdc-icon-size:24px;flex:none\"></ha-icon>\n  <div style=\"\
+            font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;\"\
+            >W\xE4rmelampe</div>\n  <div style=\"font-size:18px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;\"\
+            >{{ (state_attr(c, 'warm_temp') | float(0) | round(1)) if state_attr(c,\
+            \ 'warm_temp') is not none else '\u2013' }} \xB0C</div>\n  <div style=\"\
+            font-size:12px;color:var(--secondary-text-color);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;\"\
+            >max {{ (state_attr(c, 'warm_temp_max') | float(0) | round(1)) if state_attr(c,\
+            \ 'warm_temp_max') is not none else '\u2013' }} \xB0C</div>\n  <div style=\"\
+            font-size:12px;color:var(--secondary-text-color);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;\"\
+            >{{ '\u25B6 ein' if a == 'turn_on' else '\u25A0 aus' if a == 'turn_off'\
+            \ else ('Ein' if on else 'Aus') }} \xB7 {{ states('sensor.terrarium_controller_power_warmelampe')\
+            \ | float(0) | round(0) | int }} W</div>\n</div>\n"
+          ignore_line_breaks: true
+          type: custom:html-template-card
+        - card_mod:
+            style: 'ha-card > div { padding: 0 !important; }
+
+              '
+          content: "{% set c = 'binary_sensor.terrarium_control' %}\n{% set on = is_state('switch.terrarium_controller_luftbefeuchter',\
+            \ 'on') %}\n{% set a = state_attr(c, 'humidifier_action') %}\n<div onclick=\"\
+            clearTimeout(this._t);this._t=setTimeout(()=>{this.dispatchEvent(new CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:'switch.terrarium_controller_luftbefeuchter'}}))},250)\"\
+            \ ondblclick=\"clearTimeout(this._t);document.querySelector('home-assistant').hass.callService('homeassistant','toggle',{entity_id:'switch.terrarium_controller_luftbefeuchter'})\"\
+            \ style=\"position:relative;overflow:hidden;text-align:center;padding:8px\
+            \ 4px;cursor:pointer;user-select:none;line-height:1.35\">\n<style>\n.tfog{position:absolute;left:0;right:0;top:0;height:60px;pointer-events:none}\n\
+            .tfog i{position:absolute;top:22px;left:50%;width:26px;height:18px;margin-left:-13px;border-radius:50%;background:rgba(200,230,255,.75);filter:blur(6px);opacity:0;animation:tfog\
+            \ 2.4s ease-out infinite}\n.tfog i:nth-child(2){animation-delay:.8s;--x:-26px}\n\
+            .tfog i:nth-child(3){animation-delay:1.6s;--x:26px}\n@keyframes tfog{0%{transform:translate(0,8px)\
+            \ scale(.4);opacity:0}30%{opacity:.8}100%{transform:translate(var(--x,4px),-24px)\
+            \ scale(1.8);opacity:0}}\n</style>\n{% if on %}<div class=\"tfog\"><i></i><i></i><i></i></div>{%\
+            \ endif %}\n\n  <ha-icon icon=\"mdi:water-percent\" style=\"color:{{ 'dodgerblue'\
+            \ if on else 'grey' }};--mdc-icon-size:24px;flex:none\"></ha-icon>\n \
+            \ <div style=\"font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;\"\
+            >Luftbefeuchter</div>\n  <div style=\"font-size:18px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;\"\
+            >{{ (state_attr(c, 'humidity') | float(0) | round(1)) if state_attr(c,\
+            \ 'humidity') is not none else '\u2013' }} %</div>\n  <div style=\"font-size:12px;color:var(--secondary-text-color);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;\"\
+            >{% set lo = state_attr(c, 'humidity_target') | float(0) %}Ziel {{ lo\
+            \ | round(0) | int }}\u2013{{ (lo + states('input_number.terrarium_humidity_control_threshold_offset')\
+            \ | float(5)) | round(0) | int }} %</div>\n  <div style=\"font-size:12px;color:var(--secondary-text-color);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;\"\
+            >{{ '\u25B6 ein' if a == 'turn_on' else '\u25A0 aus' if a == 'turn_off'\
+            \ else ('Ein' if on else 'Aus') }} \xB7 {{ states('sensor.terrarium_controller_power_luftbefeuchter')\
+            \ | float(0) | round(0) | int }} W</div>\n</div>\n"
+          ignore_line_breaks: true
+          type: custom:html-template-card
+        - card_mod:
+            style: 'ha-card > div { padding: 0 !important; }
+
+              '
+          content: "{% set c = 'binary_sensor.terrarium_control' %}\n{% set on = is_state('switch.terrarium_controller_licht',\
+            \ 'on') %}\n{% set a = state_attr(c, 'light_action') %}\n<div onclick=\"\
+            clearTimeout(this._t);this._t=setTimeout(()=>{this.dispatchEvent(new CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:'switch.terrarium_controller_licht'}}))},250)\"\
+            \ ondblclick=\"clearTimeout(this._t);document.querySelector('home-assistant').hass.callService('homeassistant','toggle',{entity_id:'switch.terrarium_controller_licht'})\"\
+            \ style=\"text-align:center;padding:8px 4px;cursor:pointer;user-select:none;line-height:1.35\"\
+            >\n  <ha-icon icon=\"mdi:led-strip-variant\" style=\"color:{{ 'orange'\
+            \ if on else 'grey' }};--mdc-icon-size:24px;flex:none\"></ha-icon>\n \
+            \ <div style=\"font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;\"\
+            >Pflanzenlicht</div>\n  <div style=\"font-size:18px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;\"\
+            >{% if on and states.switch.terrarium_controller_licht %}{% set m = ((now()\
+            \ - states.switch.terrarium_controller_licht.last_changed).total_seconds()\
+            \ // 60) | int %}{{ m // 60 }} h {{ m % 60 }} min{% else %}\u2013{% endif\
+            \ %}</div>\n  <div style=\"font-size:12px;color:var(--secondary-text-color);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;\"\
+            >an seit {{ as_local(states.switch.terrarium_controller_licht.last_changed).strftime('%H:%M')\
+            \ if on and states.switch.terrarium_controller_licht else '\u2013' }}</div>\n\
+            \  <div style=\"font-size:12px;color:var(--secondary-text-color);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;\"\
+            >{{ '\u25B6 ein' if a == 'turn_on' else '\u25A0 aus' if a == 'turn_off'\
+            \ else ('Ein' if on else 'Aus') }} \xB7 {{ states('sensor.terrarium_controller_power_licht')\
+            \ | float(0) | round(0) | int }} W</div>\n</div>\n"
+          ignore_line_breaks: true
+          type: custom:html-template-card
         type: horizontal-stack
-      - cards:
-        - entity: binary_sensor.terrarium_control
-          fill_container: true
-          icon: mdi:thermometer-high
-          icon_color: orange
-          layout: vertical
-          primary: "{{ state_attr('binary_sensor.terrarium_control', 'warm_temp')\
-            \ }} \xB0C"
-          secondary: "Warm LO/RO \xB7 max {{ state_attr('binary_sensor.terrarium_control',\
-            \ 'warm_temp_max') }}"
-          tap_action:
-            action: more-info
-          type: custom:mushroom-template-card
-        - entity: binary_sensor.terrarium_control
-          fill_container: true
-          icon: mdi:thermometer-low
-          icon_color: blue
-          layout: vertical
-          primary: "{{ state_attr('binary_sensor.terrarium_control', 'cool_temp')\
-            \ }} \xB0C"
-          secondary: Boden
-          tap_action:
-            action: more-info
-          type: custom:mushroom-template-card
-        - entity: binary_sensor.terrarium_control
-          fill_container: true
-          icon: mdi:water-percent
-          icon_color: teal
-          layout: vertical
-          primary: '{{ state_attr(''binary_sensor.terrarium_control'', ''humidity'')
-            }} %'
-          secondary: "Ziel \u2264 {{ state_attr('binary_sensor.terrarium_control',\
-            \ 'humidity_target') }} %"
-          tap_action:
-            action: more-info
-          type: custom:mushroom-template-card
-        type: horizontal-stack
-      - content: "{% macro v(e, u) -%}{{ (states(e) | float | round(1) ~ ' ' ~ u)\
-          \ if states(e) | is_number else '\u2013' }}{%- endmacro %}\n**\U0001F321\
-          \uFE0F Sensoren**\n\n| | links | rechts |\n|:--|:-:|:-:|\n| **oben** | {{\
-          \ v('sensor.t_h_terra_lo_temperature', '\xB0C') }} \xB7 {{ v('sensor.t_h_terra_lo_humidity',\
-          \ '%') }} | {{ v('sensor.t_h_terra_ro_temperature', '\xB0C') }} \xB7 {{\
-          \ v('sensor.t_h_terra_ro_humidity', '%') }} |\n| **unten** | {{ v('sensor.t_h_terra_lu_temperature',\
-          \ '\xB0C') }} \xB7 {{ v('sensor.t_h_terra_lu_humidity', '%') }} | {{ v('sensor.t_h_terra_ru_temperature',\
-          \ '\xB0C') }} \xB7 {{ v('sensor.t_h_terra_ru_humidity', '%') }} |"
-        type: markdown
-      - content: "{% set c = 'binary_sensor.terrarium_control' %}\n{% macro a(x) -%}{{\
-          \ {'turn_on': '\u25B6 ein', 'turn_off': '\u25A0 aus'}.get(x, '\u2713') }}{%-\
-          \ endmacro %}\n**\U0001F9E0 Was der Controller entscheidet**\n\n| | Aktion\
-          \ | Grund |\n|:--|:-:|:--|\n| \U0001F525 W\xE4rmelampe | {{ a(state_attr(c,\
-          \ 'heat_action')) }} | {{ state_attr(c, 'heat_why') }} |\n| \U0001F4A1 Licht\
-          \ | {{ a(state_attr(c, 'light_action')) }} | {{ state_attr(c, 'light_why')\
-          \ }} |\n| \U0001F4A7 Luftbefeuchter | {{ a(state_attr(c, 'humidifier_action'))\
-          \ }} | {{ state_attr(c, 'humidifier_why') }} |\n\n{% set al = state_attr(c,\
-          \ 'alerts') or [] %}\n{% if al | length > 0 %}**\u26A0\uFE0F Warnungen**\n\
-          {% for x in al %}- {{ x }}\n{% endfor %}{% else %}\u2705 Keine Warnungen{%\
-          \ endif %}\n\n{% set inf = (state_attr(c, 'infos') or []) | reject('match',\
-          \ '(Heater|Humidifier|Light) (on|off|unavailable|unknown)') | list %}\n\
-          {% if inf | length > 0 %}**\u2139\uFE0F Infos**\n{% for x in inf %}- {{\
-          \ x }}\n{% endfor %}{% endif %}"
-        type: markdown
-      - entity: binary_sensor.terrarium_control
-        fill_container: true
+      - card_mod:
+          style: 'ha-card > div { padding: 0 !important; }
+
+            '
+        content: "{% set c = 'binary_sensor.terrarium_control' %}\n{% set r = state_attr(c,\
+          \ 'refill') %}\n{% set cap = state_attr(c, 'tank_capacity_runs') | int(0)\
+          \ %}\n{% set left = state_attr(c, 'refill_runs_left') | int(0) %}\n{% set\
+          \ pct = 0 if r == 'now' or cap <= 0 else [100, (left / cap * 100) | round(0)\
+          \ | int] | min %}\n{% set col = '#db4437' if pct <= 5 else '#ff9800' if\
+          \ pct <= 15 else '#1e90ff' %}\n<div style=\"display:flex;align-items:center;gap:12px;padding:8px\
+          \ 12px\">\n  <div onclick=\"this.dispatchEvent(new CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:'binary_sensor.terrarium_control'}}))\"\
+          \ style=\"position:relative;width:30px;height:40px;flex:none;border:2px\
+          \ solid var(--secondary-text-color);border-radius:5px 5px 9px 9px;overflow:hidden;cursor:pointer\"\
+          >\n    <div style=\"position:absolute;left:0;right:0;bottom:0;height:{{\
+          \ pct }}%;background:{{ col }}\"></div>\n  </div>\n  <div style=\"flex:1;min-width:0\"\
+          >\n    <div style=\"font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;\"\
+          >Tank {{ pct }} % \xB7 noch {{ left }} L\xE4ufe</div>\n    <div style=\"\
+          height:8px;margin:5px 0;border-radius:4px;background:var(--secondary-background-color);overflow:hidden\"\
+          ><div style=\"height:100%;width:{{ pct }}%;background:{{ col }}\"></div></div>\n\
+          \    <div style=\"font-size:12px;color:var(--secondary-text-color);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;\"\
+          >{{ state_attr(c, 'runs_since_refill') }} / {{ cap }} genutzt \xB7 leer\
+          \ ca. {{ state_attr(c, 'refill_eta') }}</div>\n  </div>\n  <button onclick=\"\
+          if(confirm('Tank wurde aufgef\xFCllt?')){document.querySelector('home-assistant').hass.callService('script','turn_on',{entity_id:'script.terrarium_tank_aufgefullt'})}\"\
+          \ style=\"border:0;border-radius:12px;padding:8px;cursor:pointer;color:var(--primary-text-color);background:var(--secondary-background-color)\"\
+          >Aufgef\xFCllt</button>\n</div>\n"
         grid_options:
           columns: 12
           rows: auto
-        hold_action:
-          action: more-info
-        icon: '{{ ''mdi:water-alert'' if state_attr(''binary_sensor.terrarium_control'',
-          ''refill'') in [''now'', ''soon''] else ''mdi:water-check'' }}'
-        icon_color: '{% set r = state_attr(''binary_sensor.terrarium_control'', ''refill'')
-          %} {{ ''red'' if r == ''now'' else (''orange'' if r == ''soon'' else ''green'')
-          }}'
-        layout: horizontal
-        multiline_secondary: true
-        primary: "{% set r = state_attr('binary_sensor.terrarium_control', 'refill')\
-          \ %} Tank: {{ 'LEER \u2013 bitte auff\xFCllen' if r == 'now' else ('bald\
-          \ leer' if r == 'soon' else 'ok') }}"
-        secondary: "{% set c = 'binary_sensor.terrarium_control' %} {{ state_attr(c,\
-          \ 'runs_since_refill') }} / {{ state_attr(c, 'tank_capacity_runs') }} L\xE4\
-          ufe seit Auff\xFCllen \xB7 noch {{ state_attr(c, 'refill_runs_left') }}\
-          \ \xB7 leer ca. {{ state_attr(c, 'refill_eta') }} (Tippen = aufgef\xFCllt)"
-        tap_action:
-          action: perform-action
-          confirmation:
-            text: "Tank wurde aufgef\xFCllt?"
-          perform_action: script.terrarium_tank_aufgefullt
-        type: custom:mushroom-template-card
-      - content: "{% set c = 'binary_sensor.terrarium_control' %}\n{% macro t(x) -%}{{\
-          \ (x | as_datetime | as_local).strftime('%d.%m. %H:%M') if x else '\u2013\
-          ' }}{%- endmacro %}\n**\U0001F4A7 Luftbefeuchter**\n- L\xE4ufe heute: **{{\
-          \ state_attr(c, 'runs_today') }} / {{ state_attr(c, 'runs_max') }}** (mind.\
-          \ 1 pro Tag, Pflichtlauf ab 12:00)\n- Seit Auff\xFCllen: **{{ state_attr(c,\
-          \ 'runs_since_refill') }}** \xB7 Gesamt: {{ state_attr(c, 'runs_total')\
-          \ }}\n- Letzter Lauf: {{ t(state_attr(c, 'last_run')) }}{{ ' \xB7 l\xE4\
-          uft gerade' if is_state('switch.terrarium_controller_luftbefeuchter', 'on')\
-          \ else '' }}\n- Lauf-Modus: {{ {'forced': 'Pflichtlauf', 'auto': 'Feuchte'}.get(state_attr(c,\
-          \ 'humidifier_run_mode'), '\u2013') }}\n\n**\U0001F552 Zeiten**\n- Lampe\
-          \ an seit: {{ t(state_attr(c, 'heater_on_since')) if is_state('switch.terrarium_controller_warmelampe',\
-          \ 'on') else '\u2013' }}\n- Tank zuletzt aufgef\xFCllt: {{ t(state_attr(c,\
-          \ 'last_refill')) }}\n- Zuletzt leer: {{ t(state_attr(c, 'last_empty'))\
-          \ }}\n- Tagesz\xE4hler zur\xFCckgesetzt: {{ t(state_attr(c, 'daily_reset_at'))\
-          \ }}\n- Letztes Ereignis: {{ state_attr(c, 'last_event') }}\n- Aktualisiert:\
-          \ {{ state_attr(c, 'updated_at') }}"
-        type: markdown
-      - cards:
-        - display_mode: buttons
-          entity: input_number.terrarium_humidity_control_threshold
-          fill_container: true
-          name: Threshold
-          type: custom:mushroom-number-card
-        - display_mode: buttons
-          entity: input_number.terrarium_humidity_control_threshold_offset
-          fill_container: true
-          name: Offset
-          type: custom:mushroom-number-card
-        - display_mode: buttons
-          entity: input_number.max_humidifier_activations_per_day
-          fill_container: true
-          name: Max Runs
-          type: custom:mushroom-number-card
-        type: horizontal-stack
-      - cards:
-        - entity: input_boolean.terrarium_on
-          fill_container: true
-          hold_action:
-            action: more-info
-          icon: mdi:power
-          layout: vertical
-          name: Master
-          primary_info: name
-          secondary_info: state
-          tap_action:
-            action: toggle
-          type: custom:mushroom-entity-card
-        - entity: automation.terrarium_control_control_alarms_and_warnings
-          fill_container: true
-          hold_action:
-            action: more-info
-          icon: mdi:robot
-          layout: vertical
-          name: Automation
-          primary_info: name
-          secondary_info: state
-          tap_action:
-            action: toggle
-          type: custom:mushroom-entity-card
-        type: horizontal-stack
+        ignore_line_breaks: true
+        type: custom:html-template-card
+      - card_mod:
+          style: 'ha-card > div { padding: 0 !important; }
+
+            '
+        content: "{% set c = 'binary_sensor.terrarium_control' %}\n{% set al = state_attr(c,\
+          \ 'alerts') or [] %}\n{% set inf = (state_attr(c, 'infos') or []) | reject('match',\
+          \ '(Heater|Humidifier|Light) (on|off|unavailable|unknown)') | reject('match',\
+          \ 'Humidifier tank') | list %}\n{% if al or inf %}<div style=\"padding:10px\
+          \ 12px;font-size:13px\">\n  {% for x in al %}<div style=\"color:var(--error-color)\"\
+          >\u26A0\uFE0F {{ x }}</div>{% endfor %}\n  {% for x in inf %}<div>\u2139\
+          \uFE0F {{ x }}</div>{% endfor %}\n</div>{% else %}<div style=\"padding:10px\
+          \ 12px;font-size:13px\">\u2705 Keine Warnungen</div>{% endif %}\n<div style=\"\
+          padding:0 12px 10px;font-size:12px;color:var(--secondary-text-color);\"\
+          ><div style=\"white-space:nowrap;overflow:hidden;text-overflow:ellipsis;\"\
+          >\U0001F525 {{ state_attr(c, 'heat_why') or '\u2013' }}</div><div style=\"\
+          white-space:nowrap;overflow:hidden;text-overflow:ellipsis;\">\U0001F4A7\
+          \ {{ state_attr(c, 'humidifier_why') or '\u2013' }}</div><div style=\"white-space:nowrap;overflow:hidden;text-overflow:ellipsis;\"\
+          >\U0001F4A1 {{ state_attr(c, 'light_why') or '\u2013' }}</div></div>\n"
+        grid_options:
+          columns: 12
+          rows: auto
+        ignore_line_breaks: true
+        type: custom:html-template-card
+      - card_mod:
+          style: 'ha-card > div { padding: 0 !important; }
+
+            '
+        content: "<details {{ 'open' if is_state('input_boolean.terrarium_settings_open',\
+          \ 'on') }} style=\"padding:8px 12px\">\n<summary onclick=\"event.preventDefault();document.querySelector('home-assistant').hass.callService('input_boolean','toggle',{entity_id:'input_boolean.terrarium_settings_open'})\"\
+          \ style=\"cursor:pointer;font-weight:600\">\u2699\uFE0F Steuerung & Einstellungen</summary>\n\
+          <div style=\"display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:8px\
+          \ 0\"><button onclick=\"document.querySelector('home-assistant').hass.callService('homeassistant','toggle',{entity_id:'input_boolean.terrarium_on'})\"\
+          \ style=\"grid-column:span 3;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;padding:8px\
+          \ 2px;border-radius:12px;cursor:pointer;color:var(--primary-text-color);{%\
+          \ if is_state('input_boolean.terrarium_on', 'on') %}border:1px solid var(--primary-color);background:rgba(var(--rgb-primary-color),.25){%\
+          \ else %}border:1px solid var(--divider-color);background:var(--secondary-background-color){%\
+          \ endif %}\"><ha-icon icon=\"mdi:power\"></ha-icon><span style=\"font-size:12px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;\"\
+          >Master</span></button><button onclick=\"document.querySelector('home-assistant').hass.callService('homeassistant','toggle',{entity_id:'automation.terrarium_control_control_alarms_and_warnings'})\"\
+          \ style=\"grid-column:span 3;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;padding:8px\
+          \ 2px;border-radius:12px;cursor:pointer;color:var(--primary-text-color);{%\
+          \ if is_state('automation.terrarium_control_control_alarms_and_warnings',\
+          \ 'on') %}border:1px solid var(--primary-color);background:rgba(var(--rgb-primary-color),.25){%\
+          \ else %}border:1px solid var(--divider-color);background:var(--secondary-background-color){%\
+          \ endif %}\"><ha-icon icon=\"mdi:robot\"></ha-icon><span style=\"font-size:12px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;\"\
+          >Automation</span></button><button onclick=\"document.querySelector('home-assistant').hass.callService('homeassistant','toggle',{entity_id:'switch.terrarium_controller_warmelampe'})\"\
+          \ style=\"grid-column:span 2;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;padding:8px\
+          \ 2px;border-radius:12px;cursor:pointer;color:var(--primary-text-color);{%\
+          \ if is_state('switch.terrarium_controller_warmelampe', 'on') %}border:1px\
+          \ solid var(--primary-color);background:rgba(var(--rgb-primary-color),.25){%\
+          \ else %}border:1px solid var(--divider-color);background:var(--secondary-background-color){%\
+          \ endif %}\"><ha-icon icon=\"mdi:heat-wave\"></ha-icon><span style=\"font-size:12px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;\"\
+          >W\xE4rme</span></button><button onclick=\"document.querySelector('home-assistant').hass.callService('homeassistant','toggle',{entity_id:'switch.terrarium_controller_luftbefeuchter'})\"\
+          \ style=\"grid-column:span 2;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;padding:8px\
+          \ 2px;border-radius:12px;cursor:pointer;color:var(--primary-text-color);{%\
+          \ if is_state('switch.terrarium_controller_luftbefeuchter', 'on') %}border:1px\
+          \ solid var(--primary-color);background:rgba(var(--rgb-primary-color),.25){%\
+          \ else %}border:1px solid var(--divider-color);background:var(--secondary-background-color){%\
+          \ endif %}\"><ha-icon icon=\"mdi:water-percent\"></ha-icon><span style=\"\
+          font-size:12px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;\"\
+          >Befeuchter</span></button><button onclick=\"document.querySelector('home-assistant').hass.callService('homeassistant','toggle',{entity_id:'switch.terrarium_controller_licht'})\"\
+          \ style=\"grid-column:span 2;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;padding:8px\
+          \ 2px;border-radius:12px;cursor:pointer;color:var(--primary-text-color);{%\
+          \ if is_state('switch.terrarium_controller_licht', 'on') %}border:1px solid\
+          \ var(--primary-color);background:rgba(var(--rgb-primary-color),.25){% else\
+          \ %}border:1px solid var(--divider-color);background:var(--secondary-background-color){%\
+          \ endif %}\"><ha-icon icon=\"mdi:led-strip-variant\"></ha-icon><span style=\"\
+          font-size:12px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;\"\
+          >Licht</span></button></div><div style=\"display:flex;align-items:center;gap:8px;height:44px\"\
+          ><span onclick=\"this.dispatchEvent(new CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:'input_number.terrarium_humidity_control_threshold'}}))\"\
+          \ style=\"flex:1;min-width:0;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;\"\
+          >Feuchte-Schwelle</span><button onclick=\"document.querySelector('home-assistant').hass.callService('input_number','decrement',{entity_id:'input_number.terrarium_humidity_control_threshold'})\"\
+          \ style=\"width:34px;height:34px;border:0;border-radius:8px;font-size:18px;cursor:pointer;color:var(--primary-text-color);background:var(--secondary-background-color)\"\
+          >\u2212</button><b style=\"width:36px;text-align:center\">{{ states('input_number.terrarium_humidity_control_threshold')\
+          \ | float(0) | round(0) | int }}</b><button onclick=\"document.querySelector('home-assistant').hass.callService('input_number','increment',{entity_id:'input_number.terrarium_humidity_control_threshold'})\"\
+          \ style=\"width:34px;height:34px;border:0;border-radius:8px;font-size:18px;cursor:pointer;color:var(--primary-text-color);background:var(--secondary-background-color)\"\
+          >+</button></div><div style=\"display:flex;align-items:center;gap:8px;height:44px\"\
+          ><span onclick=\"this.dispatchEvent(new CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:'input_number.terrarium_humidity_control_threshold_offset'}}))\"\
+          \ style=\"flex:1;min-width:0;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;\"\
+          >Offset</span><button onclick=\"document.querySelector('home-assistant').hass.callService('input_number','decrement',{entity_id:'input_number.terrarium_humidity_control_threshold_offset'})\"\
+          \ style=\"width:34px;height:34px;border:0;border-radius:8px;font-size:18px;cursor:pointer;color:var(--primary-text-color);background:var(--secondary-background-color)\"\
+          >\u2212</button><b style=\"width:36px;text-align:center\">{{ states('input_number.terrarium_humidity_control_threshold_offset')\
+          \ | float(0) | round(0) | int }}</b><button onclick=\"document.querySelector('home-assistant').hass.callService('input_number','increment',{entity_id:'input_number.terrarium_humidity_control_threshold_offset'})\"\
+          \ style=\"width:34px;height:34px;border:0;border-radius:8px;font-size:18px;cursor:pointer;color:var(--primary-text-color);background:var(--secondary-background-color)\"\
+          >+</button></div><div style=\"display:flex;align-items:center;gap:8px;height:44px\"\
+          ><span onclick=\"this.dispatchEvent(new CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:'input_number.max_humidifier_activations_per_day'}}))\"\
+          \ style=\"flex:1;min-width:0;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;\"\
+          >Max. L\xE4ufe pro Tag</span><button onclick=\"document.querySelector('home-assistant').hass.callService('input_number','decrement',{entity_id:'input_number.max_humidifier_activations_per_day'})\"\
+          \ style=\"width:34px;height:34px;border:0;border-radius:8px;font-size:18px;cursor:pointer;color:var(--primary-text-color);background:var(--secondary-background-color)\"\
+          >\u2212</button><b style=\"width:36px;text-align:center\">{{ states('input_number.max_humidifier_activations_per_day')\
+          \ | float(0) | round(0) | int }}</b><button onclick=\"document.querySelector('home-assistant').hass.callService('input_number','increment',{entity_id:'input_number.max_humidifier_activations_per_day'})\"\
+          \ style=\"width:34px;height:34px;border:0;border-radius:8px;font-size:18px;cursor:pointer;color:var(--primary-text-color);background:var(--secondary-background-color)\"\
+          >+</button></div>\n</details>\n"
+        grid_options:
+          columns: 12
+          rows: auto
+        ignore_line_breaks: true
+        type: custom:html-template-card
+      - card_mod:
+          style: 'ha-card > div { padding: 0 !important; }
+
+            '
+        content: "{% set c = 'binary_sensor.terrarium_control' %}\n{% macro t(x) -%}{%-\
+          \ set d = x | as_datetime(none) if x else none -%}{{ (d | as_local).strftime('%d.%m.\
+          \ %H:%M') if d else '\u2013' }}{%- endmacro %}\n{% macro line(k, v) -%}<div\
+          \ style=\"display:flex;justify-content:space-between;gap:12px;padding:2px\
+          \ 0\"><span style=\"color:var(--secondary-text-color)\">{{ k }}</span><span\
+          \ style=\"text-align:right\">{{ v }}</span></div>{%- endmacro %}\n<details\
+          \ {{ 'open' if is_state('input_boolean.terrarium_history_open', 'on') }}\
+          \ style=\"padding:8px 12px\">\n<summary onclick=\"event.preventDefault();document.querySelector('home-assistant').hass.callService('input_boolean','toggle',{entity_id:'input_boolean.terrarium_history_open'})\"\
+          \ style=\"cursor:pointer;font-weight:600\">\U0001F552 Verlauf & Zeiten</summary>\n\
+          \n  <div style=\"font-weight:600;margin:10px 0 6px\">\U0001F4A7 Luftbefeuchter</div>\n\
+          \  {{ line('Pflichtlauf', 'ab 12:00, mind. 1 pro Tag') }}\n  {{ line('Seit\
+          \ Auff\xFCllen', state_attr(c, 'runs_since_refill')) }}\n  {{ line('Gesamt',\
+          \ state_attr(c, 'runs_total')) }}\n  {{ line('Letzter Lauf', t(state_attr(c,\
+          \ 'last_run')) ~ (' \xB7 l\xE4uft gerade' if is_state('switch.terrarium_controller_luftbefeuchter',\
+          \ 'on') else '')) }}\n  {{ line('Lauf-Modus', {'forced': 'Pflichtlauf',\
+          \ 'auto': 'Feuchte'}.get(state_attr(c, 'humidifier_run_mode'), '\u2013'))\
+          \ }}\n  <div style=\"font-weight:600;margin:10px 0 6px\">Zeiten</div>\n\
+          \  {{ line('W\xE4rmelampe an seit', t(state_attr(c, 'heater_on_since'))\
+          \ if is_state('switch.terrarium_controller_warmelampe', 'on') else '\u2013\
+          ') }}\n  {{ line('Tank zuletzt aufgef\xFCllt', t(state_attr(c, 'last_refill')))\
+          \ }}\n  {{ line('Zuletzt leer', t(state_attr(c, 'last_empty'))) }}\n  {{\
+          \ line('Tagesz\xE4hler zur\xFCckgesetzt', t(state_attr(c, 'daily_reset_at')))\
+          \ }}\n  {{ line('Letztes Ereignis', state_attr(c, 'last_event')) }}\n  {{\
+          \ line('Aktualisiert', state_attr(c, 'updated_at')) }}\n\n</details>\n"
+        grid_options:
+          columns: 12
+          rows: auto
+        ignore_line_breaks: true
+        type: custom:html-template-card
+      - card_mod:
+          style: 'ha-card > div { padding: 0 !important; }
+
+            '
+        content: "{% set p = 'sensor.t_h_terra_' %}\n{% set ns = namespace(t={}, h={})\
+          \ %}\n{% for k in ['lo','ro','lu','ru'] %}\n  {% set ns.t = dict(ns.t, **{k:\
+          \ states(p~k~'_temperature') | float(none)}) %}\n  {% set ns.h = dict(ns.h,\
+          \ **{k: states(p~k~'_humidity') | float(none)}) %}\n{% endfor %}\n{% macro\
+          \ col(x, a) -%}\n{%- if x is none -%}rgba(127,127,127,{{ a }}){%- else -%}hsla({{\
+          \ [15, [210, 210 - (x - 18) * 16.25] | min] | max }},80%,45%,{{ a }}){%-\
+          \ endif -%}\n{%- endmacro %}\n{% macro f(x, u) -%}{{ '\u2013' if x is none\
+          \ else '%.1f' | format(x) ~ u }}{%- endmacro %}\n{% macro diff(a, b, u)\
+          \ -%}\n{%- set x = [ns[u][a[0]], ns[u][a[1]]] | reject('none') | list -%}\n\
+          {%- set y = [ns[u][b[0]], ns[u][b[1]]] | reject('none') | list -%}\n{{-\
+          \ '%+.1f' | format(x|sum/x|count - y|sum/y|count) if x and y else '\u2013\
+          ' -}}\n{%- endmacro %}\n<div style=\"padding:6px\">\n  <div style=\"font-weight:600;margin-bottom:8px\"\
+          >\U0001F33F Mikroklima</div>\n  <div style=\"display:flex;gap:8px\">\n \
+          \ <div style=\"position:relative;flex:2 1 0;min-width:0;align-self:flex-start;aspect-ratio:2/3;box-sizing:border-box;border:3px\
+          \ solid var(--divider-color);border-radius:10px;overflow:hidden;background:\n\
+          \    radial-gradient(circle at 0% 2%, {{ col(ns.t.lo, 0.6) }}, transparent\
+          \ 60%),\n    radial-gradient(circle at 100% 2%, {{ col(ns.t.ro, 0.6) }},\
+          \ transparent 60%),\n    radial-gradient(circle at 0% 83%, {{ col(ns.t.lu,\
+          \ 0.6) }}, transparent 60%),\n    radial-gradient(circle at 100% 89%, {{\
+          \ col(ns.t.ru, 0.6) }}, transparent 60%)\">\n    {% set lamp = is_state('switch.terrarium_controller_licht','on')\
+          \ %}\n    {% set heat = is_state('switch.terrarium_controller_warmelampe','on')\
+          \ %}\n    {% set fog = is_state('switch.terrarium_controller_luftbefeuchter','on')\
+          \ %}\n    <style>@keyframes mfog{0%{transform:translateY(0) scale(.4);opacity:.8}100%{transform:translateY(50px)\
+          \ scale(2);opacity:0}}</style>\n    <div style=\"position:absolute;top:0;left:0;right:0;height:7px;background:{{\
+          \ '#fff3c4' if lamp else '#555' }};box-shadow:{{ '0 2px 16px 5px rgba(255,236,160,.55)'\
+          \ if lamp else 'none' }}\"></div>\n    {% for x, y in [('31%', 26), ('60%',\
+          \ 20)] %}\n    <div style=\"position:absolute;top:7px;left:calc({{ x }}\
+          \ + 2px);width:7px;height:{{ y }}px;border-radius:0 0 4px 4px;background:#ddd\"\
+          ></div>\n    {% if fog %}<div style=\"position:absolute;top:{{ y + 6 }}px;left:calc({{\
+          \ x }} - 6px);width:22px;height:16px;border-radius:50%;background:rgba(200,230,255,.8);filter:blur(5px);animation:mfog\
+          \ 2s ease-out infinite\"></div>{% endif %}\n    {% endfor %}\n    <div style=\"\
+          position:absolute;top:7px;left:32%;width:46px;height:56px;border:1px solid\
+          \ #999;border-radius:4px 4px 10px 10px;background:repeating-linear-gradient(90deg,transparent\
+          \ 0 5px,rgba(160,160,160,.35) 5px 6px);box-shadow:{{ '0 6px 30px 10px rgba(255,90,30,.5)'\
+          \ if heat else 'none' }}\">\n      <div style=\"width:10px;height:30px;margin:8px\
+          \ auto;border-radius:4px;background:{{ '#ff7a3d' if heat else '#ddd' }}\"\
+          ></div>\n    </div>\n    {% for k, pos in [('lo','left:3px;top:4%'), ('ro','right:3px;top:4%'),\
+          \ ('lu','left:3px;bottom:11%'), ('ru','right:3px;bottom:4.5%')] %}\n   \
+          \ <div onclick=\"this.dispatchEvent(new CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:'{{\
+          \ p~k }}_temperature'}}))\" style=\"position:absolute;{{ pos }};width:62px;text-align:center;padding:6px\
+          \ 0;border-radius:10px;cursor:pointer;white-space:nowrap;background:rgba(0,0,0,.68);color:#fff;border:1px\
+          \ solid {{ col(ns.t[k], 1) }}\">\n      <div style=\"font-size:15px;font-weight:700\"\
+          >{{ f(ns.t[k], '\xB0') }}</div>\n      <div onclick=\"event.stopPropagation();this.dispatchEvent(new\
+          \ CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:'{{\
+          \ p~k }}_humidity'}}))\" style=\"font-size:11px\">\U0001F4A7 {{ f(ns.h[k],\
+          \ ' %') }}</div>\n    </div>\n    {% endfor %}\n    <div style=\"position:absolute;left:0;right:0;bottom:0;height:14px;background:rgba(121,85,72,.7)\"\
+          ></div>\n  </div>\n  <div style=\"flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:6px\"\
+          >\n    <div onclick=\"this.dispatchEvent(new CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:'sensor.t_h_terrarium_temperature'}}))\"\
+          \ style=\"flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;border-radius:10px;background:var(--secondary-background-color);cursor:pointer\"\
+          >\n      <div style=\"font-size:11px;color:var(--secondary-text-color)\"\
+          >\xD8 Temperatur</div>\n      <div style=\"font-size:17px;font-weight:700;white-space:nowrap\"\
+          >{{ f(states('sensor.t_h_terrarium_temperature') | float(none), ' \xB0C')\
+          \ }}</div>\n      <div style=\"font-size:12px;white-space:nowrap\">Verlauf\
+          \ \u203A</div>\n    </div>\n    <div onclick=\"this.dispatchEvent(new CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:'sensor.t_h_terrarium_humidity'}}))\"\
+          \ style=\"flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;border-radius:10px;background:var(--secondary-background-color);cursor:pointer\"\
+          >\n      <div style=\"font-size:11px;color:var(--secondary-text-color)\"\
+          >\xD8 Feuchte</div>\n      <div style=\"font-size:17px;font-weight:700;white-space:nowrap\"\
+          >{{ f(states('sensor.t_h_terrarium_humidity') | float(none), ' %') }}</div>\n\
+          \      <div style=\"font-size:12px;white-space:nowrap\">Verlauf \u203A</div>\n\
+          \    </div>\n    <div style=\"flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;border-radius:10px;background:var(--secondary-background-color);\"\
+          >\n      <div style=\"font-size:11px;color:var(--secondary-text-color)\"\
+          >\u2195 oben \u2212 unten</div>\n      <div style=\"font-size:17px;font-weight:700;white-space:nowrap\"\
+          >{{ diff(['lo','ro'], ['lu','ru'], 't') }} \xB0C</div>\n      <div style=\"\
+          font-size:12px;white-space:nowrap\">{{ diff(['lo','ro'], ['lu','ru'], 'h')\
+          \ }} %</div>\n    </div>\n    <div style=\"flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;border-radius:10px;background:var(--secondary-background-color);\"\
+          >\n      <div style=\"font-size:11px;color:var(--secondary-text-color)\"\
+          >\u2194 links \u2212 rechts</div>\n      <div style=\"font-size:17px;font-weight:700;white-space:nowrap\"\
+          >{{ diff(['lo','lu'], ['ro','ru'], 't') }} \xB0C</div>\n      <div style=\"\
+          font-size:12px;white-space:nowrap\">{{ diff(['lo','lu'], ['ro','ru'], 'h')\
+          \ }} %</div>\n    </div>\n  </div>\n  </div>\n</div>\n"
+        grid_options:
+          columns: 12
+          rows: auto
+        ignore_line_breaks: true
+        type: custom:html-template-card
       columns: 1
       square: false
-      type: grid
-    - cards:
-      - badges: []
-        heading: Sensoren
-        heading_style: title
-        icon: mdi:greenhouse
-        type: heading
-      - cards:
-        - content: "{% set t_lo = states('sensor.t_h_terra_lo_temperature') | float(0)\
-            \ %}\n{% set t_ro = states('sensor.t_h_terra_ro_temperature') | float(0)\
-            \ %}\n{% set t_lu = states('sensor.t_h_terra_lu_temperature') | float(0)\
-            \ %}\n{% set t_ru = states('sensor.t_h_terra_ru_temperature') | float(0)\
-            \ %}\n\n{% set h_lo = states('sensor.t_h_terra_lo_humidity') | float(0)\
-            \ %}\n{% set h_ro = states('sensor.t_h_terra_ro_humidity') | float(0)\
-            \ %}\n{% set h_lu = states('sensor.t_h_terra_lu_humidity') | float(0)\
-            \ %}\n{% set h_ru = states('sensor.t_h_terra_ru_humidity') | float(0)\
-            \ %}\n\n{% set t_top = (t_lo + t_ro) / 2 %}\n{% set t_bot = (t_lu + t_ru)\
-            \ / 2 %}\n{% set h_top = (h_lo + h_ro) / 2 %}\n{% set h_bot = (h_lu +\
-            \ h_ru) / 2 %}\n\n| Zone | Avg Temperature | Avg Humidity |\n| :--- |\
-            \ :---: | :---: |\n| **Top (150cm)** | **{{\"%.1f\"|format(t_top)}} \xB0\
-            C** | **{{\"%.1f\"|format(h_top)}}%** |\n| **Bottom (15-20cm)** | **{{\"\
-            %.1f\"|format(t_bot)}} \xB0C** | **{{\"%.1f\"|format(h_bot)}}%** |\n|\
-            \ **Vertical Delta (\u0394)** | \U0001F321\uFE0F *{{\"%.1f\"|format(t_top\
-            \ - t_bot)}} \xB0C diff* | \U0001F4A7 *{{\"%.1f\"|format(h_top - h_bot)}}%\
-            \ diff* |\n"
-          title: "\U0001F33F Terrarium Microclimate Analysis (150\xD7100 cm)"
-          type: markdown
-        - cards:
-          - card:
-              cards:
-              - card_mod:
-                  style: "ha-card {\n  background: rgba(var(--rgb-card-background-color),\
-                    \ 0.1);\n  backdrop-filter: blur(4px);\n  border: 1px solid rgba(255,\
-                    \ 255, 255, 0.08);\n  --card-primary-font-size: 16px;\n  --card-primary-font-weight:\
-                    \ 600;\n}\n"
-                primary: "{{ '%.1f' | format(states('sensor.t_h_terra_lo_temperature')\
-                  \ | float(0)) }} \xB0C"
-                type: custom:mushroom-template-card
-                vertical: true
-              - card_mod:
-                  style: "ha-card {\n  background: rgba(var(--rgb-card-background-color),\
-                    \ 0.1);\n  backdrop-filter: blur(4px);\n  border: 1px solid rgba(255,\
-                    \ 255, 255, 0.08);\n  --card-primary-font-size: 16px;\n  --card-primary-font-weight:\
-                    \ 600;\n}\n"
-                primary: "{{ '%.1f' | format(states('sensor.t_h_terra_ro_temperature')\
-                  \ | float(0)) }} \xB0C"
-                type: custom:mushroom-template-card
-                vertical: true
-              - card_mod:
-                  style: "ha-card {\n  background: rgba(var(--rgb-card-background-color),\
-                    \ 0.1);\n  backdrop-filter: blur(4px);\n  border: 1px solid rgba(255,\
-                    \ 255, 255, 0.08);\n  --card-primary-font-size: 16px;\n  --card-primary-font-weight:\
-                    \ 600;\n}\n"
-                primary: "{{ '%.1f' | format(states('sensor.t_h_terra_lu_temperature')\
-                  \ | float(0)) }} \xB0C"
-                type: custom:mushroom-template-card
-                vertical: true
-              - card_mod:
-                  style: "ha-card {\n  background: rgba(var(--rgb-card-background-color),\
-                    \ 0.1);\n  backdrop-filter: blur(4px);\n  border: 1px solid rgba(255,\
-                    \ 255, 255, 0.08);\n  --card-primary-font-size: 16px;\n  --card-primary-font-weight:\
-                    \ 600;\n}\n"
-                primary: "{{ '%.1f' | format(states('sensor.t_h_terra_ru_temperature')\
-                  \ | float(0)) }} \xB0C"
-                type: custom:mushroom-template-card
-                vertical: true
-              columns: 2
-              square: false
-              title: "\U0001F321\uFE0F Temperature Heatmap"
-              type: grid
-            card_mod:
-              style: "ha-card {\n  {% set t_lo = states('sensor.t_h_terra_lo_temperature')\
-                \ | float(22) %}\n  {% set t_ro = states('sensor.t_h_terra_ro_temperature')\
-                \ | float(22) %}\n  {% set t_lu = states('sensor.t_h_terra_lu_temperature')\
-                \ | float(20) %}\n  {% set t_ru = states('sensor.t_h_terra_ru_temperature')\
-                \ | float(20) %}\n  \n  {% set t_top = (t_lo + t_ro) / 2 %}\n  {%\
-                \ set t_bot = (t_lu + t_ru) / 2 %}\n  \n  {% set hue_top = max(15,\
-                \ min(210, 210 - ((t_top - 18) * 16.25))) %}\n  {% set hue_bot = max(15,\
-                \ min(210, 210 - ((t_bot - 18) * 16.25))) %}\n  \n  background: linear-gradient(to\
-                \ bottom, hsla({{ hue_top }}, 80%, 45%, 0.35), hsla({{ hue_bot }},\
-                \ 80%, 45%, 0.35));\n  border-radius: 16px;\n  padding: 12px;\n}\n"
-            type: custom:mod-card
-          - card:
-              cards:
-              - card_mod:
-                  style: "ha-card {\n  background: rgba(var(--rgb-card-background-color),\
-                    \ 0.1);\n  backdrop-filter: blur(4px);\n  border: 1px solid rgba(255,\
-                    \ 255, 255, 0.08);\n  --card-primary-font-size: 16px;\n  --card-primary-font-weight:\
-                    \ 600;\n}\n"
-                primary: '{{ ''%.1f'' | format(states(''sensor.t_h_terra_lo_humidity'')
-                  | float(0)) }}%'
-                type: custom:mushroom-template-card
-                vertical: true
-              - card_mod:
-                  style: "ha-card {\n  background: rgba(var(--rgb-card-background-color),\
-                    \ 0.1);\n  backdrop-filter: blur(4px);\n  border: 1px solid rgba(255,\
-                    \ 255, 255, 0.08);\n  --card-primary-font-size: 16px;\n  --card-primary-font-weight:\
-                    \ 600;\n}\n"
-                primary: '{{ ''%.1f'' | format(states(''sensor.t_h_terra_ro_humidity'')
-                  | float(0)) }}%'
-                type: custom:mushroom-template-card
-                vertical: true
-              - card_mod:
-                  style: "ha-card {\n  background: rgba(var(--rgb-card-background-color),\
-                    \ 0.1);\n  backdrop-filter: blur(4px);\n  border: 1px solid rgba(255,\
-                    \ 255, 255, 0.08);\n  --card-primary-font-size: 16px;\n  --card-primary-font-weight:\
-                    \ 600;\n}\n"
-                primary: '{{ ''%.1f'' | format(states(''sensor.t_h_terra_lu_humidity'')
-                  | float(0)) }}%'
-                type: custom:mushroom-template-card
-                vertical: true
-              - card_mod:
-                  style: "ha-card {\n  background: rgba(var(--rgb-card-background-color),\
-                    \ 0.1);\n  backdrop-filter: blur(4px);\n  border: 1px solid rgba(255,\
-                    \ 255, 255, 0.08);\n  --card-primary-font-size: 16px;\n  --card-primary-font-weight:\
-                    \ 600;\n}\n"
-                primary: '{{ ''%.1f'' | format(states(''sensor.t_h_terra_ru_humidity'')
-                  | float(0)) }}%'
-                type: custom:mushroom-template-card
-                vertical: true
-              columns: 2
-              square: false
-              title: "\U0001F4A7 Humidity Heatmap"
-              type: grid
-            card_mod:
-              style: "ha-card {\n  {% set h_lo = states('sensor.t_h_terra_lo_humidity')\
-                \ | float(50) %}\n  {% set h_ro = states('sensor.t_h_terra_ro_humidity')\
-                \ | float(50) %}\n  {% set h_lu = states('sensor.t_h_terra_lu_humidity')\
-                \ | float(70) %}\n  {% set h_ru = states('sensor.t_h_terra_ru_humidity')\
-                \ | float(70) %}\n  \n  {% set h_top = (h_lo + h_ro) / 2 %}\n  {%\
-                \ set h_bot = (h_lu + h_ru) / 2 %}\n  \n  {% set hue_top = max(20,\
-                \ min(200, 20 + ((h_top - 40) * 4.5))) %}\n  {% set hue_bot = max(20,\
-                \ min(200, 20 + ((h_bot - 40) * 4.5))) %}\n  \n  background: linear-gradient(to\
-                \ bottom, hsla({{ hue_top }}, 75%, 40%, 0.35), hsla({{ hue_bot }},\
-                \ 75%, 40%, 0.35));\n  border-radius: 16px;\n  padding: 12px;\n}\n"
-            type: custom:mod-card
-          type: horizontal-stack
-        type: vertical-stack
-      - cards:
-        - entity: sensor.t_h_terrarium_temperature
-          features:
-          - hours_to_show: 12
-            type: trend-graph
-          features_position: bottom
-          name: Temperature 12h
-          state_content: state
-          type: tile
-          vertical: false
-        - entity: sensor.t_h_terrarium_humidity
-          features:
-          - hours_to_show: 12
-            type: trend-graph
-          features_position: bottom
-          name: Humidity 12h
-          state_content: state
-          type: tile
-          vertical: false
-        type: horizontal-stack
       type: grid
     subview: true
     title: Terrarium
